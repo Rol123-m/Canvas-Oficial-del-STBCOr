@@ -37,7 +37,7 @@ let S = {
   asigs: [], asigId: null, programas: [], programaActivo: 'pastoral', gruposIB: [], ibGroup: null, catalogoIB: [],
   pestanas: [], examenes: [], matriculados: [], anuncios: [], progreso: [],
   estudiantes: [], profesores: [], cuentasPersonal: [], grupos: [], resumen: null,
-  misNotas: [], resIntentos: [], editQs: [], editExam: null, resExamen: null, reviewAttempt: null, ultimo: null,
+  misNotas: [], promedioGeneral: null, resIntentos: [], editQs: [], editExam: null, resExamen: null, reviewAttempt: null, ultimo: null,
   anunciosTodas: [], chat: { abierto: false, mensajes: [] }, chatTimer: null
 };
 const rol = () => S.sesion?.rol;
@@ -237,7 +237,8 @@ async function route() {
     if (esStaff() && !S.asigId && !['asignaturas', 'base', 'direccion', 'aprobaciones', 'ib', 'ib-grupo'].includes(r)) return nav(esIBDirector() ? 'ib' : 'asignaturas');
     if (esTecnologia()) S.deletionRequests = await API.call('getDeletionRequests', { auth: authCod() });
     if (['panel', 'modulos', 'modulo', 'examenes', 'examen', 'examen-editar', 'resultados', 'anuncios', 'foro', 'progreso', 'resumen', 'estudiantes', 'ajustes'].includes(r)) await loadAsigData();
-    if (r === 'mis') S.anunciosTodas = await Promise.all(S.asigs.map(async asg => ({ asig, anuncios: await API.call('getAnuncios', { asigId: asg.id }) })));
+    if (r === 'mis') { S.anunciosTodas = await Promise.all(S.asigs.map(async asg => ({ asig, anuncios: await API.call('getAnuncios', { asigId: asg.id }) }))); if (esEst()) S.promedioGeneral = await API.call('getMiPromedio'); }
+    if (r === 'panel' && esEst()) S.promedioGeneral = await API.call('getMiPromedio');
     if (r === 'foro') S.chat = await API.call('getForo', { asigId: S.asigId, threadId: a || '' });
     if (esEst() && ['panel', 'examenes', 'progreso', 'modulos', 'examen'].includes(r)) S.misNotas = await API.call('getMisNotas', { usuario: S.sesion.usuario, clave: S.sesion.clave, asigId: S.asigId });
     if (r === 'resultados') S.resIntentos = await API.call('getIntentos', { auth: authCod(), examenId: a });
@@ -346,6 +347,7 @@ VIEW.inicio = () => esStaff() ? VIEW.resumen() : (() => {
     .sort((x, y) => (y.pin ? 1 : 0) - (x.pin ? 1 : 0) || (y.fecha > x.fecha ? 1 : -1)).slice(0, 6);
   return `<div class="ph"><h2>Bienvenido, ${esc(S.sesion.nombre.split(' ')[0])}</h2>
   <p>Estas son las asignaturas en las que estás matriculado. Toca una para abrir su panel.</p></div>
+  <div class="card stat" style="margin-bottom:1rem"><i class="fas fa-chart-line"></i><div><b>${S.promedioGeneral?.promedio == null ? '—' : S.promedioGeneral.promedio + '%'}</b><span>Promedio acumulado · ${S.promedioGeneral?.evaluaciones || 0} evaluaciones calificadas</span></div></div>
   <div class="grid gA">${S.asigs.map(a => `<article class="card asigcard" style="border-top:5px solid ${esc(a.color || '#14385c')}">
     <h3>${esc(a.nombre)}</h3>
     <p style="color:var(--mut);font-size:.88rem">${esc(a.descripcion || '')}</p>
