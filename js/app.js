@@ -218,7 +218,7 @@ async function route() {
   const [r0, a] = (location.hash.slice(2) || (esIBDirector() ? 'ib' : (esStaff() ? 'resumen' : 'mis'))).split('/');
   let r = r0;
   if (esIBDirector() && (r === 'resumen' || r === 'direccion') && !S.asigId) r = 'ib';
-  if (esDir() && S.programaActivo === 'ib' && (r === 'direccion' || r === 'base') && !S.asigId) r = 'ib';
+  if (esDir() && S.programaActivo === 'ib' && (r === 'direccion' || r === 'base')) r = 'ib';
   if (esEst() && r === 'asignaturas') r = 'mis';
   if (esStaff() && r === 'mis') r = 'asignaturas';
   if (!ROUTES.includes(r) || r === 'mas') return nav(esStaff() ? 'resumen' : 'mis');
