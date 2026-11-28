@@ -162,7 +162,13 @@ async function boot() {
     S.sesion.programCode = S.programaActivo;
     localStorage.setItem(KEYS, JSON.stringify(S.sesion));
     await loadAsigs();
-  } catch (ex) { $('#app').innerHTML = `<div class="notice"><i class="fas fa-triangle-exclamation"></i> ${esc(ex.message)}</div>`; return; }
+  } catch (ex) {
+    if (/sesión ha caducado|inicia sesión/i.test(ex.message)) {
+      S.sesion = null; localStorage.removeItem(KEYS); API.logout();
+      $('#app').innerHTML = loginView(); bindLogin(); return;
+    }
+    $('#app').innerHTML = `<div class="notice"><i class="fas fa-triangle-exclamation"></i> ${esc(ex.message)}</div>`; return;
+  }
   shell();
   if (esTecnologia() && !approvalsPoll) {
     approvalsPoll = setInterval(async () => {
