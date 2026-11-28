@@ -34,7 +34,7 @@ const chk = (cond, html) => cond ? html : '';
 const KEYS = 'seminario.sesion.v1', KEYSEEN = 'seminario.seen.v1';
 let S = {
   sesion: null,
-  asigs: [], asigId: null, gruposIB: [], ibGroup: null, catalogoIB: [],
+  asigs: [], asigId: null, programas: [], programaActivo: 'pastoral', gruposIB: [], ibGroup: null, catalogoIB: [],
   pestanas: [], examenes: [], matriculados: [], anuncios: [], progreso: [],
   estudiantes: [], profesores: [], cuentasPersonal: [], grupos: [], resumen: null,
   misNotas: [], resIntentos: [], editQs: [], editExam: null, resExamen: null, reviewAttempt: null, ultimo: null,
@@ -72,7 +72,7 @@ const progresoMedio = () => {
 
 /* ---------- carga de datos ---------- */
 async function loadAsigs() {
-  S.asigs = await API.call('getAsignaturas', { sesion: sesionPublica() });
+  S.asigs = await API.call('getAsignaturas', { sesion: sesionPublica(), programCode: S.programaActivo });
   if (!S.asigs.some(a => a.id === S.asigId)) S.asigId = S.asigs[0]?.id || null;
 }
 async function loadAsigData() {
@@ -81,9 +81,9 @@ async function loadAsigData() {
   const [p, x, m, a, g] = await Promise.all([
     API.call('getPestanas', { asigId: S.asigId, todas: st }),
     API.call('getExamenes', { asigId: S.asigId, todas: st }),
-    st ? API.call('getMatriculados', { asigId: S.asigId, auth: authCod() }) : Promise.resolve(S.matriculados || []),
+    st ? API.call('getMatriculados', { asigId: S.asigId, auth: authCod(), programCode: S.programaActivo }) : Promise.resolve(S.matriculados || []),
     API.call('getAnuncios', { asigId: S.asigId }),
-    esEst() ? API.call('getProgreso', { asigId: S.asigId, usuario: S.sesion.usuario }) : API.call('getProgreso', { asigId: S.asigId, auth: authCod() })
+    esEst() ? API.call('getProgreso', { asigId: S.asigId, usuario: S.sesion.usuario }) : API.call('getProgreso', { asigId: S.asigId, auth: authCod(), programCode: S.programaActivo })
   ]);
   S.pestanas = p; S.examenes = x; S.matriculados = m; S.anuncios = a; S.progreso = g;
 }
@@ -177,16 +177,17 @@ async function boot() {
 const STAFF_NAV = [['resumen', 'fa-gauge-high', 'Resumen'], ['modulos', 'fa-layer-group', 'Módulos'], ['estudiantes', 'fa-user-graduate', 'Estudiantes'], ['examenes', 'fa-clipboard-check', 'Exámenes'], ['anuncios', 'fa-bullhorn', 'Anuncios'], ['foro', 'fa-comments', 'Foro'], ['progreso', 'fa-chart-line', 'Progreso'], ['ajustes', 'fa-gear', 'Ajustes']];
 function navItems() {
   if (esEst()) return [['mis', 'fa-graduation-cap', 'Mis asignaturas'], ['modulos', 'fa-layer-group', 'Módulos'], ['examenes', 'fa-clipboard-check', 'Exámenes'], ['anuncios', 'fa-bullhorn', 'Anuncios'], ['foro', 'fa-comments', 'Foro'], ['progreso', 'fa-chart-line', 'Mi progreso']];
-  if (esIBDirector()) return [['ib', 'fa-building-columns', 'Institutos Bíblicos'], ['base', 'fa-users', 'Estudiantes IB'], ['asignaturas', 'fa-graduation-cap', 'Asignaturas IB'], ...STAFF_NAV];
+  if (esIBDirector() || (esDir() && S.programaActivo === 'ib')) return [['ib', 'fa-building-columns', 'Institutos Bíblicos'], ['base', 'fa-users', 'Estudiantes IB'], ['asignaturas', 'fa-graduation-cap', 'Asignaturas IB'], ...STAFF_NAV];
   return esDir() ? [['direccion', 'fa-sitemap', 'Dirección'], ...(esTecnologia() ? [['cuentas', 'fa-user-shield', 'Gestión de cuentas'], ['aprobaciones', 'fa-shield-halved', 'Autorizaciones']] : []), ['base', 'fa-users', 'Estudiantes (base)'], ...STAFF_NAV] : [['asignaturas', 'fa-graduation-cap', 'Mis asignaturas'], ...STAFF_NAV];
 }
 const navLink = n => `<a href="#/${n[0]}" data-r="${n[0]}"><i class="fas ${n[1]}"></i>${n[2]}${n[0] === 'anuncios' && unseen() > 0 ? `<em class="bdg">${unseen()}</em>` : n[0] === 'aprobaciones' && (S.deletionRequests || []).filter(x => x.status === 'pending').length > 0 ? `<em class="bdg" data-approval-badge="1">${(S.deletionRequests || []).filter(x => x.status === 'pending').length}</em>` : ''}</a>`;
 function shell() {
   const s = S.sesion;
   const sel = S.asigs.length ? `<select class="sel" id="asel" title="Cambiar asignatura">${S.asigs.map(a => `<option value="${a.id}"${a.id === S.asigId ? ' selected' : ''}>${esc(a.nombre)}</option>`).join('')}</select>` : '';
+  const progSel = staffSide && S.programas.length > 1 ? `<select class="sel" id="programsel" title="Cambiar programa académico">${S.programas.map(p => `<option value="${esc(p.code)}"${p.code === S.programaActivo ? ' selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select>` : '';
   const staffSide = esStaff();
   const modulos = S.pestanas.filter(p => p.visible !== false);
-  $('#app').innerHTML = `<header class="top"><a class="brand" href="#/${staffSide ? 'resumen' : 'mis'}"><img src="${C.logo}" alt=""><span><b>${esc(C.app)}</b><small>${esc(C.school)}</small></span></a><span class="sp"></span>${sel}
+  $('#app').innerHTML = `<header class="top"><a class="brand" href="#/${staffSide ? 'resumen' : 'mis'}"><img src="${C.logo}" alt=""><span><b>${esc(C.app)}</b><small>${esc(C.school)}</small></span></a><span class="sp"></span>${sel}${progSel}
     <div class="who"><span>${esc(s.nombre)}<small>${labelRol(s.rol)}${esEst() ? ' · ' + esc(s.grupo || '') : ''}</small></span><div class="av">${esc(inicial(s.nombre))}</div></div>
     <button class="icn" id="out" title="Salir" aria-label="Cerrar sesión"><i class="fas fa-right-from-bracket"></i></button></header>
   <div class="layout"><aside class="side">${staffSide ? `${esIBDirector() ? navLink(['ib','fa-building-columns','Institutos Bíblicos']) : ''}<a href="#/asignaturas" data-r="asignaturas"><i class="fas fa-graduation-cap"></i>${esDir() ? 'Todas las asignaturas' : 'Mis asignaturas'}</a>${esDir() ? `<h5>Administración</h5>${navLink(['direccion','fa-sitemap','Panel de control'])}${esTecnologia() ? navLink(['cuentas','fa-user-shield','Gestión de cuentas']) + navLink(['aprobaciones','fa-shield-halved','Autorizaciones']) : ''}${navLink(['base','fa-users','Estudiantes (base)'])}` : ''}<h5>Asignatura</h5>${S.asigId ? STAFF_NAV.map(navLink).join('') : '<div class="mini">Selecciona o crea una asignatura para gestionarla.</div>'}<span class="grow"></span>` : `${navItems().map(navLink).join('')}<h5>Módulos</h5>${modulos.map(m => `<a href="#/modulo/${m.id}" data-r="modulo/${m.id}"><i class="fas ${esc(m.icono || 'fa-book')}"></i>${esc(m.titulo)}</a>`).join('')}<span class="grow"></span>`}
@@ -194,6 +195,7 @@ function shell() {
   <nav class="bnav">${bnavLinks()}</nav>`;
   $('#out').onclick = () => { API.logout(); if (approvalsPoll) { clearInterval(approvalsPoll); approvalsPoll = null; } localStorage.removeItem(KEYS); S.sesion = null; S.asigId = null; location.hash = ''; boot(); };
   $('#asel') && ($('#asel').onchange = async e => { S.asigId = e.target.value; await loadAsigData(); shell(); route(); });
+  $('#programsel') && ($('#programsel').onchange = async e => { S.programaActivo = e.target.value; S.asigId = null; await loadAsigs(); shell(); nav(S.programaActivo === 'ib' && esDir() ? 'ib' : (esDir() ? 'direccion' : 'asignaturas')); });
 }
 function bnavLinks() {
   const L = esEst()
@@ -210,7 +212,8 @@ async function route() {
   detenerForo();
   const [r0, a] = (location.hash.slice(2) || (esIBDirector() ? 'ib' : (esStaff() ? 'resumen' : 'mis'))).split('/');
   let r = r0;
-  if (esIBDirector() && (r === 'resumen' || r === 'direccion')) r = 'ib';
+  if (esIBDirector() && (r === 'resumen' || r === 'direccion') && !S.asigId) r = 'ib';
+  if (esDir() && S.programaActivo === 'ib' && r === 'direccion' && !S.asigId) r = 'ib';
   if (esEst() && r === 'asignaturas') r = 'mis';
   if (esStaff() && r === 'mis') r = 'asignaturas';
   if (!ROUTES.includes(r) || r === 'mas') return nav(esStaff() ? 'resumen' : 'mis');
@@ -238,8 +241,8 @@ async function route() {
     if (r === 'examen') { S.resExamen = null; S.examenActual = await API.call('getExamen', { id: a }); }
     if (r === 'examen-editar' && a !== 'nuevo') { const ex = await API.call('getExamen', { id: a }); S.editExam = ex; S.editQs = ex.preguntas.map(q => ({ ...q, tipo: ['sm','vf','red'].includes(q.tipo) ? q.tipo : 'red', metadata: q.tipo === 'red' ? (q.metadata || {}) : {} })); }
     if (r === 'examen-editar' && a === 'nuevo') { S.editExam = { titulo: '', descripcion: '', visible: true }; S.editQs = []; }
-    if (r === 'direccion') { S.resumen = await API.call('getResumen', { auth: authCod() }); S.profesores = await API.call('getProfesores', { auth: authCod() }); }
-    if (r === 'base') S.estudiantes = await API.call('getEstudiantes', { auth: authCod() });
+    if (r === 'direccion') { S.resumen = await API.call('getResumen', { auth: authCod(), programCode: S.programaActivo }); S.profesores = await API.call('getProfesores', { auth: authCod() }); }
+    if (r === 'base') S.estudiantes = await API.call('getEstudiantes', { auth: authCod(), programCode: S.programaActivo });
     if (r === 'ib') S.gruposIB = await API.call('getIBGroups', { auth: authCod() });
     if (r === 'ib-grupo') { S.ibGroup = await API.call('getIBGroupDetails', { auth: authCod(), groupId: a }); S.catalogoIB = await API.call('getIBSubjectCatalog', { auth: authCod() }); S.profesores = await API.call('getProfesores', { auth: authCod() }); }
     if (r === 'cuentas') S.cuentasPersonal = await API.call('getStaffAccounts');
