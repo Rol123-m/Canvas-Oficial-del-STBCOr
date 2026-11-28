@@ -198,8 +198,8 @@ const navLink = n => `<a href="#/${n[0]}" data-r="${n[0]}"><i class="fas ${n[1]}
 function shell() {
   const s = S.sesion;
   const sel = S.asigs.length ? `<select class="sel" id="asel" title="Cambiar asignatura">${S.asigs.map(a => `<option value="${a.id}"${a.id === S.asigId ? ' selected' : ''}>${esc(a.nombre)}</option>`).join('')}</select>` : '';
-  const progSel = staffSide && S.programas.length > 1 ? `<select class="sel" id="programsel" title="Cambiar programa académico">${S.programas.map(p => `<option value="${esc(p.code)}"${p.code === S.programaActivo ? ' selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select>` : '';
   const staffSide = esStaff();
+  const progSel = staffSide && S.programas.length > 1 ? `<select class="sel" id="programsel" title="Cambiar programa académico">${S.programas.map(p => `<option value="${esc(p.code)}"${p.code === S.programaActivo ? ' selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select>` : '';
   const modulos = S.pestanas.filter(p => p.visible !== false);
   $('#app').innerHTML = `<header class="top"><a class="brand" href="#/${staffSide ? 'resumen' : 'mis'}"><img src="${C.logo}" alt=""><span><b>${esc(C.app)}</b><small>${esc(C.school)}</small></span></a><span class="sp"></span>${sel}${progSel}
     <div class="who"><span>${esc(s.nombre)}<small>${labelRol(s.rol)}${esEst() ? ' · ' + esc(s.grupo || '') : ''}</small></span><div class="av">${esc(inicial(s.nombre))}</div></div>
