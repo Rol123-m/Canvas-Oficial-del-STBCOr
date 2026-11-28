@@ -1069,7 +1069,7 @@ VIEW.base = () => {
 
 BIND.cuentas = () => {
   const search = $('#staffSearch'), role = $('#staffRole');
-  const filter = () => { const q = norm(search?.value || ''), r = role?.value || ''; $('[data-staff-row]').forEach(row => { row.hidden = !(row.dataset.search.includes(q) && (!r || row.dataset.role === r)); }); };
+  const filter = () => { const q = norm(search?.value || ''), r = role?.value || ''; document.querySelectorAll('[data-staff-row]').forEach(row => { row.hidden = !(row.dataset.search.includes(q) && (!r || row.dataset.role === r)); }); };
   search?.addEventListener('input', filter); role?.addEventListener('change', filter);
 };
 /* ---------- diálogos de la base de estudiantes ---------- */
