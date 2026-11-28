@@ -9,6 +9,12 @@ window.API = {
   logout() { try { localStorage.removeItem('canvas.supabase.session.v1'); } catch {} },
   async call(action, payload = {}) {
     const cleanPayload = JSON.parse(JSON.stringify(payload || {}));
+    // El programa activo se adjunta a cada operación autenticada para que
+    // el servidor aplique permisos y filtros en el ámbito académico correcto.
+    try {
+      const appSession = JSON.parse(localStorage.getItem('seminario.sesion.v1') || 'null');
+      if (appSession?.programCode && !cleanPayload.programCode) cleanPayload.programCode = appSession.programCode;
+    } catch {}
     delete cleanPayload.auth;
     delete cleanPayload.sesion;
     delete cleanPayload.clave;
