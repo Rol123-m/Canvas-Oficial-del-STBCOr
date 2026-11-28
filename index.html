@@ -22,9 +22,22 @@
 <div id="toasts" aria-live="polite"></div>
 <dialog id="dlg"></dialog>
 <noscript><p style="padding:2rem">Esta plataforma necesita JavaScript.</p></noscript>
+<script>
+(() => {
+  const timer = setTimeout(() => {
+    const app = document.getElementById('app');
+    if (app && app.querySelector('.boot')) app.innerHTML = '<div style="max-width:560px;margin:12vh auto;padding:24px;font:16px/1.5 system-ui;color:#18324d;text-align:center"><h2>No se pudo iniciar la plataforma</h2><p>La aplicación no terminó de cargar. Comprueba tu conexión y pulsa el botón para volver a intentarlo.</p><button onclick="location.reload()" style="padding:12px 22px;border:0;border-radius:9px;background:#14385c;color:white;font-weight:700">Volver a cargar</button></div>';
+  }, 16000);
+  window.addEventListener('error', () => {
+    const app = document.getElementById('app');
+    if (app && app.querySelector('.boot')) app.innerHTML = '<div style="max-width:560px;margin:12vh auto;padding:24px;font:16px/1.5 system-ui;color:#18324d;text-align:center"><h2>Error al iniciar</h2><p>Hubo un problema al cargar los archivos de la plataforma. Recarga la página.</p><button onclick="location.reload()" style="padding:12px 22px;border:0;border-radius:9px;background:#14385c;color:white;font-weight:700">Volver a cargar</button></div>';
+  });
+  window.addEventListener('load', () => clearTimeout(timer), { once: true });
+})();
+</script>
 <script src="js/config.js"></script>
 <script src="js/api.js"></script>
-<script src="js/app.js?v=3521566"></script>
+<script src="js/app.js?v=20261128-2"></script>
 <script src="js/pwa.js"></script>
 </body>
 </html>
