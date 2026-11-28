@@ -137,6 +137,7 @@ function bindLogin() {
       }
       S.programas = await API.call('getPrograms');
       S.programaActivo = esEst() ? (S.sesion.programCode || 'pastoral') : (esIBDirector() ? 'ib' : (S.programas.some(p => p.code === S.sesion.programCode) ? S.sesion.programCode : (S.programas[0]?.code || 'pastoral')));
+      S.sesion.programCode = S.programaActivo;
       localStorage.setItem(KEYS, JSON.stringify(S.sesion));
       S.asigId = null; await loadAsigs();
       location.hash = esIBDirector() ? '#/ib' : (esDir() ? '#/direccion' : (esProf() ? '#/asignaturas' : '#/mis'));
@@ -158,6 +159,8 @@ async function boot() {
   try {
     S.programas = await API.call('getPrograms');
     S.programaActivo = esEst() ? (S.sesion.programCode || 'pastoral') : (esIBDirector() ? 'ib' : (S.programas.some(p => p.code === S.sesion.programCode) ? S.sesion.programCode : (S.programas.some(p => p.code === S.programaActivo) ? S.programaActivo : (S.programas[0]?.code || 'pastoral'))));
+    S.sesion.programCode = S.programaActivo;
+    localStorage.setItem(KEYS, JSON.stringify(S.sesion));
     await loadAsigs();
   } catch (ex) { $('#app').innerHTML = `<div class="notice"><i class="fas fa-triangle-exclamation"></i> ${esc(ex.message)}</div>`; return; }
   shell();
