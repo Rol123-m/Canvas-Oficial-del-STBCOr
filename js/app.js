@@ -88,8 +88,8 @@ async function loadAsigData() {
   S.pestanas = p; S.examenes = x; S.matriculados = m; S.anuncios = a; S.progreso = g;
 }
 const authCod = () => esDir()
-  ? { rol: 'dir' }
-  : { rol: 'prof', usuario: S.sesion.usuario };
+  ? { rol: 'dir', programCode: S.programaActivo }
+  : { rol: 'prof', usuario: S.sesion.usuario, programCode: S.programaActivo };
 const sesionForo = () => sesionPublica();
 
 /* ---------- login ---------- */
