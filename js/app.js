@@ -213,7 +213,7 @@ async function route() {
   if (!ROUTES.includes(r) || r === 'mas') return nav(esStaff() ? 'resumen' : 'mis');
   const soloStaff = ['resumen', 'estudiantes', 'examen-editar', 'resultados', 'revision', 'ajustes', 'asignaturas'];
   if (soloStaff.includes(r) && !esStaff()) return nav('mis');
-  const soloDireccion = ['direccion', 'base', 'aprobaciones'];
+  const soloDireccion = ['direccion', 'base', 'aprobaciones', 'cuentas'];
   if (soloDireccion.includes(r) && !esDir()) return nav(esStaff() ? 'resumen' : 'mis');
   if (r === 'cuentas' && !esTecnologia()) return nav('direccion');
   if (r === 'examen' && esStaff()) r = 'resultados';
