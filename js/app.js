@@ -158,7 +158,7 @@ async function boot() {
   if (!S.sesion) { $('#app').innerHTML = loginView(); bindLogin(); return; }
   try {
     S.programas = await API.call('getPrograms');
-    S.programaActivo = esEst() ? (S.sesion.programCode || 'pastoral') : (esIBDirector() ? 'ib' : (S.programas.some(p => p.code === S.sesion.programCode) ? S.sesion.programCode : (S.programas.some(p => p.code === S.programaActivo) ? S.programaActivo : (S.programas[0]?.code || 'pastoral'))));
+    S.programaActivo = esEst() ? (S.sesion.programCode || 'pastoral') : (S.programas.some(p => p.code === S.sesion.programCode) ? S.sesion.programCode : (esIBDirector() ? 'ib' : (S.programas.some(p => p.code === S.programaActivo) ? S.programaActivo : (S.programas[0]?.code || 'pastoral'))));
     S.sesion.programCode = S.programaActivo;
     localStorage.setItem(KEYS, JSON.stringify(S.sesion));
     await loadAsigs();
@@ -185,7 +185,7 @@ async function boot() {
 const STAFF_NAV = [['resumen', 'fa-gauge-high', 'Resumen'], ['modulos', 'fa-layer-group', 'Módulos'], ['estudiantes', 'fa-user-graduate', 'Estudiantes'], ['examenes', 'fa-clipboard-check', 'Exámenes'], ['anuncios', 'fa-bullhorn', 'Anuncios'], ['foro', 'fa-comments', 'Foro'], ['progreso', 'fa-chart-line', 'Progreso'], ['ajustes', 'fa-gear', 'Ajustes']];
 function navItems() {
   if (esEst()) return [['mis', 'fa-graduation-cap', 'Mis asignaturas'], ['modulos', 'fa-layer-group', 'Módulos'], ['examenes', 'fa-clipboard-check', 'Exámenes'], ['anuncios', 'fa-bullhorn', 'Anuncios'], ['foro', 'fa-comments', 'Foro'], ['progreso', 'fa-chart-line', 'Mi progreso']];
-  if (esIBDirector() || (esDir() && S.programaActivo === 'ib')) return [['ib', 'fa-building-columns', 'Institutos Bíblicos'], ['asignaturas', 'fa-graduation-cap', 'Asignaturas IB'], ...STAFF_NAV];
+  if (esDir() && S.programaActivo === 'ib') return [['ib', 'fa-building-columns', 'Institutos Bíblicos'], ['asignaturas', 'fa-graduation-cap', 'Asignaturas IB'], ...STAFF_NAV];
   return esDir() ? [['direccion', 'fa-sitemap', 'Dirección'], ...(esTecnologia() ? [['cuentas', 'fa-user-shield', 'Gestión de cuentas'], ['aprobaciones', 'fa-shield-halved', 'Autorizaciones']] : []), ['base', 'fa-users', 'Estudiantes (base)'], ...STAFF_NAV] : [['asignaturas', 'fa-graduation-cap', 'Mis asignaturas'], ...STAFF_NAV];
 }
 const navLink = n => `<a href="#/${n[0]}" data-r="${n[0]}"><i class="fas ${n[1]}"></i>${n[2]}${n[0] === 'anuncios' && unseen() > 0 ? `<em class="bdg">${unseen()}</em>` : n[0] === 'aprobaciones' && (S.deletionRequests || []).filter(x => x.status === 'pending').length > 0 ? `<em class="bdg" data-approval-badge="1">${(S.deletionRequests || []).filter(x => x.status === 'pending').length}</em>` : ''}</a>`;
@@ -198,7 +198,7 @@ function shell() {
   $('#app').innerHTML = `<header class="top"><a class="brand" href="#/${staffSide ? 'resumen' : 'mis'}"><img src="${C.logo}" alt=""><span><b>${esc(C.app)}</b><small>${esc(C.school)}</small></span></a><span class="sp"></span>${sel}${progSel}
     <div class="who"><span>${esc(s.nombre)}<small>${labelRol(s.rol)}${esEst() ? ' · ' + esc(s.grupo || '') : ''}</small></span><div class="av">${esc(inicial(s.nombre))}</div></div>
     <button class="icn" id="out" title="Salir" aria-label="Cerrar sesión"><i class="fas fa-right-from-bracket"></i></button></header>
-  <div class="layout"><aside class="side">${staffSide ? `${(esIBDirector() || (esDir() && S.programaActivo === 'ib')) ? navLink(['ib','fa-building-columns','Institutos Bíblicos']) : ''}<a href="#/asignaturas" data-r="asignaturas"><i class="fas fa-graduation-cap"></i>${esDir() ? (S.programaActivo === 'ib' ? 'Asignaturas IB' : 'Todas las asignaturas') : 'Mis asignaturas'}</a>${esDir() ? `<h5>Administración</h5>${S.programaActivo === 'ib' ? '' : navLink(['direccion','fa-sitemap','Panel de control'])}${esTecnologia() ? navLink(['cuentas','fa-user-shield','Gestión de cuentas']) + navLink(['aprobaciones','fa-shield-halved','Autorizaciones']) : ''}${S.programaActivo === 'ib' ? '' : navLink(['base','fa-users','Estudiantes (base)'])}` : ''}<h5>Asignatura</h5>${S.asigId ? STAFF_NAV.map(navLink).join('') : '<div class="mini">Selecciona o crea una asignatura para gestionarla.</div>'}<span class="grow"></span>` : `${navItems().map(navLink).join('')}<h5>Módulos</h5>${modulos.map(m => `<a href="#/modulo/${m.id}" data-r="modulo/${m.id}"><i class="fas ${esc(m.icono || 'fa-book')}"></i>${esc(m.titulo)}</a>`).join('')}<span class="grow"></span>`}
+  <div class="layout"><aside class="side">${staffSide ? `${(esDir() && S.programaActivo === 'ib') ? navLink(['ib','fa-building-columns','Institutos Bíblicos']) : ''}<a href="#/asignaturas" data-r="asignaturas"><i class="fas fa-graduation-cap"></i>${esDir() ? (S.programaActivo === 'ib' ? 'Asignaturas IB' : 'Todas las asignaturas') : 'Mis asignaturas'}</a>${esDir() ? `<h5>Administración</h5>${S.programaActivo === 'ib' ? '' : navLink(['direccion','fa-sitemap','Panel de control'])}${esTecnologia() ? navLink(['cuentas','fa-user-shield','Gestión de cuentas']) + navLink(['aprobaciones','fa-shield-halved','Autorizaciones']) : ''}${S.programaActivo === 'ib' ? '' : navLink(['base','fa-users','Estudiantes (base)'])}` : ''}<h5>Asignatura</h5>${S.asigId ? STAFF_NAV.map(navLink).join('') : '<div class="mini">Selecciona o crea una asignatura para gestionarla.</div>'}<span class="grow"></span>` : `${navItems().map(navLink).join('')}<h5>Módulos</h5>${modulos.map(m => `<a href="#/modulo/${m.id}" data-r="modulo/${m.id}"><i class="fas ${esc(m.icono || 'fa-book')}"></i>${esc(m.titulo)}</a>`).join('')}<span class="grow"></span>`}
   <div class="mini">© ${esc(C.course)} · ${esc(C.school)}</div></aside><main id="view"></main></div>
   <nav class="bnav">${bnavLinks()}</nav>`;
   $('#out').onclick = () => { API.logout(); if (approvalsPoll) { clearInterval(approvalsPoll); approvalsPoll = null; } localStorage.removeItem(KEYS); S.sesion = null; S.asigId = null; location.hash = ''; boot(); };
@@ -218,9 +218,9 @@ async function route() {
   if (examTimer) { clearInterval(examTimer); examTimer = null; }
   if (!S.sesion) return boot();
   detenerForo();
-  const [r0, a] = (location.hash.slice(2) || (esIBDirector() ? 'ib' : (esStaff() ? 'resumen' : 'mis'))).split('/');
+  const [r0, a] = (location.hash.slice(2) || (esDir() ? (S.programaActivo === 'ib' ? 'ib' : 'resumen') : (esStaff() ? 'resumen' : 'mis'))).split('/');
   let r = r0;
-  if (esIBDirector() && (r === 'resumen' || r === 'direccion') && !S.asigId) r = 'ib';
+  if (esIBDirector() && S.programaActivo === 'ib' && (r === 'resumen' || r === 'direccion') && !S.asigId) r = 'ib';
   if (esDir() && S.programaActivo === 'ib' && (r === 'direccion' || r === 'base')) r = 'ib';
   if (esEst() && r === 'asignaturas') r = 'mis';
   if (esStaff() && r === 'mis') r = 'asignaturas';
@@ -237,7 +237,7 @@ async function route() {
     return;
   }
   try {
-    if (esStaff() && !S.asigId && !['asignaturas', 'base', 'direccion', 'aprobaciones', 'ib', 'ib-grupo'].includes(r)) return nav(esIBDirector() ? 'ib' : 'asignaturas');
+    if (esStaff() && !S.asigId && !['asignaturas', 'base', 'direccion', 'aprobaciones', 'ib', 'ib-grupo'].includes(r)) return nav(esDir() ? (S.programaActivo === 'ib' ? 'ib' : 'direccion') : 'asignaturas');
     if (esTecnologia()) S.deletionRequests = await API.call('getDeletionRequests', { auth: authCod() });
     if (['panel', 'modulos', 'modulo', 'examenes', 'examen', 'examen-editar', 'resultados', 'anuncios', 'foro', 'progreso', 'resumen', 'estudiantes', 'ajustes'].includes(r)) await loadAsigData();
     if (r === 'mis') { S.anunciosTodas = await Promise.all(S.asigs.map(async asg => ({ asig, anuncios: await API.call('getAnuncios', { asigId: asg.id }) }))); if (esEst()) S.promedioGeneral = await API.call('getMiPromedio'); }
