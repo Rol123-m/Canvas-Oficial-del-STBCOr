@@ -36,7 +36,7 @@ let S = {
   sesion: null,
   asigs: [], asigId: null,
   pestanas: [], examenes: [], matriculados: [], anuncios: [], progreso: [],
-  estudiantes: [], profesores: [], grupos: [], resumen: null,
+  estudiantes: [], profesores: [], cuentasPersonal: [], grupos: [], resumen: null,
   misNotas: [], resIntentos: [], editQs: [], editExam: null, resExamen: null, reviewAttempt: null, ultimo: null,
   anunciosTodas: [], chat: { abierto: false, mensajes: [] }, chatTimer: null
 };
@@ -176,7 +176,7 @@ async function boot() {
 const STAFF_NAV = [['resumen', 'fa-gauge-high', 'Resumen'], ['modulos', 'fa-layer-group', 'Módulos'], ['estudiantes', 'fa-user-graduate', 'Estudiantes'], ['examenes', 'fa-clipboard-check', 'Exámenes'], ['anuncios', 'fa-bullhorn', 'Anuncios'], ['foro', 'fa-comments', 'Foro'], ['progreso', 'fa-chart-line', 'Progreso'], ['ajustes', 'fa-gear', 'Ajustes']];
 function navItems() {
   if (esEst()) return [['mis', 'fa-graduation-cap', 'Mis asignaturas'], ['modulos', 'fa-layer-group', 'Módulos'], ['examenes', 'fa-clipboard-check', 'Exámenes'], ['anuncios', 'fa-bullhorn', 'Anuncios'], ['foro', 'fa-comments', 'Foro'], ['progreso', 'fa-chart-line', 'Mi progreso']];
-  return esDir() ? [['direccion', 'fa-sitemap', 'Dirección'], ...(esTecnologia() ? [['aprobaciones', 'fa-shield-halved', 'Autorizaciones']] : []), ['base', 'fa-users', 'Estudiantes (base)'], ...STAFF_NAV] : [['asignaturas', 'fa-graduation-cap', 'Mis asignaturas'], ...STAFF_NAV];
+  return esDir() ? [['direccion', 'fa-sitemap', 'Dirección'], ...(esTecnologia() ? [['cuentas', 'fa-user-shield', 'Gestión de cuentas'], ['aprobaciones', 'fa-shield-halved', 'Autorizaciones']] : []), ['base', 'fa-users', 'Estudiantes (base)'], ...STAFF_NAV] : [['asignaturas', 'fa-graduation-cap', 'Mis asignaturas'], ...STAFF_NAV];
 }
 const navLink = n => `<a href="#/${n[0]}" data-r="${n[0]}"><i class="fas ${n[1]}"></i>${n[2]}${n[0] === 'anuncios' && unseen() > 0 ? `<em class="bdg">${unseen()}</em>` : n[0] === 'aprobaciones' && (S.deletionRequests || []).filter(x => x.status === 'pending').length > 0 ? `<em class="bdg" data-approval-badge="1">${(S.deletionRequests || []).filter(x => x.status === 'pending').length}</em>` : ''}</a>`;
 function shell() {
@@ -187,7 +187,7 @@ function shell() {
   $('#app').innerHTML = `<header class="top"><a class="brand" href="#/${staffSide ? 'resumen' : 'mis'}"><img src="${C.logo}" alt=""><span><b>${esc(C.app)}</b><small>${esc(C.school)}</small></span></a><span class="sp"></span>${sel}
     <div class="who"><span>${esc(s.nombre)}<small>${labelRol(s.rol)}${esEst() ? ' · ' + esc(s.grupo || '') : ''}</small></span><div class="av">${esc(inicial(s.nombre))}</div></div>
     <button class="icn" id="out" title="Salir" aria-label="Cerrar sesión"><i class="fas fa-right-from-bracket"></i></button></header>
-  <div class="layout"><aside class="side">${staffSide ? `<a href="#/asignaturas" data-r="asignaturas"><i class="fas fa-graduation-cap"></i>${esDir() ? 'Todas las asignaturas' : 'Mis asignaturas'}</a>${esDir() ? `<h5>Administración</h5>${navLink(['direccion','fa-sitemap','Panel de control'])}${esTecnologia() ? navLink(['aprobaciones','fa-shield-halved','Autorizaciones']) : ''}${navLink(['base','fa-users','Estudiantes (base)'])}` : ''}<h5>Asignatura</h5>${S.asigId ? STAFF_NAV.map(navLink).join('') : '<div class="mini">Selecciona o crea una asignatura para gestionarla.</div>'}<span class="grow"></span>` : `${navItems().map(navLink).join('')}<h5>Módulos</h5>${modulos.map(m => `<a href="#/modulo/${m.id}" data-r="modulo/${m.id}"><i class="fas ${esc(m.icono || 'fa-book')}"></i>${esc(m.titulo)}</a>`).join('')}<span class="grow"></span>`}
+  <div class="layout"><aside class="side">${staffSide ? `<a href="#/asignaturas" data-r="asignaturas"><i class="fas fa-graduation-cap"></i>${esDir() ? 'Todas las asignaturas' : 'Mis asignaturas'}</a>${esDir() ? `<h5>Administración</h5>${navLink(['direccion','fa-sitemap','Panel de control'])}${esTecnologia() ? navLink(['cuentas','fa-user-shield','Gestión de cuentas']) + navLink(['aprobaciones','fa-shield-halved','Autorizaciones']) : ''}${navLink(['base','fa-users','Estudiantes (base)'])}` : ''}<h5>Asignatura</h5>${S.asigId ? STAFF_NAV.map(navLink).join('') : '<div class="mini">Selecciona o crea una asignatura para gestionarla.</div>'}<span class="grow"></span>` : `${navItems().map(navLink).join('')}<h5>Módulos</h5>${modulos.map(m => `<a href="#/modulo/${m.id}" data-r="modulo/${m.id}"><i class="fas ${esc(m.icono || 'fa-book')}"></i>${esc(m.titulo)}</a>`).join('')}<span class="grow"></span>`}
   <div class="mini">© ${esc(C.course)} · ${esc(C.school)}</div></aside><main id="view"></main></div>
   <nav class="bnav">${bnavLinks()}</nav>`;
   $('#out').onclick = () => { API.logout(); if (approvalsPoll) { clearInterval(approvalsPoll); approvalsPoll = null; } localStorage.removeItem(KEYS); S.sesion = null; S.asigId = null; location.hash = ''; boot(); };
@@ -201,7 +201,7 @@ function bnavLinks() {
 }
 
 /* ---------- router ---------- */
-const ROUTES = ['mis', 'panel', 'inicio', 'modulos', 'modulo', 'examenes', 'examen', 'examen-editar', 'resultados', 'revision', 'anuncios', 'foro', 'progreso', 'asignaturas', 'resumen', 'estudiantes', 'ajustes', 'direccion', 'base', 'aprobaciones'];
+const ROUTES = ['mis', 'panel', 'inicio', 'modulos', 'modulo', 'examenes', 'examen', 'examen-editar', 'resultados', 'revision', 'anuncios', 'foro', 'progreso', 'asignaturas', 'resumen', 'estudiantes', 'ajustes', 'direccion', 'base', 'aprobaciones', 'cuentas'];
 async function route() {
   if (examTimer) { clearInterval(examTimer); examTimer = null; }
   if (!S.sesion) return boot();
@@ -215,6 +215,7 @@ async function route() {
   if (soloStaff.includes(r) && !esStaff()) return nav('mis');
   const soloDireccion = ['direccion', 'base', 'aprobaciones'];
   if (soloDireccion.includes(r) && !esDir()) return nav(esStaff() ? 'resumen' : 'mis');
+  if (r === 'cuentas' && !esTecnologia()) return nav('direccion');
   if (r === 'examen' && esStaff()) r = 'resultados';
   if (esEst() && !S.asigId && ['panel', 'modulos', 'modulo', 'examenes', 'examen', 'anuncios', 'foro', 'progreso'].includes(r)) {
     shell();
@@ -236,6 +237,7 @@ async function route() {
     if (r === 'examen-editar' && a === 'nuevo') { S.editExam = { titulo: '', descripcion: '', visible: true }; S.editQs = []; }
     if (r === 'direccion') { S.resumen = await API.call('getResumen', { auth: authCod() }); S.profesores = await API.call('getProfesores', { auth: authCod() }); }
     if (r === 'base') S.estudiantes = await API.call('getEstudiantes', { auth: authCod() });
+    if (r === 'cuentas') S.cuentasPersonal = await API.call('getStaffAccounts');
     if (r === 'anuncios') localStorage.setItem(KEYSEEN, JSON.stringify(S.anuncios.map(x => x.id)));
     shell();
     const act = r === 'modulo' ? 'modulos' : r === 'panel' ? 'mis' : ['examen', 'examen-editar', 'resultados', 'revision'].includes(r) ? 'examenes' : r;
@@ -816,6 +818,14 @@ function dlgProfesorNuevo() {
     } catch (ex) { $('#pner').textContent = ex.message; }
   };
 }
+function dlgCuentaCredenciales(c) {
+  const esCodigo = !!c.codigo, valor = c.codigo || c.clave || '', tipo = esCodigo ? 'Código de acceso' : 'Nueva contraseña';
+  dialog('Credenciales actualizadas', `<p>Se generó una nueva credencial para <b>${esc(c.nombre)}</b>.</p>
+  <div class="credbox"><div><span>Cuenta</span><b class="mono">${esc(c.usuario)}</b></div><div><span>${tipo}</span><b class="mono">${esc(valor)}</b></div><div><span>Rol</span><b>${esc(c.rolNombre || c.rol || '')}</b></div></div>
+  <button class="btn" id="staffcopy"><i class="fas fa-copy"></i> Copiar credenciales</button>
+  <p style="color:var(--mut);font-size:.8rem">Esta credencial solo se muestra ahora. Entrégala directamente a la persona.</p>`);
+  $('#staffcopy').onclick = async () => { const txt = 'Cuenta: ' + c.usuario + '\n' + tipo + ': ' + valor; try { await navigator.clipboard.writeText(txt); toast('Credenciales copiadas.'); } catch { const t = document.createElement('textarea'); t.value = txt; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); toast('Credenciales copiadas.'); } };
+}
 function dlgCredenciales(c) {
   const d = dialog('Credenciales del profesor', `<p style="margin:0">Entrégale estas credenciales a <b>${esc(c.nombre)}</b> para que entre a la plataforma como <b>Profesor</b>:</p>
   <div class="credbox">
@@ -1035,6 +1045,16 @@ VIEW.direccion = () => {
   <div class="card tw" style="margin-top:1.1rem"><h3><i class="fas fa-sitemap"></i> Grupos</h3><table><thead><tr><th>Grupo</th><th>Total</th><th>Activos</th><th>Inactivos</th></tr></thead><tbody>
   ${(r.grupos || []).map(g => `<tr><td>${esc(g.grupo)}</td><td><b>${g.total}</b></td><td>${g.activos}</td><td>${g.inactivos || '—'}</td></tr>`).join('')}</tbody></table></div>`;
 };
+VIEW.cuentas = () => {
+  if (!esTecnologia()) return '<div class="notice">Acceso restringido.</div>';
+  const rows = S.cuentasPersonal || [], total = rows.length, profesores = rows.filter(x => x.rol === 'profesor').length;
+  return `<div class="ph"><h2>Gestión de cuentas</h2><p>Administración de profesores y personal institucional. Puedes restablecer credenciales sin conocer la contraseña anterior.</p></div>
+  <div class="grid g3" style="margin-bottom:1rem"><div class="card stat"><i class="fas fa-users-gear"></i><div><b>${total}</b><span>Cuentas de personal</span></div></div><div class="card stat"><i class="fas fa-chalkboard-user"></i><div><b>${profesores}</b><span>Profesores</span></div></div><div class="card stat"><i class="fas fa-building-user"></i><div><b>${total-profesores}</b><span>Dirección y administración</span></div></div></div>
+  <div class="rowtools"><div class="fld" style="margin:0;min-width:min(100%,260px)"><div class="in"><input id="staffSearch" type="search" placeholder="Buscar por nombre, usuario o rol…"></div></div><div class="fld" style="margin:0"><div class="in"><select id="staffRole"><option value="">Todos los roles</option><option value="profesor">Profesores</option><option value="rector">Rectoría</option><option value="decano">Decanato</option><option value="secretaria">Secretaría</option><option value="tecnologia">Tecnología</option></select></div></div></div>
+  <div class="card tw"><table><thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Estado</th><th>Credenciales</th></tr></thead><tbody>
+  ${rows.map(x => `<tr data-staff-row data-search="${esc(norm(x.nombre+' '+x.usuario+' '+x.rolNombre))}" data-role="${esc(x.rol)}"><td><b>${esc(x.nombre)}</b>${x.email ? `<small style="display:block;color:var(--mut)">${esc(x.email)}</small>` : ''}</td><td class="mono">${esc(x.usuario)}</td><td>${esc(x.rolNombre)}</td><td><span class="badge ${x.estado === 'Activo' ? '' : 'off'}">${esc(x.estado)}</span></td><td><button class="btn sec sm" data-act="staffreset" data-user="${esc(x.usuario)}" ${x.usuario === S.sesion.usuario ? 'disabled title="No puedes restablecer tu propia clave desde esta sesión"' : ''}><i class="fas fa-key"></i> Nueva clave</button></td></tr>`).join('') || '<tr><td colspan="5">No hay cuentas de personal.</td></tr>'}
+  </tbody></table></div><p class="hint" style="margin-top:.8rem">Las contraseñas existentes nunca se muestran. Al restablecer una credencial, se cerrarán las sesiones anteriores de esa cuenta.</p>`;
+};
 VIEW.base = () => {
   S.grupos = [...new Set(S.estudiantes.map(e => e.grupo))];
   return `<div class="ph"><h2>Base de datos de estudiantes</h2><p>${S.estudiantes.length} registros · los cambios se guardan de forma segura en Supabase.</p></div>
@@ -1047,6 +1067,11 @@ VIEW.base = () => {
   </tbody></table></div>`;
 };
 
+BIND.cuentas = () => {
+  const search = $('#staffSearch'), role = $('#staffRole');
+  const filter = () => { const q = norm(search?.value || ''), r = role?.value || ''; $('[data-staff-row]').forEach(row => { row.hidden = !(row.dataset.search.includes(q) && (!r || row.dataset.role === r)); }); };
+  search?.addEventListener('input', filter); role?.addEventListener('change', filter);
+};
 /* ---------- diálogos de la base de estudiantes ---------- */
 function dlgEstudiante(e) {
   const gs = [...new Set(S.estudiantes.map(x => x.grupo))];
@@ -1075,7 +1100,7 @@ document.addEventListener('click', async e => {
   try {
     if (a === 'mas') { e.preventDefault(); return dialog('Más secciones', (esEst()
       ? [['anuncios','fa-bullhorn','Anuncios'],['foro','fa-comments','Foro de dudas']]
-      : [['anuncios','fa-bullhorn','Anuncios'],['foro','fa-comments','Foro de dudas'],['progreso','fa-chart-line','Progreso'],['ajustes','fa-gear','Ajustes'],...(esTecnologia() ? [['aprobaciones','fa-shield-halved','Autorizaciones']] : []),...(esDir() ? [['direccion','fa-sitemap','Dirección'],['base','fa-database','Base de estudiantes']] : []),['asignaturas','fa-graduation-cap','Asignaturas']])
+      : [['anuncios','fa-bullhorn','Anuncios'],['foro','fa-comments','Foro de dudas'],['progreso','fa-chart-line','Progreso'],['ajustes','fa-gear','Ajustes'],...(esTecnologia() ? [['cuentas','fa-user-shield','Gestión de cuentas'],['aprobaciones','fa-shield-halved','Autorizaciones']] : []),...(esDir() ? [['direccion','fa-sitemap','Dirección'],['base','fa-database','Base de estudiantes']] : []),['asignaturas','fa-graduation-cap','Asignaturas']])
       .map(n => `<a class="opt" href="#/${n[0]}"><i class="fas ${n[1]}"></i><span><b>${n[2]}</b></span></a>`).join('')); }
     if (a === 'reintentar') { S.resExamen = null; return route(); }
     if (a === 'cancelex') return nav('examenes');
@@ -1132,6 +1157,14 @@ document.addEventListener('click', async e => {
     if (a === 'asigprof') return dlgAsignarProfesor(id);
     if (a === 'asigdel2') { if (confirm(esTecnologia() ? '¿Eliminar definitivamente esta asignatura y todo su contenido?' : '¿Enviar a Tecnología una solicitud para eliminar esta asignatura? No se borrará hasta que sea autorizada.')) { const result = await API.call('deleteAsignatura', { auth: authCod(), id }); toast(result.requested ? 'Solicitud enviada a Tecnología para su autorización.' : 'Asignatura eliminada.'); if (!result.requested) await loadAsigs(); return route(); } return; }
     if (a === 'profnew') return dlgProfesorNuevo();
+    if (a === 'staffreset') {
+      if (!esTecnologia()) throw new Error('Solo Tecnología puede restablecer credenciales del personal.');
+      const account = (S.cuentasPersonal || []).find(x => x.usuario === t.dataset.user);
+      if (!account || account.usuario === S.sesion.usuario) return toast('No se puede restablecer esta cuenta desde aquí.');
+      if (!confirm('¿Generar una nueva credencial para ' + account.nombre + '? Se cerrarán sus sesiones actuales.')) return;
+      const result = await API.call('resetStaffCredential', { usuario: account.usuario });
+      dlgCuentaCredenciales(result.credenciales); return route();
+    }
     if (a === 'profreset') { const pr = S.profesores.find(x => x.usuario === t.dataset.user); if (!confirm('¿Generar una nueva contraseña para ' + (pr?.nombre || 'este profesor') + '?')) return; const r = await API.call('resetClaveProfesor', { auth: authCod(), usuario: t.dataset.user }); dlgCredenciales(r.credenciales); return route(); }
     if (a === 'profdel') { if (!confirm('¿Eliminar esta cuenta de profesor? Sus asignaturas quedarán sin profesor asignado.')) return; await API.call('deleteProfesor', { auth: authCod(), usuario: t.dataset.user }); toast('Profesor eliminado.'); return route(); }
     if (a === 'chattoggle') { const r = await API.call('setChatAbierto', { auth: authCod(), asigId: S.asigId, abierto: !S.chat.abierto }); S.chat.abierto = r.abierto; toast(r.abierto ? 'Se permiten nuevas participaciones.' : 'Se cerraron las nuevas participaciones.'); return route(); }
