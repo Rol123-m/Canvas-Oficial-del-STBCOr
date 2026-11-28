@@ -189,7 +189,7 @@ function shell() {
   $('#app').innerHTML = `<header class="top"><a class="brand" href="#/${staffSide ? 'resumen' : 'mis'}"><img src="${C.logo}" alt=""><span><b>${esc(C.app)}</b><small>${esc(C.school)}</small></span></a><span class="sp"></span>${sel}
     <div class="who"><span>${esc(s.nombre)}<small>${labelRol(s.rol)}${esEst() ? ' · ' + esc(s.grupo || '') : ''}</small></span><div class="av">${esc(inicial(s.nombre))}</div></div>
     <button class="icn" id="out" title="Salir" aria-label="Cerrar sesión"><i class="fas fa-right-from-bracket"></i></button></header>
-  <div class="layout"><aside class="side">${staffSide ? `<a href="#/asignaturas" data-r="asignaturas"><i class="fas fa-graduation-cap"></i>${esDir() ? 'Todas las asignaturas' : 'Mis asignaturas'}</a>${esDir() ? `<h5>Administración</h5>${navLink(['direccion','fa-sitemap','Panel de control'])}${esTecnologia() ? navLink(['cuentas','fa-user-shield','Gestión de cuentas']) + navLink(['aprobaciones','fa-shield-halved','Autorizaciones']) : ''}${navLink(['base','fa-users','Estudiantes (base)'])}` : ''}<h5>Asignatura</h5>${S.asigId ? STAFF_NAV.map(navLink).join('') : '<div class="mini">Selecciona o crea una asignatura para gestionarla.</div>'}<span class="grow"></span>` : `${navItems().map(navLink).join('')}<h5>Módulos</h5>${modulos.map(m => `<a href="#/modulo/${m.id}" data-r="modulo/${m.id}"><i class="fas ${esc(m.icono || 'fa-book')}"></i>${esc(m.titulo)}</a>`).join('')}<span class="grow"></span>`}
+  <div class="layout"><aside class="side">${staffSide ? `${esIBDirector() ? navLink(['ib','fa-building-columns','Institutos Bíblicos']) : ''}<a href="#/asignaturas" data-r="asignaturas"><i class="fas fa-graduation-cap"></i>${esDir() ? 'Todas las asignaturas' : 'Mis asignaturas'}</a>${esDir() ? `<h5>Administración</h5>${navLink(['direccion','fa-sitemap','Panel de control'])}${esTecnologia() ? navLink(['cuentas','fa-user-shield','Gestión de cuentas']) + navLink(['aprobaciones','fa-shield-halved','Autorizaciones']) : ''}${navLink(['base','fa-users','Estudiantes (base)'])}` : ''}<h5>Asignatura</h5>${S.asigId ? STAFF_NAV.map(navLink).join('') : '<div class="mini">Selecciona o crea una asignatura para gestionarla.</div>'}<span class="grow"></span>` : `${navItems().map(navLink).join('')}<h5>Módulos</h5>${modulos.map(m => `<a href="#/modulo/${m.id}" data-r="modulo/${m.id}"><i class="fas ${esc(m.icono || 'fa-book')}"></i>${esc(m.titulo)}</a>`).join('')}<span class="grow"></span>`}
   <div class="mini">© ${esc(C.course)} · ${esc(C.school)}</div></aside><main id="view"></main></div>
   <nav class="bnav">${bnavLinks()}</nav>`;
   $('#out').onclick = () => { API.logout(); if (approvalsPoll) { clearInterval(approvalsPoll); approvalsPoll = null; } localStorage.removeItem(KEYS); S.sesion = null; S.asigId = null; location.hash = ''; boot(); };
@@ -310,6 +310,28 @@ async function cargarRecursosHtml() {
 
 /* ---------- vistas del estudiante ---------- */
 const VIEW = {};
+
+VIEW.ib = () => {
+  const cards = S.gruposIB.map(g =>
+    '<article class="card asigcard"><div class="hd"><span class="ic"><i class="fas fa-building-columns"></i></span><div><h3>' + esc(g.nombre) + '</h3><small>' + esc(g.ubicacion || 'Localidad no especificada') + '</small></div></div>' +
+    '<div class="grid g2" style="margin:.9rem 0"><div class="stat"><b>' + g.estudiantes + '</b><span>Estudiantes</span></div><div class="stat"><b>' + g.asignaturas + '</b><span>Asignaturas</span></div></div>' +
+    '<a class="btn" href="#/ib-grupo/' + encodeURIComponent(g.id) + '"><i class="fas fa-arrow-right"></i> Abrir IB</a></article>'
+  ).join('');
+  return '<div class="ph"><h2>Institutos Bíblicos</h2><p>Administra los centros locales. Cada IB mantiene su matrícula y seguimiento; las asignaturas comparten un único contenido académico.</p></div>' +
+    '<div class="rowtools"><button class="btn" data-act="ibgroupnew"><i class="fas fa-plus"></i> Crear nuevo IB</button><span class="tag navy">' + S.gruposIB.length + ' centros</span></div>' +
+    '<div class="grid gA">' + (cards || '<div class="empty">Todavía no hay IB registrados.</div>') + '</div>';
+};
+VIEW['ib-grupo'] = () => {
+  const g = S.ibGroup;
+  if (!g) return '<div class="notice">No se pudo cargar el IB.</div>';
+  const students = g.estudiantes.map(e => '<tr><td><b>' + esc(e.nombre) + '</b></td><td class="mono">' + esc(e.usuario) + '</td><td>' + esc(e.estado) + '</td></tr>').join('');
+  const subjects = g.asignaturas.map(x => '<tr><td><b>' + esc(x.nombre) + '</b></td><td>' + esc(x.profesor) + '</td><td><button class="btn sec sm" data-act="ibopenasig" data-id="' + esc(x.id) + '">Abrir contenido</button></td></tr>').join('');
+  return '<div class="ph"><p><a class="btn sec sm" href="#/ib"><i class="fas fa-arrow-left"></i> Todos los IB</a></p><h2>' + esc(g.grupo.nombre) + '</h2><p>' + esc(g.grupo.ubicacion || '') + ' · ' + g.estudiantes.length + ' estudiantes · ' + g.asignaturas.length + ' asignaturas</p></div>' +
+    '<div class="rowtools"><button class="btn" data-act="ibstudentsadd" data-id="' + esc(g.grupo.id) + '"><i class="fas fa-user-plus"></i> Matricular estudiantes</button><button class="btn sec" data-act="ibimportsubject" data-id="' + esc(g.grupo.id) + '"><i class="fas fa-book-open"></i> Importar asignatura</button></div>' +
+    '<div class="card tw"><h3>Estudiantes de este IB</h3><table><thead><tr><th>Nombre</th><th>Usuario</th><th>Estado</th></tr></thead><tbody>' + (students || '<tr><td colspan="3">Aún no hay estudiantes.</td></tr>') + '</tbody></table></div>' +
+    '<div class="card tw" style="margin-top:1rem"><h3>Asignaturas matriculadas</h3><table><thead><tr><th>Asignatura</th><th>Profesor de este IB</th><th></th></tr></thead><tbody>' + (subjects || '<tr><td colspan="3">Importa una asignatura para comenzar.</td></tr>') + '</tbody></table></div>';
+};
+
 VIEW.inicio = () => esStaff() ? VIEW.resumen() : (() => {
   const todas = S.anunciosTodas || [];
   const anns = todas.flatMap(x => x.anuncios.map(an => ({ ...an, asig: x.asig })))
@@ -1103,6 +1125,45 @@ document.addEventListener('click', async e => {
   const a = t.dataset.act, id = t.dataset.id;
   const reroute = async () => { await loadAsigData(); route(); };
   try {
+
+    if (a === 'ibgroupnew') {
+      const d = dialog('Crear Instituto Bíblico', '<form id="ibgf"><div class="fld"><label>Nombre del IB</label><div class="in"><input id="ibgn" required placeholder="Ej. IB de Holguín"></div></div><div class="fld"><label>Localidad</label><div class="in"><input id="ibgl" placeholder="Ej. Holguín"></div></div><div class="err" id="ibge"></div><button class="btn" type="submit">Crear IB</button></form>');
+      $('#ibgf').onsubmit = async ev => { ev.preventDefault(); try { await API.call('createIBGroup', { nombre: $('#ibgn').value.trim(), ubicacion: $('#ibgl').value.trim() }); d.close(); S.gruposIB = await API.call('getIBGroups'); route(); toast('IB creado.'); } catch (ex) { $('#ibge').textContent = ex.message; } };
+      return;
+    }
+    if (a === 'ibgroupopen') return nav('ib-grupo/' + encodeURIComponent(id));
+    if (a === 'ibstudentsadd') {
+      const d = dialog('Matricular estudiantes', '<form id="ibsf"><div class="fld"><label>Nombres completos (uno por línea)</label><textarea id="ibsn" rows="10" required placeholder="Nombre Apellido&#10;Nombre Apellido"></textarea></div><p class="notice">Se crearán cuentas nuevas para el IB seleccionado. Se generarán usuarios y contraseñas aleatorias; no se usarán documentos de identidad.</p><div class="err" id="ibse"></div><button class="btn" type="submit"><i class="fas fa-user-plus"></i> Crear cuentas y matricular</button></form>');
+      $('#ibsf').onsubmit = async ev => {
+        ev.preventDefault();
+        const names = $('#ibsn').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+        const btn = $('#ibsf button[type=submit]'); btn.disabled = true;
+        try {
+          const result = await API.call('createIBStudents', { groupId: id, estudiantes: names });
+          const rows = result.credenciales || [];
+          const csvRows = [['Estudiante','Usuario','Contraseña'], ...rows.map(x => [x.nombre,x.usuario,x.clave])];
+          const html = '<div class="notice">' + result.creados + ' cuentas creadas en ' + esc(result.grupo) + '. Guarda estas credenciales ahora; solo se muestran en esta ocasión.</div>' +
+            '<div class="card tw"><table><thead><tr><th>Estudiante</th><th>Usuario</th><th>Contraseña</th></tr></thead><tbody>' +
+            rows.map(x => '<tr><td>' + esc(x.nombre) + '</td><td class="mono">' + esc(x.usuario) + '</td><td class="mono">' + esc(x.clave) + '</td></tr>').join('') +
+            '</tbody></table></div><button class="btn" id="ibcredcsv">Descargar credenciales CSV</button>';
+          d.close(); const cred = dialog('Credenciales generadas', html);
+          $('#ibcredcsv').onclick = () => download('credenciales_IB.csv', csv(csvRows));
+          S.ibGroup = await API.call('getIBGroupDetails', { groupId: id });
+          S.gruposIB = await API.call('getIBGroups');
+          route();
+        } catch (ex) { $('#ibse').textContent = ex.message; btn.disabled = false; }
+      };
+      return;
+    }
+    if (a === 'ibimportsubject') {
+      const [catalog, teachers] = await Promise.all([API.call('getIBSubjectCatalog'), API.call('getProfesores')]);
+      const options = catalog.map(x => '<option value="' + esc(x.id) + '">' + esc(x.nombre) + (x.enIB ? ' · ya vinculada al programa IB' : '') + '</option>').join('');
+      const teacherOptions = teachers.map(x => '<option value="' + esc(x.usuario) + '">' + esc(x.nombre) + '</option>').join('');
+      const d = dialog('Importar asignatura al IB', '<form id="ibif"><div class="fld"><label>Asignatura del catálogo compartido</label><div class="in"><select id="ibis" required>' + options + '</select></div></div><div class="fld"><label>Profesor responsable de este grupo</label><div class="in"><select id="ibip"><option value="">Sin asignar</option>' + teacherOptions + '</select></div></div><p class="notice">Se vinculará el contenido existente, sin duplicar módulos, exámenes ni materiales. La asignación del profesor será exclusiva para este IB.</p><div class="err" id="ibie"></div><button class="btn" type="submit">Importar asignatura</button></form>');
+      $('#ibif').onsubmit = async ev => { ev.preventDefault(); try { const result = await API.call('importIBSubject', { groupId: id, subjectId: $('#ibis').value, profesorUsuario: $('#ibip').value }); d.close(); S.ibGroup = await API.call('getIBGroupDetails', { groupId: id }); S.gruposIB = await API.call('getIBGroups'); route(); toast('Asignatura vinculada. ' + result.estudiantesMatriculados + ' estudiantes matriculados.'); } catch (ex) { $('#ibie').textContent = ex.message; } };
+      return;
+    }
+    if (a === 'ibopenasig') { S.asigId = id; await loadAsigData(); shell(); return nav('resumen'); }
     if (a === 'mas') { e.preventDefault(); return dialog('Más secciones', (esEst()
       ? [['anuncios','fa-bullhorn','Anuncios'],['foro','fa-comments','Foro de dudas']]
       : [['anuncios','fa-bullhorn','Anuncios'],['foro','fa-comments','Foro de dudas'],['progreso','fa-chart-line','Progreso'],['ajustes','fa-gear','Ajustes'],...(esTecnologia() ? [['cuentas','fa-user-shield','Gestión de cuentas'],['aprobaciones','fa-shield-halved','Autorizaciones']] : []),...(esDir() ? [['direccion','fa-sitemap','Dirección'],['base','fa-database','Base de estudiantes']] : []),['asignaturas','fa-graduation-cap','Asignaturas']])
