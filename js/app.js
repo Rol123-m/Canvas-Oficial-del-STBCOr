@@ -157,7 +157,7 @@ async function boot() {
   if (!S.sesion) { $('#app').innerHTML = loginView(); bindLogin(); return; }
   try {
     S.programas = await API.call('getPrograms');
-    S.programaActivo = esEst() ? (S.sesion.programCode || 'pastoral') : (esIBDirector() ? 'ib' : (S.programas.some(p => p.code === S.programaActivo) ? S.programaActivo : (S.programas.some(p => p.code === S.sesion.programCode) ? S.sesion.programCode : (S.programas[0]?.code || 'pastoral'))));
+    S.programaActivo = esEst() ? (S.sesion.programCode || 'pastoral') : (esIBDirector() ? 'ib' : (S.programas.some(p => p.code === S.sesion.programCode) ? S.sesion.programCode : (S.programas.some(p => p.code === S.programaActivo) ? S.programaActivo : (S.programas[0]?.code || 'pastoral'))));
     await loadAsigs();
   } catch (ex) { $('#app').innerHTML = `<div class="notice"><i class="fas fa-triangle-exclamation"></i> ${esc(ex.message)}</div>`; return; }
   shell();
@@ -200,7 +200,7 @@ function shell() {
   <nav class="bnav">${bnavLinks()}</nav>`;
   $('#out').onclick = () => { API.logout(); if (approvalsPoll) { clearInterval(approvalsPoll); approvalsPoll = null; } localStorage.removeItem(KEYS); S.sesion = null; S.asigId = null; location.hash = ''; boot(); };
   $('#asel') && ($('#asel').onchange = async e => { S.asigId = e.target.value; await loadAsigData(); shell(); route(); });
-  $('#programsel') && ($('#programsel').onchange = async e => { S.programaActivo = e.target.value; S.asigId = null; await loadAsigs(); shell(); nav(S.programaActivo === 'ib' && esDir() ? 'ib' : (esDir() ? 'direccion' : 'asignaturas')); });
+  $('#programsel') && ($('#programsel').onchange = async e => { S.programaActivo = e.target.value; S.sesion.programCode = S.programaActivo; localStorage.setItem(KEYS, JSON.stringify(S.sesion)); S.asigId = null; await loadAsigs(); shell(); nav(S.programaActivo === 'ib' && esDir() ? 'ib' : (esDir() ? 'direccion' : 'asignaturas')); });
 }
 function bnavLinks() {
   const L = esEst()
