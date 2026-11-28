@@ -135,6 +135,8 @@ function bindLogin() {
         const d = await API.call('loginStaff', { codigo: $('#c').value.trim() });
         S.sesion = { rol: d.rol, nombre: d.nombre, usuario: d.usuario || null, isTecnologia: !!d.isTecnologia, programCode: d.programCode || 'pastoral' };
       }
+      S.programas = await API.call('getPrograms');
+      S.programaActivo = esEst() ? (S.sesion.programCode || 'pastoral') : (esIBDirector() ? 'ib' : (S.programas.some(p => p.code === S.sesion.programCode) ? S.sesion.programCode : (S.programas[0]?.code || 'pastoral')));
       localStorage.setItem(KEYS, JSON.stringify(S.sesion));
       S.asigId = null; await loadAsigs();
       location.hash = esIBDirector() ? '#/ib' : (esDir() ? '#/direccion' : (esProf() ? '#/asignaturas' : '#/mis'));
@@ -153,8 +155,11 @@ async function boot() {
   if (!S.sesion) { try { S.sesion = JSON.parse(localStorage.getItem(KEYS)); } catch { S.sesion = null; } }
   if (S.sesion && !API.hasSession) { S.sesion = null; localStorage.removeItem(KEYS); }
   if (!S.sesion) { $('#app').innerHTML = loginView(); bindLogin(); return; }
-  try { await loadAsigs(); }
-  catch (ex) { $('#app').innerHTML = `<div class="notice"><i class="fas fa-triangle-exclamation"></i> ${esc(ex.message)}</div>`; return; }
+  try {
+    S.programas = await API.call('getPrograms');
+    S.programaActivo = esEst() ? (S.sesion.programCode || 'pastoral') : (esIBDirector() ? 'ib' : (S.programas.some(p => p.code === S.programaActivo) ? S.programaActivo : (S.programas.some(p => p.code === S.sesion.programCode) ? S.sesion.programCode : (S.programas[0]?.code || 'pastoral'))));
+    await loadAsigs();
+  } catch (ex) { $('#app').innerHTML = `<div class="notice"><i class="fas fa-triangle-exclamation"></i> ${esc(ex.message)}</div>`; return; }
   shell();
   if (esTecnologia() && !approvalsPoll) {
     approvalsPoll = setInterval(async () => {
@@ -190,7 +195,7 @@ function shell() {
   $('#app').innerHTML = `<header class="top"><a class="brand" href="#/${staffSide ? 'resumen' : 'mis'}"><img src="${C.logo}" alt=""><span><b>${esc(C.app)}</b><small>${esc(C.school)}</small></span></a><span class="sp"></span>${sel}${progSel}
     <div class="who"><span>${esc(s.nombre)}<small>${labelRol(s.rol)}${esEst() ? ' · ' + esc(s.grupo || '') : ''}</small></span><div class="av">${esc(inicial(s.nombre))}</div></div>
     <button class="icn" id="out" title="Salir" aria-label="Cerrar sesión"><i class="fas fa-right-from-bracket"></i></button></header>
-  <div class="layout"><aside class="side">${staffSide ? `${esIBDirector() ? navLink(['ib','fa-building-columns','Institutos Bíblicos']) : ''}<a href="#/asignaturas" data-r="asignaturas"><i class="fas fa-graduation-cap"></i>${esDir() ? 'Todas las asignaturas' : 'Mis asignaturas'}</a>${esDir() ? `<h5>Administración</h5>${navLink(['direccion','fa-sitemap','Panel de control'])}${esTecnologia() ? navLink(['cuentas','fa-user-shield','Gestión de cuentas']) + navLink(['aprobaciones','fa-shield-halved','Autorizaciones']) : ''}${navLink(['base','fa-users','Estudiantes (base)'])}` : ''}<h5>Asignatura</h5>${S.asigId ? STAFF_NAV.map(navLink).join('') : '<div class="mini">Selecciona o crea una asignatura para gestionarla.</div>'}<span class="grow"></span>` : `${navItems().map(navLink).join('')}<h5>Módulos</h5>${modulos.map(m => `<a href="#/modulo/${m.id}" data-r="modulo/${m.id}"><i class="fas ${esc(m.icono || 'fa-book')}"></i>${esc(m.titulo)}</a>`).join('')}<span class="grow"></span>`}
+  <div class="layout"><aside class="side">${staffSide ? `${(esIBDirector() || (esDir() && S.programaActivo === 'ib')) ? navLink(['ib','fa-building-columns','Institutos Bíblicos']) : ''}<a href="#/asignaturas" data-r="asignaturas"><i class="fas fa-graduation-cap"></i>${esDir() ? 'Todas las asignaturas' : 'Mis asignaturas'}</a>${esDir() ? `<h5>Administración</h5>${navLink(['direccion','fa-sitemap','Panel de control'])}${esTecnologia() ? navLink(['cuentas','fa-user-shield','Gestión de cuentas']) + navLink(['aprobaciones','fa-shield-halved','Autorizaciones']) : ''}${navLink(['base','fa-users','Estudiantes (base)'])}` : ''}<h5>Asignatura</h5>${S.asigId ? STAFF_NAV.map(navLink).join('') : '<div class="mini">Selecciona o crea una asignatura para gestionarla.</div>'}<span class="grow"></span>` : `${navItems().map(navLink).join('')}<h5>Módulos</h5>${modulos.map(m => `<a href="#/modulo/${m.id}" data-r="modulo/${m.id}"><i class="fas ${esc(m.icono || 'fa-book')}"></i>${esc(m.titulo)}</a>`).join('')}<span class="grow"></span>`}
   <div class="mini">© ${esc(C.course)} · ${esc(C.school)}</div></aside><main id="view"></main></div>
   <nav class="bnav">${bnavLinks()}</nav>`;
   $('#out').onclick = () => { API.logout(); if (approvalsPoll) { clearInterval(approvalsPoll); approvalsPoll = null; } localStorage.removeItem(KEYS); S.sesion = null; S.asigId = null; location.hash = ''; boot(); };
