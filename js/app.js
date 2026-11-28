@@ -34,7 +34,7 @@ const chk = (cond, html) => cond ? html : '';
 const KEYS = 'seminario.sesion.v1', KEYSEEN = 'seminario.seen.v1';
 let S = {
   sesion: null,
-  asigs: [], asigId: null,
+  asigs: [], asigId: null, gruposIB: [], ibGroup: null, catalogoIB: [],
   pestanas: [], examenes: [], matriculados: [], anuncios: [], progreso: [],
   estudiantes: [], profesores: [], cuentasPersonal: [], grupos: [], resumen: null,
   misNotas: [], resIntentos: [], editQs: [], editExam: null, resExamen: null, reviewAttempt: null, ultimo: null,
@@ -43,12 +43,13 @@ let S = {
 const rol = () => S.sesion?.rol;
 const esEst = () => rol() === 'estudiante';
 const esProf = () => rol() === 'profesor';
-const esDir = () => ['rector', 'decano', 'secretaria'].includes(rol()) || !!S.sesion?.isTecnologia;
+const esIBDirector = () => rol() === 'ib_director';
+const esDir = () => ['rector', 'decano', 'secretaria', 'ib_director'].includes(rol()) || !!S.sesion?.isTecnologia;
 const esTecnologia = () => !!S.sesion?.isTecnologia;
 const esStaff = () => esProf() || esDir();
-const labelRol = r => ({ estudiante: 'Estudiante', profesor: 'Profesor', rector: 'Rectoría', decano: 'Decanato', secretaria: 'Secretaría' }[r] || r);
+const labelRol = r => ({ estudiante: 'Estudiante', profesor: 'Profesor', rector: 'Rectoría', decano: 'Decanato', secretaria: 'Secretaría', ib_director: 'Dirección de Institutos Bíblicos' }[r] || r);
 const asig = () => S.asigs.find(a => a.id === S.asigId);
-function sesionPublica() { const { rol: r, nombre, usuario, grupo } = S.sesion; return { rol: r, nombre, usuario, grupo }; }
+function sesionPublica() { const { rol: r, nombre, usuario, grupo, programCode } = S.sesion; return { rol: r, nombre, usuario, grupo, programCode }; }
 const seen = () => { try { return JSON.parse(localStorage.getItem(KEYSEEN)) || []; } catch { return []; } };
 const unseen = () => S.anuncios.filter(a => !seen().includes(a.id)).length;
 const TIPOS = { contenido: ['Lectura', 'fa-book'], leccion: ['Lección', 'fa-graduation-cap'], vocabulario: ['Vocabulario', 'fa-book-open'], recursos: ['Recursos', 'fa-folder-open'], enlace: ['Enlace', 'fa-link'] };
@@ -126,17 +127,17 @@ function bindLogin() {
     try {
       if (loginModo === 'est') {
         const d = await API.call('login', { u: $('#u').value.trim(), p: $('#p').value });
-        S.sesion = { rol: 'estudiante', nombre: d.nombre, grupo: d.grupo, usuario: d.usuario };
+        S.sesion = { rol: 'estudiante', nombre: d.nombre, grupo: d.grupo, usuario: d.usuario, programCode: d.programCode || 'pastoral' };
       } else if (loginModo === 'prof') {
         const d = await API.call('loginProfesor', { u: $('#u').value.trim(), p: $('#p').value });
-        S.sesion = { rol: d.rol || 'profesor', nombre: d.nombre, usuario: d.usuario, isTecnologia: !!d.isTecnologia };
+        S.sesion = { rol: d.rol || 'profesor', nombre: d.nombre, usuario: d.usuario, isTecnologia: !!d.isTecnologia, programCode: d.programCode || 'pastoral' };
       } else {
         const d = await API.call('loginStaff', { codigo: $('#c').value.trim() });
-        S.sesion = { rol: d.rol, nombre: d.nombre, usuario: d.usuario || null, isTecnologia: !!d.isTecnologia };
+        S.sesion = { rol: d.rol, nombre: d.nombre, usuario: d.usuario || null, isTecnologia: !!d.isTecnologia, programCode: d.programCode || 'pastoral' };
       }
       localStorage.setItem(KEYS, JSON.stringify(S.sesion));
       S.asigId = null; await loadAsigs();
-      location.hash = esDir() ? '#/direccion' : (esProf() ? '#/asignaturas' : '#/mis');
+      location.hash = esIBDirector() ? '#/ib' : (esDir() ? '#/direccion' : (esProf() ? '#/asignaturas' : '#/mis'));
       route();
     } catch (ex) { er.textContent = ex.message; $('#lf .btn').disabled = false; }
   };
@@ -176,6 +177,7 @@ async function boot() {
 const STAFF_NAV = [['resumen', 'fa-gauge-high', 'Resumen'], ['modulos', 'fa-layer-group', 'Módulos'], ['estudiantes', 'fa-user-graduate', 'Estudiantes'], ['examenes', 'fa-clipboard-check', 'Exámenes'], ['anuncios', 'fa-bullhorn', 'Anuncios'], ['foro', 'fa-comments', 'Foro'], ['progreso', 'fa-chart-line', 'Progreso'], ['ajustes', 'fa-gear', 'Ajustes']];
 function navItems() {
   if (esEst()) return [['mis', 'fa-graduation-cap', 'Mis asignaturas'], ['modulos', 'fa-layer-group', 'Módulos'], ['examenes', 'fa-clipboard-check', 'Exámenes'], ['anuncios', 'fa-bullhorn', 'Anuncios'], ['foro', 'fa-comments', 'Foro'], ['progreso', 'fa-chart-line', 'Mi progreso']];
+  if (esIBDirector()) return [['ib', 'fa-building-columns', 'Institutos Bíblicos'], ['base', 'fa-users', 'Estudiantes IB'], ['asignaturas', 'fa-graduation-cap', 'Asignaturas IB'], ...STAFF_NAV];
   return esDir() ? [['direccion', 'fa-sitemap', 'Dirección'], ...(esTecnologia() ? [['cuentas', 'fa-user-shield', 'Gestión de cuentas'], ['aprobaciones', 'fa-shield-halved', 'Autorizaciones']] : []), ['base', 'fa-users', 'Estudiantes (base)'], ...STAFF_NAV] : [['asignaturas', 'fa-graduation-cap', 'Mis asignaturas'], ...STAFF_NAV];
 }
 const navLink = n => `<a href="#/${n[0]}" data-r="${n[0]}"><i class="fas ${n[1]}"></i>${n[2]}${n[0] === 'anuncios' && unseen() > 0 ? `<em class="bdg">${unseen()}</em>` : n[0] === 'aprobaciones' && (S.deletionRequests || []).filter(x => x.status === 'pending').length > 0 ? `<em class="bdg" data-approval-badge="1">${(S.deletionRequests || []).filter(x => x.status === 'pending').length}</em>` : ''}</a>`;
@@ -201,13 +203,14 @@ function bnavLinks() {
 }
 
 /* ---------- router ---------- */
-const ROUTES = ['mis', 'panel', 'inicio', 'modulos', 'modulo', 'examenes', 'examen', 'examen-editar', 'resultados', 'revision', 'anuncios', 'foro', 'progreso', 'asignaturas', 'resumen', 'estudiantes', 'ajustes', 'direccion', 'base', 'aprobaciones', 'cuentas'];
+const ROUTES = ['mis', 'panel', 'inicio', 'modulos', 'modulo', 'examenes', 'examen', 'examen-editar', 'resultados', 'revision', 'anuncios', 'foro', 'progreso', 'asignaturas', 'resumen', 'estudiantes', 'ajustes', 'direccion', 'base', 'aprobaciones', 'cuentas', 'ib', 'ib-grupo'];
 async function route() {
   if (examTimer) { clearInterval(examTimer); examTimer = null; }
   if (!S.sesion) return boot();
   detenerForo();
-  const [r0, a] = (location.hash.slice(2) || (esStaff() ? 'resumen' : 'mis')).split('/');
+  const [r0, a] = (location.hash.slice(2) || (esIBDirector() ? 'ib' : (esStaff() ? 'resumen' : 'mis'))).split('/');
   let r = r0;
+  if (esIBDirector() && (r === 'resumen' || r === 'direccion')) r = 'ib';
   if (esEst() && r === 'asignaturas') r = 'mis';
   if (esStaff() && r === 'mis') r = 'asignaturas';
   if (!ROUTES.includes(r) || r === 'mas') return nav(esStaff() ? 'resumen' : 'mis');
@@ -223,7 +226,7 @@ async function route() {
     return;
   }
   try {
-    if (esStaff() && !S.asigId && !['asignaturas', 'base', 'direccion', 'aprobaciones'].includes(r)) return nav('asignaturas');
+    if (esStaff() && !S.asigId && !['asignaturas', 'base', 'direccion', 'aprobaciones', 'ib', 'ib-grupo'].includes(r)) return nav(esIBDirector() ? 'ib' : 'asignaturas');
     if (esTecnologia()) S.deletionRequests = await API.call('getDeletionRequests', { auth: authCod() });
     if (['panel', 'modulos', 'modulo', 'examenes', 'examen', 'examen-editar', 'resultados', 'anuncios', 'foro', 'progreso', 'resumen', 'estudiantes', 'ajustes'].includes(r)) await loadAsigData();
     if (r === 'mis') S.anunciosTodas = await Promise.all(S.asigs.map(async asg => ({ asig, anuncios: await API.call('getAnuncios', { asigId: asg.id }) })));
@@ -237,6 +240,8 @@ async function route() {
     if (r === 'examen-editar' && a === 'nuevo') { S.editExam = { titulo: '', descripcion: '', visible: true }; S.editQs = []; }
     if (r === 'direccion') { S.resumen = await API.call('getResumen', { auth: authCod() }); S.profesores = await API.call('getProfesores', { auth: authCod() }); }
     if (r === 'base') S.estudiantes = await API.call('getEstudiantes', { auth: authCod() });
+    if (r === 'ib') S.gruposIB = await API.call('getIBGroups', { auth: authCod() });
+    if (r === 'ib-grupo') { S.ibGroup = await API.call('getIBGroupDetails', { auth: authCod(), groupId: a }); S.catalogoIB = await API.call('getIBSubjectCatalog', { auth: authCod() }); S.profesores = await API.call('getProfesores', { auth: authCod() }); }
     if (r === 'cuentas') S.cuentasPersonal = await API.call('getStaffAccounts');
     if (r === 'anuncios') localStorage.setItem(KEYSEEN, JSON.stringify(S.anuncios.map(x => x.id)));
     shell();
