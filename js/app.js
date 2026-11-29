@@ -345,7 +345,8 @@ VIEW['ib-grupo'] = () => {
   const students = g.estudiantes.map(e => '<tr><td><b>' + esc(e.nombre) + '</b></td><td class="mono">' + esc(e.usuario) + '</td><td>' + esc(e.estado) + '</td></tr>').join('');
   const subjects = g.asignaturas.map(x => '<tr><td><b>' + esc(x.nombre) + '</b></td><td>' + esc(x.profesor) + '</td><td><button class="btn sec sm" data-act="ibopenasig" data-id="' + esc(x.id) + '">Abrir contenido</button></td></tr>').join('');
   return '<div class="ph"><p><a class="btn sec sm" href="#/ib"><i class="fas fa-arrow-left"></i> Todos los IB</a></p><h2>' + esc(g.grupo.nombre) + '</h2><p>' + esc(g.grupo.ubicacion || '') + ' · ' + g.estudiantes.length + ' estudiantes · ' + g.asignaturas.length + ' asignaturas</p></div>' +
-    '<div class="rowtools"><button class="btn" data-act="ibstudentsadd" data-id="' + esc(g.grupo.id) + '"><i class="fas fa-user-plus"></i> Matricular estudiantes</button><button class="btn sec" data-act="ibimportsubject" data-id="' + esc(g.grupo.id) + '"><i class="fas fa-book-open"></i> Importar asignatura</button></div>' +
+    '<div class="rowtools"><button class="btn" data-act="ibstudentsadd" data-id="' + esc(g.grupo.id) + '"><i class="fas fa-user-plus"></i> Matricular estudiantes</button><button class="btn gold" data-act="ibsubjectnew" data-id="' + esc(g.grupo.id) + '"><i class="fas fa-plus"></i> Crear asignatura nueva</button><button class="btn sec" data-act="ibimportsubject" data-id="' + esc(g.grupo.id) + '"><i class="fas fa-book-open"></i> Incorporar asignatura existente</button></div>' +
+    '<p class="notice">Abre el contenido de una asignatura para crear módulos, exámenes, anuncios, gestionar el foro y consultar el progreso de sus estudiantes.</p>' +
     '<div class="card tw"><h3>Estudiantes de este IB</h3><table><thead><tr><th>Nombre</th><th>Usuario</th><th>Estado</th></tr></thead><tbody>' + (students || '<tr><td colspan="3">Aún no hay estudiantes.</td></tr>') + '</tbody></table></div>' +
     '<div class="card tw" style="margin-top:1rem"><h3>Asignaturas matriculadas</h3><table><thead><tr><th>Asignatura</th><th>Profesor de este IB</th><th></th></tr></thead><tbody>' + (subjects || '<tr><td colspan="3">Importa una asignatura para comenzar.</td></tr>') + '</tbody></table></div>';
 };
@@ -740,7 +741,49 @@ function dlgPesta(t) {
     } catch (ex) { $('#per').textContent = ex.message; }
   };
 }
+async function dlgIBAsignatura(groupId = '') {
+  try {
+    if (!S.gruposIB.length) S.gruposIB = await API.call('getIBGroups', { auth: authCod() });
+    if (!S.profesores.length) S.profesores = await API.call('getProfesores', { auth: authCod() });
+  } catch (ex) { toast(ex.message); return; }
+  if (!S.gruposIB.length) { toast('Primero crea un grupo de Institutos Bíblicos.'); return nav('ib'); }
+  const groupOptions = S.gruposIB.map(g => '<option value="' + esc(g.id) + '"' + (g.id === groupId ? ' selected' : '') + '>' + esc(g.nombre) + (g.ubicacion ? ' · ' + esc(g.ubicacion) : '') + '</option>').join('');
+  const teacherOptions = S.profesores.map(p => '<option value="' + esc(p.usuario) + '">' + esc(p.nombre) + '</option>').join('');
+  const d = dialog('Crear asignatura del Programa IB', '<form id="ibnewf">' +
+    '<div class="fld"><label>Grupo IB</label><div class="in"><select id="ibnewgroup" required>' + groupOptions + '</select></div><small>La asignatura quedará disponible en el catálogo IB y vinculada a este grupo.</small></div>' +
+    '<div class="fld"><label>Nombre de la asignatura</label><div class="in"><input id="ibnewname" required maxlength="120" placeholder="Ej. Introducción al Antiguo Testamento"></div></div>' +
+    '<div class="fld"><label>Descripción</label><div class="in"><textarea id="ibnewdesc" rows="3" placeholder="Breve descripción académica"></textarea></div></div>' +
+    '<div class="fld"><label>Color identificador</label><div class="in"><input id="ibnewcolor" type="color" value="#14385c" style="height:2.6rem;padding:.3rem"></div></div>' +
+    '<div class="fld"><label>Profesor responsable de este grupo</label><div class="in"><select id="ibnewteacher"><option value="">Sin asignar por ahora</option>' + teacherOptions + '</select></div></div>' +
+    '<p class="notice">La asignatura tendrá su propio contenido. Podrás añadir módulos, exámenes, anuncios y utilizar el foro sin mezclarla con el Programa Pastoral.</p>' +
+    '<div class="err" id="ibnewerr"></div><button class="btn" type="submit"><i class="fas fa-plus"></i> Crear asignatura y abrir contenido</button></form>');
+  $('#ibnewf').onsubmit = async ev => {
+    ev.preventDefault();
+    const btn = $('#ibnewf button[type=submit]'); btn.disabled = true;
+    try {
+      const selectedGroup = $('#ibnewgroup').value;
+      const result = await API.call('createIBSubject', {
+        groupId: selectedGroup, nombre: $('#ibnewname').value.trim(),
+        descripcion: $('#ibnewdesc').value.trim(), color: $('#ibnewcolor').value,
+        profesorUsuario: $('#ibnewteacher').value
+      });
+      d.close();
+      S.ibGroup = await API.call('getIBGroupDetails', { groupId: selectedGroup });
+      S.gruposIB = await API.call('getIBGroups');
+      await loadAsigs();
+      S.asigId = result.subjectId;
+      await loadAsigData();
+      shell();
+      nav('modulos');
+      toast('Asignatura creada en ' + result.grupo + '. Ya puedes añadir módulos y demás contenido.');
+    } catch (ex) {
+      $('#ibnewerr').textContent = ex.message;
+      btn.disabled = false;
+    }
+  };
+}
 async function dlgAsignatura() {
+  if (S.programaActivo === 'ib') return dlgIBAsignatura();
   try {
     if (!S.profesores.length) S.profesores = await API.call('getProfesores', { auth: authCod() });
     if (!S.estudiantes.length) S.estudiantes = await API.call('getEstudiantes', { auth: authCod() });
@@ -908,8 +951,8 @@ function dlgImportar() {
 /* ---------- vistas del personal ---------- */
 VIEW.asignaturas = () => {
   const dir = esDir();
-  return `<div class="ph"><h2>${dir ? 'Todas las asignaturas' : 'Mis asignaturas'}</h2><p>${dir ? 'Crea asignaturas, asigna profesores con sus credenciales y entra a cualquiera de ellas.' : 'La dirección te asigna las asignaturas; aquí las montas y modificas con total libertad.'}</p></div>
-  ${dir ? `<div class="rowtools"><button class="btn" data-act="newasig"><i class="fas fa-plus"></i> Nueva asignatura</button><button class="btn sec" data-act="profnew"><i class="fas fa-user-plus"></i> Añadir profesor</button></div>` : ''}
+  return `<div class="ph"><h2>${dir ? (S.programaActivo === 'ib' ? 'Asignaturas del Programa IB' : 'Todas las asignaturas') : 'Mis asignaturas'}</h2><p>${dir ? (S.programaActivo === 'ib' ? 'Crea asignaturas para los grupos IB o abre una existente para administrar sus módulos, evaluaciones, anuncios y foro.' : 'Crea asignaturas, asigna profesores con sus credenciales y entra a cualquiera de ellas.') : 'La dirección te asigna las asignaturas; aquí las montas y modificas con total libertad.'}</p></div>
+  ${dir ? `<div class="rowtools"><button class="btn" data-act="newasig"><i class="fas fa-plus"></i> ${S.programaActivo === 'ib' ? 'Nueva asignatura IB' : 'Nueva asignatura'}</button><button class="btn sec" data-act="profnew"><i class="fas fa-user-plus"></i> Añadir profesor</button></div>` : ''}
   <div class="grid gA">${S.asigs.map(a => `<article class="card asigcard" style="border-top:5px solid ${esc(a.color || '#14385c')}">
     <h3>${esc(a.nombre)}</h3>
     <p style="color:var(--mut);font-size:.88rem">${esc(a.descripcion || '')}</p>
@@ -1174,6 +1217,7 @@ document.addEventListener('click', async e => {
       };
       return;
     }
+    if (a === 'ibsubjectnew') return dlgIBAsignatura(id || '');
     if (a === 'ibimportsubject') {
       const [catalog, teachers] = await Promise.all([API.call('getIBSubjectCatalog'), API.call('getProfesores')]);
       const options = catalog.map(x => '<option value="' + esc(x.id) + '">' + esc(x.nombre) + (x.enIB ? ' · ya vinculada al programa IB' : '') + '</option>').join('');
@@ -1182,7 +1226,7 @@ document.addEventListener('click', async e => {
       $('#ibif').onsubmit = async ev => { ev.preventDefault(); try { const result = await API.call('importIBSubject', { groupId: id, subjectId: $('#ibis').value, profesorUsuario: $('#ibip').value }); d.close(); S.ibGroup = await API.call('getIBGroupDetails', { groupId: id }); S.gruposIB = await API.call('getIBGroups'); route(); toast('Asignatura vinculada. ' + result.estudiantesMatriculados + ' estudiantes matriculados.'); } catch (ex) { $('#ibie').textContent = ex.message; } };
       return;
     }
-    if (a === 'ibopenasig') { S.asigId = id; await loadAsigData(); shell(); return nav('resumen'); }
+    if (a === 'ibopenasig') { S.asigId = id; await loadAsigData(); shell(); return nav('modulos'); }
     if (a === 'mas') { e.preventDefault(); return dialog('Más secciones', (esEst()
       ? [['anuncios','fa-bullhorn','Anuncios'],['foro','fa-comments','Foro de dudas']]
       : [['anuncios','fa-bullhorn','Anuncios'],['foro','fa-comments','Foro de dudas'],['progreso','fa-chart-line','Progreso'],['ajustes','fa-gear','Ajustes'],...(esTecnologia() ? [['cuentas','fa-user-shield','Gestión de cuentas'],['aprobaciones','fa-shield-halved','Autorizaciones']] : []),...(esDir() ? (S.programaActivo === 'ib' ? [['ib','fa-building-columns','Institutos Bíblicos']] : [['direccion','fa-sitemap','Dirección'],['base','fa-database','Base de estudiantes']]) : []),['asignaturas','fa-graduation-cap','Asignaturas']])
@@ -1190,7 +1234,7 @@ document.addEventListener('click', async e => {
     if (a === 'reintentar') { S.resExamen = null; return route(); }
     if (a === 'cancelex') return nav('examenes');
     if (a === 'newasig') return dlgAsignatura();
-    if (a === 'asigopen') { S.asigId = id; await loadAsigData(); shell(); return nav(esEst() ? 'panel' : 'resumen'); }
+    if (a === 'asigopen') { S.asigId = id; await loadAsigData(); shell(); return nav(esEst() ? 'panel' : (S.programaActivo === 'ib' ? 'modulos' : 'resumen')); }
     if (a === 'npesta') return dlgPesta(null);
     if (a === 'pmedit') return dlgPesta(S.pestanas.find(x => x.id === id));
     if (a === 'pmdel') { if (confirm('¿Eliminar este módulo? El progreso asociado también se borra.')) { await API.call('deletePestana', { auth: authCod(), asigId: S.asigId, id }); toast('Módulo eliminado.'); return reroute(); } return; }
