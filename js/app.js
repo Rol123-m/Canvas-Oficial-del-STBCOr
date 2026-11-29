@@ -43,11 +43,12 @@ let S = {
 const rol = () => S.sesion?.rol;
 const esEst = () => rol() === 'estudiante';
 const esProf = () => rol() === 'profesor';
-const esIBDirector = () => rol() === 'ib_director';
-const esDir = () => ['rector', 'decano', 'secretaria', 'ib_director'].includes(rol()) || !!S.sesion?.isTecnologia;
+const esIBDirector = () => rol() === 'ib_director' && !S.sesion?.isIBGeneralDirector;
+const esIBGeneralDirector = () => !!S.sesion?.isIBGeneralDirector;
+const esDir = () => ['rector', 'decano', 'secretaria', 'ib_director'].includes(rol()) || esIBGeneralDirector() || !!S.sesion?.isTecnologia;
 const esTecnologia = () => !!S.sesion?.isTecnologia;
 const esStaff = () => esProf() || esDir();
-const labelRol = r => ({ estudiante: 'Estudiante', profesor: 'Profesor', rector: 'Rectoría', decano: 'Decanato', secretaria: 'Secretaría', ib_director: 'Dirección de Institutos Bíblicos' }[r] || r);
+const labelRol = r => ({ estudiante: 'Estudiante', profesor: 'Profesor', rector: 'Rectoría', decano: 'Decanato', secretaria: 'Secretaría', ib_director: S.sesion?.isIBGeneralDirector ? 'Dirección General de Institutos Bíblicos' : 'Dirección de Institutos Bíblicos' }[r] || r);
 const asig = () => S.asigs.find(a => a.id === S.asigId);
 function sesionPublica() { const { rol: r, nombre, usuario, grupo, programCode } = S.sesion; return { rol: r, nombre, usuario, grupo, programCode }; }
 const seen = () => { try { return JSON.parse(localStorage.getItem(KEYSEEN)) || []; } catch { return []; } };
@@ -137,7 +138,7 @@ function bindLogin() {
         S.sesion = { rol: d.rol || 'profesor', nombre: d.nombre, usuario: d.usuario, isTecnologia: !!d.isTecnologia, programCode: d.programCode || 'pastoral' };
       } else {
         const d = await API.call('loginStaff', { codigo: $('#c').value.trim() });
-        S.sesion = { rol: d.rol, nombre: d.nombre, usuario: d.usuario || null, isTecnologia: !!d.isTecnologia, programCode: d.programCode || 'pastoral' };
+        S.sesion = { rol: d.rol, nombre: d.nombre, usuario: d.usuario || null, isTecnologia: !!d.isTecnologia, isIBGeneralDirector: !!d.isIBGeneralDirector, programCode: d.programCode || 'pastoral' };
       }
       S.programas = await API.call('getPrograms');
       S.programaActivo = esEst() ? (S.sesion.programCode || 'pastoral') : (esIBDirector() ? 'ib' : (S.programas.some(p => p.code === S.sesion.programCode) ? S.sesion.programCode : (S.programas[0]?.code || 'pastoral')));
