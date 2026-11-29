@@ -693,3 +693,42 @@ dialog{width:min(560px,calc(100vw - 20px));max-width:calc(100vw - 20px);max-heig
   main{padding-bottom:1rem}
   dialog{max-height:calc(100vh - 12px)}
 }
+
+
+/* Selectores móviles independientes: programa y asignatura en filas separadas */
+@media(max-width:860px){
+  .top{
+    grid-template-columns:minmax(0,1fr) auto auto;
+    grid-template-rows:auto auto auto;
+    align-items:center;
+    gap:.48rem .55rem;
+    padding:.65rem .75rem;
+  }
+  .top .brand{grid-column:1;grid-row:1;min-width:0}
+  .top .who{grid-column:2;grid-row:1}
+  .top .icn{grid-column:3;grid-row:1}
+  .top #asel{
+    grid-column:1 / -1;grid-row:2;
+    width:100%;max-width:none;min-height:42px;
+    padding:.55rem .8rem;font-size:.82rem;
+    border:1px solid rgba(255,255,255,.24);
+    border-radius:10px;background:rgba(255,255,255,.12);
+    color:#fff;
+  }
+  .top #programsel{
+    grid-column:1 / -1;grid-row:3;
+    width:100%;max-width:none;min-height:42px;
+    padding:.55rem .8rem;font-size:.82rem;
+    border:1px solid rgba(255,255,255,.38);
+    border-radius:10px;background:#fff;color:#173f68;
+  }
+  .top #asel option,.top #programsel option{background:#fff;color:#182b40}
+}
+@media(max-width:560px){
+  .top{gap:.42rem .5rem;padding:.6rem .65rem}
+  .top #asel,.top #programsel{min-height:43px;font-size:.8rem}
+}
+@media(max-width:380px){
+  .top{gap:.38rem .45rem;padding:.55rem .55rem}
+  .top #asel,.top #programsel{min-height:42px;font-size:.76rem;padding:.5rem .65rem}
+}
