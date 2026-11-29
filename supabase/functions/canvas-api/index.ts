@@ -67,7 +67,7 @@ async function tokenHash(token: string) {
 async function makeSession(user: any) {
   const token = b64(crypto.getRandomValues(new Uint8Array(32))) + "." + crypto.randomUUID();
   await insert("canvas_sessions", { token_hash: await tokenHash(token), user_id: user.id, expires_at: new Date(Date.now() + 7 * 86400000).toISOString() });
-  return { token, nombre: user.full_name, usuario: user.username, grupo: user.group_name, rol: user.role, email: user.email || "", isTecnologia: !!user.is_technology };
+  return { token, nombre: user.full_name, usuario: user.username, grupo: user.group_name, rol: user.role, email: user.email || "", isTecnologia: !!user.is_technology, programCode: user.program_code || "pastoral" };
 }
 async function authenticate(req: Request) {
   const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
@@ -80,10 +80,66 @@ async function authenticate(req: Request) {
   return user;
 }
 const isTechnology = (u: any) => !!u.is_technology;
-const isDir = (u: any) => ["rector", "decano", "secretaria"].includes(u.role) || isTechnology(u);
-const isStaff = (u: any) => isDir(u) || u.role === "profesor";
+const isIBDirector = (u: any) => u?.role === "ib_director";
+const isDir = (u: any) => ["rector", "decano", "secretaria", "ib_director"].includes(u.role) || isTechnology(u);
+const isStaff = (u: any) => isDir(u) || isIBDirector(u) || u.role === "profesor";
 function requireDir(u: any) { if (!isDir(u)) fail("Esta acción requiere permisos de dirección."); }
+function requireIBManager(u: any) { if (!isDir(u) && !isIBDirector(u)) fail("No tienes permisos para administrar Institutos Bíblicos."); }
 function requireStaff(u: any) { if (!isStaff(u)) fail("No tienes permisos para esta acción."); }
+async function ibGroupIdsFor(u: any, subjectId = "") {
+  if (isIBDirector(u) || isDir(u)) {
+    if (subjectId) {
+      const assignments = await rows("program_group_subjects", q => q.eq("subject_id", subjectId).eq("active", true));
+      return [...new Set(assignments.map(x => x.group_id))];
+    }
+    const groups = await rows("program_groups", q => q.eq("program_code", "ib").eq("status", "Activo"));
+    return groups.map(x => x.id);
+  }
+  if (u.role === "profesor") {
+    const assignments = await rows("program_group_subjects", q => {
+      let z = q.eq("professor_username", u.username).eq("active", true);
+      if (subjectId) z = z.eq("subject_id", subjectId);
+      return z;
+    });
+    return [...new Set(assignments.map(x => x.group_id))];
+  }
+  return [];
+}
+async function ibStudentUsernames(groupIds: string[]) {
+  if (!groupIds.length) return [];
+  const memberships = await rows("program_group_students", q => q.in("group_id", groupIds));
+  return [...new Set(memberships.map(x => x.student_username))];
+}
+async function requireIBSubject(subjectId: string) {
+  const link = await one("program_subjects", q => q.eq("program_code", "ib").eq("subject_id", subjectId).eq("active", true));
+  if (!link) fail("Esta asignatura no está incorporada al programa de Institutos Bíblicos.");
+}
+async function filterIBAttempts(u: any, subjectId: string, attempts: any[], programCode = "") {
+  if (programCode === "ib") {
+    const groupIds = await ibGroupIdsFor(u, subjectId);
+    const usernames = new Set(await ibStudentUsernames(groupIds));
+    return attempts.filter(x => usernames.has(x.student_username));
+  }
+  if (programCode === "pastoral") {
+    const students = await rows("app_users", q => q.eq("role", "estudiante").eq("program_code", "pastoral"));
+    const usernames = new Set(students.map(x => x.username));
+    return attempts.filter(x => usernames.has(x.student_username));
+  }
+  return attempts;
+}
+async function assertIBAttemptScope(u: any, subjectId: string, username: string, programCode = "") {
+  if (programCode === "ib") {
+    const groupIds = await ibGroupIdsFor(u, subjectId);
+    const usernames = await ibStudentUsernames(groupIds);
+    if (!usernames.includes(username)) fail("Este estudiante no pertenece al grupo de IB que tienes asignado.");
+    return;
+  }
+  if (programCode === "pastoral") {
+    const student = await one("app_users", q => q.eq("username", username).eq("role", "estudiante"));
+    if (!student || student.program_code !== "pastoral") fail("Este estudiante no pertenece al Programa Pastoral.");
+  }
+}
+
 async function subject(id: string) {
   const a = await one("subjects", q => q.eq("id", id));
   if (!a) fail("Asignatura no encontrada.");
@@ -92,13 +148,29 @@ async function subject(id: string) {
 async function subjectAccess(u: any, id: string) {
   requireStaff(u);
   const a = await subject(id);
-  if (u.role === "profesor" && a.professor_username !== u.username && a.professor2_username !== u.username) fail("Solo puedes gestionar las asignaturas que tienes asignadas.");
+  if (isIBDirector(u) && u.active_program_code === "ib") { await requireIBSubject(id); return a; }
+  if (u.role === "profesor") {
+    if (u.active_program_code === "ib") {
+      const ibAssignment = await one("program_group_subjects", q => q.eq("subject_id", id).eq("professor_username", u.username).eq("active", true));
+      if (!ibAssignment) fail("No tienes esta asignatura asignada en el grupo de IB que te corresponde.");
+      return a;
+    }
+    if (a.professor_username !== u.username && a.professor2_username !== u.username) fail("Solo puedes gestionar las asignaturas que tienes asignadas en el Programa Pastoral.");
+  }
   return a;
 }
 async function enrolled(u: any, sid: string) {
   if (u.role === "estudiante") {
-    const m = await one("enrollments", q => q.eq("subject_id", sid).eq("student_username", u.username));
-    if (!m) fail("No estás matriculado en esta asignatura.");
+    if (u.program_code === "ib") {
+      const memberships = await rows("program_group_students", q => q.eq("student_username", u.username));
+      const groupIds = memberships.map(x => x.group_id);
+      if (!groupIds.length) fail("No perteneces a ningún grupo de Institutos Bíblicos.");
+      const assigned = await one("program_group_subjects", q => q.in("group_id", groupIds).eq("subject_id", sid).eq("active", true));
+      if (!assigned) fail("No estás matriculado en esta asignatura.");
+    } else {
+      const m = await one("enrollments", q => q.eq("subject_id", sid).eq("student_username", u.username));
+      if (!m) fail("No estás matriculado en esta asignatura.");
+    }
   } else await subjectAccess(u, sid);
 }
 const mapUser = (u: any) => ({ id: u.id, nombre: u.full_name, usuario: u.username, grupo: u.group_name || "", estado: u.status, email: u.email || "", rol: u.role });
@@ -171,6 +243,7 @@ async function uploadResourceToRepository(subjectId: string, filename: string, m
   return { url, filename: safeName, kind: isHtml ? "html" : "image" };
 }
 async function handle(action: string, p: any, u: any) {
+  if (u) u.active_program_code = clean(p.programCode || p.auth?.programCode) || (isIBDirector(u) ? "ib" : (u.program_code || "pastoral"));
   const asigId = clean(p.asigId || p.asig?.id || p.pesta?.asignaturaId || p.examen?.asignaturaId || p.anuncio?.asignaturaId);
   switch (action) {
     case "ping": return { ok: true, modo: "supabase" };
@@ -178,13 +251,13 @@ async function handle(action: string, p: any, u: any) {
     case "loginProfesor":
     case "loginStaff": {
       const code = clean(p.codigo);
-      const prefix = code.split("-")[0];
-      const username = action === "loginStaff" ? prefix : clean(p.u).toLowerCase();
-      const roleFilter = action === "login" ? ["estudiante"] : action === "loginProfesor" ? ["profesor"] : ["rector", "decano", "secretaria", "tecnologia"];
+      const username = clean(p.u).toLowerCase();
+      const roleFilter = action === "login" ? ["estudiante"] : action === "loginProfesor" ? ["profesor"] : ["rector", "decano", "secretaria", "tecnologia", "ib_director"];
       let candidates;
       if (action === "loginStaff") {
-        if (!["rector", "decano", "secretaria", "tecnologia"].includes(prefix)) fail("Clave de acceso no válida.");
-        candidates = await rows("app_users", q => q.eq("role", prefix).eq("status", "Activo"));
+        // Los códigos de acceso de Personal son secretos independientes del rol
+        // y no contienen prefijos como "rector-" o "secretaria-".
+        candidates = await rows("app_users", q => q.in("role", roleFilter).eq("status", "Activo"));
       } else candidates = await rows("app_users", q => q.eq("username", username).in("role", roleFilter));
       const found = await (async () => { for (const x of candidates) if (await verifyPassword(clean(action === "loginStaff" ? p.codigo : p.p), x.password_hash)) return x; return null; })();
       if (!found || found.status !== "Activo") fail(action === "loginStaff" ? "Clave de acceso no válida." : "Usuario o contraseña incorrectos.");
@@ -194,13 +267,140 @@ async function handle(action: string, p: any, u: any) {
   }
   if (!u) fail("Inicia sesión para continuar.");
   switch (action) {
+    case "getPrograms": {
+      if (u.role === "estudiante") {
+        const code = u.program_code || "pastoral";
+        return [{ code, nombre: code === "ib" ? "Institutos Bíblicos" : "Programa Pastoral" }];
+      }
+      if (isDir(u)) return [{ code: "pastoral", nombre: "Programa Pastoral" }, { code: "ib", nombre: "Institutos Bíblicos" }];
+      if (u.role === "profesor") {
+        const [legacy, ib] = await Promise.all([
+          rows("subjects", q => q.or("professor_username.eq." + u.username + ",professor2_username.eq." + u.username)),
+          rows("program_group_subjects", q => q.eq("professor_username", u.username).eq("active", true))
+        ]);
+        const programs = [];
+        if (legacy.length) programs.push({ code: "pastoral", nombre: "Programa Pastoral" });
+        if (ib.length) programs.push({ code: "ib", nombre: "Institutos Bíblicos" });
+        return programs;
+      }
+      return [];
+    }
+    case "getIBGroups": {
+      requireIBManager(u);
+      const groups = await rows("program_groups", q => q.eq("program_code", "ib").order("name"));
+      const memberships = groups.length ? await rows("program_group_students", q => q.in("group_id", groups.map(x => x.id))) : [];
+      const assignments = groups.length ? await rows("program_group_subjects", q => q.in("group_id", groups.map(x => x.id)).eq("active", true)) : [];
+      return groups.map(g => ({ id: g.id, nombre: g.name, ubicacion: g.location, estado: g.status, estudiantes: memberships.filter(x => x.group_id === g.id).length, asignaturas: assignments.filter(x => x.group_id === g.id).length }));
+    }
+    case "createIBGroup": {
+      requireIBManager(u);
+      const name = clean(p.nombre);
+      if (!name) fail("Escribe el nombre del IB.");
+      const exists = await one("program_groups", q => q.eq("program_code", "ib").eq("name", name));
+      if (exists) fail("Ya existe un grupo con ese nombre.");
+      const group = await insert("program_groups", { id: uid("ibg"), program_code: "ib", name, location: clean(p.ubicacion), created_by: u.username });
+      return { id: group.id, nombre: group.name, ubicacion: group.location };
+    }
+    case "getIBGroupDetails": {
+      requireIBManager(u);
+      const group = await one("program_groups", q => q.eq("id", clean(p.groupId)).eq("program_code", "ib"));
+      if (!group) fail("Grupo de IB no encontrado.");
+      const memberships = await rows("program_group_students", q => q.eq("group_id", group.id));
+      const students = memberships.length ? await rows("app_users", q => q.eq("role", "estudiante").in("username", memberships.map(x => x.student_username)).order("full_name")) : [];
+      const assignments = await rows("program_group_subjects", q => q.eq("group_id", group.id).eq("active", true));
+      const subjects = [];
+      for (const a of assignments) {
+        const s = await subject(a.subject_id);
+        const prof = a.professor_username ? await one("app_users", q => q.eq("username", a.professor_username)) : null;
+        subjects.push({ id: s.id, nombre: s.name, profesor: prof?.full_name || "Sin asignar", profesorUsuario: a.professor_username || "" });
+      }
+      return { grupo: { id: group.id, nombre: group.name, ubicacion: group.location }, estudiantes: students.map(mapUser), asignaturas: subjects };
+    }
+    case "getIBSubjectCatalog": {
+      requireIBManager(u);
+      const [pastoralLinks, ibLinks] = await Promise.all([
+        rows("program_subjects", q => q.eq("program_code", "pastoral").eq("active", true)),
+        rows("program_subjects", q => q.eq("program_code", "ib").eq("active", true))
+      ]);
+      const ids = [...new Set([...pastoralLinks, ...ibLinks].map(x => x.subject_id))];
+      const subjects = ids.length ? await rows("subjects", q => q.in("id", ids)) : [];
+      return subjects.map(s => ({ ...mapSubject(s), enIB: ibLinks.some(x => x.subject_id === s.id) }));
+    }
+    case "createIBSubject": {
+      requireIBManager(u);
+      const group = await one("program_groups", q => q.eq("id", clean(p.groupId)).eq("program_code", "ib"));
+      if (!group) fail("Grupo de IB no encontrado.");
+      const name = clean(p.nombre);
+      if (!name) fail("Escribe el nombre de la asignatura.");
+      let professorUsername: string | null = null;
+      if (clean(p.profesorUsuario)) {
+        const prof = await one("app_users", q => q.eq("username", clean(p.profesorUsuario)).eq("role", "profesor").eq("status", "Activo"));
+        if (!prof) fail("Profesor no encontrado o inactivo.");
+        professorUsername = prof.username;
+      }
+      const subjectId = uid("asig");
+      const created = await insert("subjects", {
+        id: subjectId, name, description: clean(p.descripcion), color: clean(p.color) || "#14385c",
+        professor_username: null, professor_name: "", chat_open: false
+      });
+      const programLink = await one("program_subjects", q => q.eq("program_code", "ib").eq("subject_id", subjectId));
+      if (!programLink) await insert("program_subjects", { id: uid("psib"), program_code: "ib", subject_id: subjectId });
+      const assignment = await one("program_group_subjects", q => q.eq("group_id", group.id).eq("subject_id", subjectId));
+      if (assignment) await patch("program_group_subjects", assignment.id, { professor_username: professorUsername, active: true });
+      else await insert("program_group_subjects", { id: uid("igs"), group_id: group.id, subject_id: subjectId, professor_username: professorUsername });
+      return { ok: true, subjectId: created.id, nombre: created.name, grupo: group.name };
+    }
+    case "importIBSubject": {
+      requireIBManager(u);
+      const group = await one("program_groups", q => q.eq("id", clean(p.groupId)).eq("program_code", "ib"));
+      if (!group) fail("Grupo de IB no encontrado.");
+      const s = await subject(clean(p.subjectId));
+      let link = await one("program_subjects", q => q.eq("program_code", "ib").eq("subject_id", s.id));
+      if (!link) await insert("program_subjects", { id: uid("psib"), program_code: "ib", subject_id: s.id });
+      let profUsername: string | null = null;
+      if (clean(p.profesorUsuario)) {
+        const prof = await one("app_users", q => q.eq("username", clean(p.profesorUsuario)).eq("role", "profesor").eq("status", "Activo"));
+        if (!prof) fail("Profesor no encontrado o inactivo.");
+        profUsername = prof.username;
+      }
+      const old = await one("program_group_subjects", q => q.eq("group_id", group.id).eq("subject_id", s.id));
+      if (old) await patch("program_group_subjects", old.id, { professor_username: profUsername, active: true });
+      else await insert("program_group_subjects", { id: uid("igs"), group_id: group.id, subject_id: s.id, professor_username: profUsername });
+      const members = await rows("program_group_students", q => q.eq("group_id", group.id));
+      return { ok: true, asignatura: s.name, estudiantesMatriculados: members.length };
+    }
+    case "createIBStudents": {
+      requireIBManager(u);
+      const group = await one("program_groups", q => q.eq("id", clean(p.groupId)).eq("program_code", "ib"));
+      if (!group) fail("Grupo de IB no encontrado.");
+      const names = Array.isArray(p.estudiantes) ? p.estudiantes : [];
+      if (!names.length || names.length > 100) fail("Envía una lista de entre 1 y 100 estudiantes.");
+      const alphabet = "abcdefghjkmnpqrstuvwxyz23456789";
+      const made = [];
+      for (const rawName of names) {
+        const fullName = clean(rawName);
+        if (!fullName) continue;
+        const groupSlug = clean(group.location || group.name).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.+|\.+$/g, "").slice(0, 16) || "ib";
+        const studentSlug = fullName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.+|\.+$/g, "").slice(0, 30) || "alumno";
+        const base = ("ib." + groupSlug + "." + studentSlug).slice(0, 55);
+        let username = base, suffix = 2;
+        while (await one("app_users", q => q.eq("username", username))) username = base.slice(0, 28) + suffix++;
+        const password = Array.from(crypto.getRandomValues(new Uint8Array(12))).map(x => alphabet[x % alphabet.length]).join("");
+        const user = await insert("app_users", { username, full_name: fullName, role: "estudiante", status: "Activo", program_code: "ib", group_name: group.name, password_hash: await hashPassword(password) });
+        await insert("program_group_students", { id: uid("ibm"), group_id: group.id, student_username: user.username });
+        made.push({ nombre: fullName, usuario: username, clave: password });
+      }
+      return { grupo: group.name, creados: made.length, credenciales: made };
+    }
     case "getEstudiantes": {
+      if (isDir(u) && clean(p.programCode || p.auth?.programCode) === "ib") return (await rows("app_users", q => q.eq("role", "estudiante").eq("program_code", "ib").order("full_name"))).map(mapUser);
       requireDir(u);
-      return (await rows("app_users", q => q.eq("role", "estudiante").order("full_name"))).map(mapUser);
+      return (await rows("app_users", q => q.eq("role", "estudiante").eq("program_code", "pastoral").order("full_name"))).map(mapUser);
     }
     case "getCandidatosMatricula": {
       await subjectAccess(u, p.asigId);
-      return (await rows("app_users", q => q.eq("role", "estudiante").order("full_name"))).map(mapUser);
+      if (isDir(u) && clean(p.programCode || p.auth?.programCode) === "ib") return (await rows("app_users", q => q.eq("role", "estudiante").eq("program_code", "ib").order("full_name"))).map(mapUser);
+      return (await rows("app_users", q => q.eq("role", "estudiante").eq("program_code", "pastoral").order("full_name"))).map(mapUser);
     }
     case "saveEstudiante": {
       requireDir(u);
@@ -240,8 +440,27 @@ async function handle(action: string, p: any, u: any) {
       }
       return { nuevos, actualizados };
     }
+    case "getStaffAccounts": {
+      if (!isTechnology(u)) fail("Solo Tecnología puede consultar las cuentas del personal.");
+      const staff = await rows("app_users", q => q.order("full_name"));
+      return staff.filter(x => ["profesor", "rector", "decano", "secretaria", "tecnologia", "ib_director"].includes(x.role) || x.is_technology)
+        .map(x => ({ id: x.id, nombre: x.full_name, usuario: x.username, email: x.email || "", rol: x.role, rolNombre: ({ profesor: "Profesor", rector: "Rectoría", decano: "Decanato", secretaria: "Secretaría", tecnologia: "Tecnología", ib_director: "Dirección de Institutos Bíblicos" } as any)[x.role] || x.role, estado: x.status, esTecnologia: !!x.is_technology }));
+    }
+    case "resetStaffCredential": {
+      if (!isTechnology(u)) fail("Solo Tecnología puede restablecer credenciales del personal.");
+      const account = await one("app_users", q => q.eq("username", clean(p.usuario)).in("role", ["profesor", "rector", "decano", "secretaria", "tecnologia", "ib_director"]));
+      if (!account) fail("Cuenta de personal no encontrada.");
+      if (account.id === u.id) fail("No puedes restablecer tu propia credencial desde esta pantalla.");
+      if (account.status !== "Activo") fail("La cuenta está inactiva. Actívala antes de restablecer su credencial.");
+      const secret = Array.from(crypto.getRandomValues(new Uint8Array(12))).map(x => "abcdefghjkmnpqrstuvwxyz23456789"[x % 32]).join("");
+      const isProfessor = account.role === "profesor", credential = secret;
+      await patch("app_users", account.id, { password_hash: await hashPassword(credential) });
+      const { error: sessionError } = await db.from("canvas_sessions").delete().eq("user_id", account.id);
+      if (sessionError) throw sessionError;
+      return { credenciales: { nombre: account.full_name, usuario: account.username, rol: account.role, rolNombre: ({ profesor: "Profesor", rector: "Rectoría", decano: "Decanato", secretaria: "Secretaría", tecnologia: "Tecnología", ib_director: "Dirección de Institutos Bíblicos" } as any)[account.role] || account.role, ...(isProfessor ? { clave: credential } : { codigo: credential }), email: account.email || "" } };
+    }
     case "getProfesores": {
-      requireDir(u);
+      if (!isIBDirector(u)) requireDir(u);
       return (await rows("app_users", q => q.eq("role", "profesor").order("full_name"))).map(mapUser);
     }
     case "saveProfesor": {
@@ -275,14 +494,35 @@ async function handle(action: string, p: any, u: any) {
       return { ok: true };
     }
     case "getAsignaturas": {
+      const requestedProgram = clean(p.programCode || p.auth?.programCode) || (isIBDirector(u) ? "ib" : "pastoral");
       if (u.role === "estudiante") {
+        if (u.program_code === "ib") {
+          const memberships = await rows("program_group_students", q => q.eq("student_username", u.username));
+          const groupIds = memberships.map(x => x.group_id);
+          if (!groupIds.length) return [];
+          const assignments = await rows("program_group_subjects", q => q.in("group_id", groupIds).eq("active", true));
+          const ids = [...new Set(assignments.map(x => x.subject_id))];
+          return ids.length ? (await rows("subjects", q => q.in("id", ids))).map(mapSubject) : [];
+        }
         const es = await rows("enrollments", q => q.eq("student_username", u.username));
         if (!es.length) return [];
         return (await rows("subjects", q => q.in("id", es.map(x => x.subject_id)))).map(mapSubject);
       }
-      if (u.role === "profesor" && !isTechnology(u)) return (await rows("subjects", q => q.or("professor_username.eq." + u.username + ",professor2_username.eq." + u.username))).map(mapSubject);
+      if (isDir(u) && requestedProgram === "ib") {
+        const links = await rows("program_subjects", q => q.eq("program_code", "ib").eq("active", true));
+        return links.length ? (await rows("subjects", q => q.in("id", links.map(x => x.subject_id)))).map(mapSubject) : [];
+      }
+      if (u.role === "profesor") {
+        if (requestedProgram === "ib") {
+          const ib = await rows("program_group_subjects", q => q.eq("professor_username", u.username).eq("active", true));
+          const ids = [...new Set(ib.map(x => x.subject_id))];
+          return ids.length ? (await rows("subjects", q => q.in("id", ids))).map(mapSubject) : [];
+        }
+        return (await rows("subjects", q => q.or("professor_username.eq." + u.username + ",professor2_username.eq." + u.username))).map(mapSubject);
+      }
       requireDir(u);
-      return (await rows("subjects")).map(mapSubject);
+      const links = await rows("program_subjects", q => q.eq("program_code", requestedProgram).eq("active", true));
+      return links.length ? (await rows("subjects", q => q.in("id", links.map(x => x.subject_id)))).map(mapSubject) : [];
     }
     case "saveAsignatura": {
       const a = p.asig || {};
@@ -378,15 +618,21 @@ async function handle(action: string, p: any, u: any) {
     }
     case "getMatriculados": {
       await subjectAccess(u, p.asigId);
+      const isIBContext = clean(p.programCode || p.auth?.programCode) === "ib";
+      if (isIBContext) {
+        const groupIds = await ibGroupIdsFor(u, p.asigId);
+        const usernames = await ibStudentUsernames(groupIds);
+        return usernames.length ? (await rows("app_users", q => q.eq("role", "estudiante").eq("program_code", "ib").in("username", usernames).order("full_name"))).map(mapUser) : [];
+      }
       const ms = await rows("enrollments", q => q.eq("subject_id", p.asigId));
       if (!ms.length) return [];
-      return (await rows("app_users", q => q.eq("role", "estudiante").in("username", ms.map(x => x.student_username)))).map(mapUser);
+      return (await rows("app_users", q => q.eq("role", "estudiante").eq("program_code", "pastoral").in("username", ms.map(x => x.student_username)))).map(mapUser);
     }
     case "matricular": {
       await subjectAccess(u, p.asigId); let n = 0;
       for (const username of (p.usuarios || [])) {
         const e = await one("app_users", q => q.eq("username", username).eq("role", "estudiante"));
-        if (!e) continue;
+        if (!e || e.program_code !== "pastoral") continue;
         const exists = await one("enrollments", q => q.eq("subject_id", p.asigId).eq("student_username", e.username));
         if (!exists) { await insert("enrollments", { id: uid("m"), subject_id: p.asigId, student_username: e.username, group_name: e.group_name || "" }); n++; }
       }
@@ -394,7 +640,7 @@ async function handle(action: string, p: any, u: any) {
     }
     case "matricularGrupo": {
       await subjectAccess(u, p.asigId); let n = 0;
-      const es = await rows("app_users", q => q.eq("role", "estudiante").eq("group_name", p.grupo).eq("status", "Activo"));
+      const es = await rows("app_users", q => q.eq("role", "estudiante").eq("program_code", "pastoral").eq("group_name", p.grupo).eq("status", "Activo"));
       for (const e of es) {
         const exists = await one("enrollments", q => q.eq("subject_id", p.asigId).eq("student_username", e.username));
         if (!exists) { await insert("enrollments", { id: uid("m"), subject_id: p.asigId, student_username: e.username, group_name: e.group_name || "" }); n++; }
@@ -661,12 +907,15 @@ async function handle(action: string, p: any, u: any) {
     case "getIntentos": {
       const ex = await one("exams", q => q.eq("id", p.examenId)); if (!ex) fail("Examen no encontrado.");
       await subjectAccess(u, ex.subject_id);
-      return (await rows("exam_attempts", q => q.eq("exam_id", p.examenId).order("attempted_at", { ascending: false }))).map(x => ({ id: x.id, examenId: x.exam_id, usuario: x.student_username, nombre: x.student_name, fecha: x.attempted_at, puntaje: x.review_status === "graded" && x.reviewed_score !== null ? x.reviewed_score : x.score, puntajeAutomatico: x.score, total: x.total, estadoRevision: x.review_status || "graded", notaFinal: x.reviewed_score, comentario: x.feedback }));
+      const attempts = await rows("exam_attempts", q => q.eq("exam_id", p.examenId).order("attempted_at", { ascending: false }));
+      const scoped = await filterIBAttempts(u, ex.subject_id, attempts, clean(p.programCode || p.auth?.programCode));
+      return scoped.map(x => ({ id: x.id, examenId: x.exam_id, usuario: x.student_username, nombre: x.student_name, fecha: x.attempted_at, puntaje: x.review_status === "graded" && x.reviewed_score !== null ? x.reviewed_score : x.score, puntajeAutomatico: x.score, total: x.total, estadoRevision: x.review_status || "graded", notaFinal: x.reviewed_score, comentario: x.feedback }));
     }
     case "getIntentoDetalle": {
       const attempt = await one("exam_attempts", q => q.eq("id", p.intentoId)); if (!attempt) fail("Intento no encontrado.");
       const ex = await one("exams", q => q.eq("id", attempt.exam_id)); if (!ex) fail("Examen no encontrado.");
       await subjectAccess(u, ex.subject_id);
+      await assertIBAttemptScope(u, ex.subject_id, attempt.student_username, clean(p.programCode || p.auth?.programCode));
       const qs = await rows("questions", q => q.eq("exam_id", ex.id).order("sort_order"));
       return { intento: { id: attempt.id, examenId: ex.id, usuario: attempt.student_username, nombre: attempt.student_name, fecha: attempt.attempted_at, puntaje: Number(attempt.score), total: Number(attempt.total), estadoRevision: attempt.review_status || "graded", notaFinal: attempt.reviewed_score, comentario: attempt.feedback, respuestas: qs.map((q, i) => ({ preguntaId: q.id, respuesta: (attempt.answers || [])[i] ?? null })) }, preguntas: qs.map(q => mapQuestion(q, true)) };
     }
@@ -674,6 +923,7 @@ async function handle(action: string, p: any, u: any) {
       const attempt = await one("exam_attempts", q => q.eq("id", p.intentoId)); if (!attempt) fail("Intento no encontrado.");
       const ex = await one("exams", q => q.eq("id", attempt.exam_id)); if (!ex) fail("Examen no encontrado.");
       await subjectAccess(u, ex.subject_id);
+      await assertIBAttemptScope(u, ex.subject_id, attempt.student_username, clean(p.programCode || p.auth?.programCode));
       if ((attempt.review_status || "graded") !== "pending") fail("Este intento ya fue revisado.");
       const qs = await rows("questions", q => q.eq("exam_id", ex.id).order("sort_order"));
       const answers = Array.isArray(attempt.answers) ? attempt.answers : [];
@@ -695,7 +945,8 @@ async function handle(action: string, p: any, u: any) {
       await subjectAccess(u, p.asigId);
       const exs = await rows("exams", q => q.eq("subject_id", p.asigId));
       if (!exs.length) return [];
-      const ats = await rows("exam_attempts", q => q.in("exam_id", exs.map(x => x.id)).order("attempted_at", { ascending: false }));
+      let ats = await rows("exam_attempts", q => q.in("exam_id", exs.map(x => x.id)).order("attempted_at", { ascending: false }));
+      ats = await filterIBAttempts(u, p.asigId, ats, clean(p.programCode || p.auth?.programCode));
       return ats.map(x => ({ id: x.id, examenId: x.exam_id, usuario: x.student_username, nombre: x.student_name, fecha: x.attempted_at, puntaje: x.review_status === "graded" && x.reviewed_score !== null ? x.reviewed_score : x.score, puntajeAutomatico: x.score, total: x.total, estadoRevision: x.review_status || "graded" }));
     }
     case "getProgreso": {
@@ -704,7 +955,16 @@ async function handle(action: string, p: any, u: any) {
         return (await rows("progress", q => q.eq("subject_id", p.asigId).eq("student_username", u.username))).map(mapProgress);
       }
       await subjectAccess(u, p.asigId);
-      return (await rows("progress", q => q.eq("subject_id", p.asigId))).map(mapProgress);
+      const isIBContext = isIBDirector(u) || clean(p.programCode || p.auth?.programCode) === "ib";
+      if (isIBContext) {
+        const groupIds = await ibGroupIdsFor(u, p.asigId);
+        const usernames = await ibStudentUsernames(groupIds);
+        if (!usernames.length) return [];
+        return (await rows("progress", q => q.eq("subject_id", p.asigId).in("student_username", usernames))).map(mapProgress);
+      }
+      const pastoralStudents = await rows("app_users", q => q.eq("role", "estudiante").eq("program_code", "pastoral"));
+      if (!pastoralStudents.length) return [];
+      return (await rows("progress", q => q.eq("subject_id", p.asigId).in("student_username", pastoralStudents.map(x => x.username)))).map(mapProgress);
     }
     case "setProgreso": {
       if (u.role !== "estudiante") fail("Solo los estudiantes pueden actualizar su progreso.");
@@ -713,6 +973,37 @@ async function handle(action: string, p: any, u: any) {
       if (old) await patch("progress", old.id, { completed: !!p.completado, updated_at: now() });
       else await insert("progress", { id: uid("g"), subject_id: p.asigId, student_username: u.username, student_name: u.full_name, item_type: "pestaña", item_id: p.itemId, completed: !!p.completado });
       return { ok: true };
+    }
+    case "getMiPromedio": {
+      if (u.role !== "estudiante") fail("Acción solo disponible para estudiantes.");
+      let subjectIds: string[] = [];
+      if (u.program_code === "ib") {
+        const memberships = await rows("program_group_students", q => q.eq("student_username", u.username));
+        const groupIds = memberships.map(x => x.group_id);
+        if (groupIds.length) {
+          const links = await rows("program_group_subjects", q => q.in("group_id", groupIds).eq("active", true));
+          subjectIds = [...new Set(links.map(x => x.subject_id))];
+        }
+      } else {
+        const enrolls = await rows("enrollments", q => q.eq("student_username", u.username));
+        subjectIds = [...new Set(enrolls.map(x => x.subject_id))];
+      }
+      if (!subjectIds.length) return { promedio: null, evaluaciones: 0, puntos: 0, puntosPosibles: 0 };
+      const exams = await rows("exams", q => q.in("subject_id", subjectIds));
+      if (!exams.length) return { promedio: null, evaluaciones: 0, puntos: 0, puntosPosibles: 0 };
+      const attempts = await rows("exam_attempts", q => q.eq("student_username", u.username).in("exam_id", exams.map(x => x.id)));
+      const bestByExam = new Map<string, any>();
+      for (const attempt of attempts) {
+        if ((attempt.review_status || "graded") !== "graded") continue;
+        const score = attempt.reviewed_score !== null ? Number(attempt.reviewed_score) : Number(attempt.score);
+        const previous = bestByExam.get(attempt.exam_id);
+        if (!previous || score / Math.max(1, Number(attempt.total)) > Number(previous.score) / Math.max(1, Number(previous.total))) {
+          bestByExam.set(attempt.exam_id, { score, total: Number(attempt.total) });
+        }
+      }
+      let points = 0, possible = 0;
+      for (const grade of bestByExam.values()) { points += grade.score; possible += grade.total; }
+      return { promedio: possible > 0 ? Math.round(points / possible * 1000) / 10 : null, evaluaciones: bestByExam.size, puntos: Math.round(points * 100) / 100, puntosPosibles: Math.round(possible * 100) / 100 };
     }
     case "getMisNotas": {
       if (u.role !== "estudiante") fail("Acción solo disponible para estudiantes.");
@@ -843,12 +1134,23 @@ async function handle(action: string, p: any, u: any) {
       return { ok: true, abierto: !!p.abierto };
     }
     case "getResumen": {
+      if (isDir(u) && clean(p.programCode || p.auth?.programCode) === "ib") {
+        const groups = await rows("program_groups", q => q.eq("program_code", "ib").order("name"));
+        const allMemberships = groups.length ? await rows("program_group_students", q => q.in("group_id", groups.map(x => x.id))) : [];
+        const links = await rows("program_subjects", q => q.eq("program_code", "ib").eq("active", true));
+        return {
+          grupos: groups.map(g => ({ grupo: g.name, id: g.id, ubicacion: g.location, total: allMemberships.filter(m => m.group_id === g.id).length, activos: allMemberships.filter(m => m.group_id === g.id).length, inactivos: 0 })),
+          asignaturas: links.map(l => l.subject_id),
+          totales: { estudiantes: new Set(allMemberships.map(m => m.student_username)).size, activos: new Set(allMemberships.map(m => m.student_username)).size, inactivos: 0, asignaturas: links.length, profesores: (await rows("app_users", q => q.eq("role", "profesor"))).length }
+        };
+      }
       requireDir(u);
-      const [students, subjects, enrolls] = await Promise.all([
-        rows("app_users", q => q.eq("role", "estudiante")),
-        rows("subjects"),
+      const [students, subjectLinks, enrolls] = await Promise.all([
+        rows("app_users", q => q.eq("role", "estudiante").eq("program_code", "pastoral")),
+        rows("program_subjects", q => q.eq("program_code", "pastoral").eq("active", true)),
         rows("enrollments")
       ]);
+      const subjects = subjectLinks.length ? await rows("subjects", q => q.in("id", subjectLinks.map(x => x.subject_id))) : [];
       const groupMap = new Map();
       for (const e of students) {
         const g = e.group_name || "Sin grupo";
