@@ -351,7 +351,7 @@ VIEW['ib-grupo'] = () => {
   const g = S.ibGroup;
   if (!g) return '<div class="notice">No se pudo cargar el IB.</div>';
   const students = g.estudiantes.map(e => '<tr><td><b>' + esc(e.nombre) + '</b></td><td class="mono">' + esc(e.usuario) + '</td><td>' + esc(e.estado) + '</td></tr>').join('');
-  const subjects = g.asignaturas.map(x => '<tr><td><b>' + esc(x.nombre) + '</b></td><td>' + esc(x.profesor) + '</td><td><button class="btn sec sm" data-act="ibopenasig" data-id="' + esc(x.id) + '">Abrir contenido</button></td></tr>').join('');
+  const subjects = g.asignaturas.map(x => '<tr><td><b>' + esc(x.nombre) + '</b></td><td>' + esc(x.profesor) + '</td><td><div style="display:flex;gap:.4rem;flex-wrap:wrap"><button class="btn sec sm" data-act="ibprofassign" data-id="' + esc(x.id) + '" data-group="' + esc(g.grupo.id) + '">Asignar profesor</button><button class="btn sec sm" data-act="ibopenasig" data-id="' + esc(x.id) + '">Abrir contenido</button></div></td></tr>').join('');
   return '<div class="ph"><p><a class="btn sec sm" href="#/ib"><i class="fas fa-arrow-left"></i> Todos los IB</a></p><h2>' + esc(g.grupo.nombre) + '</h2><p>' + esc(g.grupo.ubicacion || '') + ' · ' + g.estudiantes.length + ' estudiantes · ' + g.asignaturas.length + ' asignaturas</p></div>' +
     '<div class="rowtools"><button class="btn" data-act="ibstudentsadd" data-id="' + esc(g.grupo.id) + '"><i class="fas fa-user-plus"></i> Matricular estudiantes</button><button class="btn gold" data-act="ibsubjectnew" data-id="' + esc(g.grupo.id) + '"><i class="fas fa-plus"></i> Crear asignatura nueva</button><button class="btn sec" data-act="ibimportsubject" data-id="' + esc(g.grupo.id) + '"><i class="fas fa-book-open"></i> Incorporar asignatura existente</button>' + (!esIBDirector() ? '<button class="btn sec" data-act="ibdirector" data-id="' + esc(g.grupo.id) + '"><i class="fas fa-user-tie"></i> Asignar director</button>' : '') + '</div>' +
     '<div class="card" style="margin-bottom:1rem"><h3><i class="fas fa-user-tie"></i> Dirección de este IB</h3>' + ((g.directores || []).map(d => '<p style="margin:.35rem 0"><b>' + esc(d.nombre) + '</b> <small>' + esc(d.usuario) + '</small></p>').join('') || '<p class="muted">Todavía no hay un director asignado.</p>') + '</div>' +
@@ -1209,6 +1209,18 @@ document.addEventListener('click', async e => {
       return;
     }
     if (a === 'ibgroupopen') return nav('ib-grupo/' + encodeURIComponent(id));
+    if (a === 'ibprofassign') {
+      const groupId = t.dataset.group || S.ibGroup?.grupo?.id;
+      const current = S.ibGroup?.asignaturas?.find(x => x.id === id)?.profesorUsuario || '';
+      const teachers = await API.call('getProfesores');
+      const options = '<option value="">Sin asignar</option>' + teachers.map(p => '<option value="' + esc(p.usuario) + '"' + (p.usuario === current ? ' selected' : '') + '>' + esc(p.nombre) + '</option>').join('');
+      const d = dialog('Asignar profesor a este grupo', '<form id="ibpf"><div class="fld"><label>Profesor responsable</label><div class="in"><select id="ibpteacher">' + options + '</select></div></div><div class="notice">La asignación afecta únicamente a ' + esc(S.ibGroup?.grupo?.nombre || 'este grupo') + '. El contenido de la asignatura sigue siendo compartido.</div><div class="err" id="ibperr"></div><button class="btn" type="submit">Guardar profesor</button></form>');
+      $('#ibpf').onsubmit = async ev => { ev.preventDefault(); const btn = $('#ibpf button[type=submit]'); btn.disabled = true; try {
+        await API.call('setIBGroupProfessor', { groupId, subjectId: id, profesorUsuario: $('#ibpteacher').value });
+        d.close(); S.ibGroup = await API.call('getIBGroupDetails', { groupId }); await route(); toast('Profesor actualizado para este grupo.');
+      } catch (ex) { $('#ibperr').textContent = ex.message; btn.disabled = false; } };
+      return;
+    }
     if (a === 'ibdirector') {
       if (esIBDirector()) { toast('Solo la administración general puede asignar directores.'); return; }
       const accounts = await API.call('getIBDirectorAccounts');
