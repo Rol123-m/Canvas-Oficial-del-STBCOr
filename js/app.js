@@ -34,7 +34,7 @@ const chk = (cond, html) => cond ? html : '';
 const KEYS = 'seminario.sesion.v1', KEYSEEN = 'seminario.seen.v1';
 let S = {
   sesion: null,
-  asigs: [], asigId: null, programas: [], programaActivo: 'pastoral', gruposIB: [], ibGroup: null, catalogoIB: [], ibProgressGroups: [], progresoGroupId: '',
+  asigs: [], asigId: null, programas: [], programaActivo: 'pastoral', gruposIB: [], ibGroup: null, catalogoIB: [], ibProgressGroups: [], progresoGroupId: '', ibStudentsGroups: [], studentsGroupId: '',
   pestanas: [], examenes: [], matriculados: [], anuncios: [], progreso: [],
   estudiantes: [], profesores: [], cuentasPersonal: [], grupos: [], resumen: null,
   misNotas: [], promedioGeneral: null, resIntentos: [], editQs: [], editExam: null, resExamen: null, reviewAttempt: null, ultimo: null,
@@ -78,8 +78,10 @@ async function loadAsigs() {
 async function loadAsigData() {
   if (!S.asigId) { S.pestanas = S.examenes = S.matriculados = S.anuncios = S.progreso = []; return; }
   const st = esStaff();
-  const isProgressIB = S.programaActivo === 'ib' && location.hash.slice(2).split('/')[0] === 'progreso';
-  const groupId = isProgressIB ? S.progresoGroupId : '';
+  const currentView = location.hash.slice(2).split('/')[0];
+  const isProgressIB = S.programaActivo === 'ib' && currentView === 'progreso';
+  const isStudentsIB = S.programaActivo === 'ib' && currentView === 'estudiantes';
+  const groupId = isProgressIB ? S.progresoGroupId : isStudentsIB ? S.studentsGroupId : '';
   const [p, x, m, a, g] = await Promise.all([
     API.call('getPestanas', { asigId: S.asigId, todas: st }),
     API.call('getExamenes', { asigId: S.asigId, todas: st }),
@@ -252,6 +254,11 @@ async function route() {
       if (esIBDirector() && S.ibProgressGroups.length === 1) S.progresoGroupId = S.ibProgressGroups[0].id;
       else if (S.progresoGroupId && !S.ibProgressGroups.some(g => g.id === S.progresoGroupId)) S.progresoGroupId = '';
     }
+    if (r === 'estudiantes' && esStaff() && S.programaActivo === 'ib') {
+      S.ibStudentsGroups = await API.call('getIBProgressGroups', { auth: authCod(), asigId: S.asigId });
+      if (esIBDirector() && S.ibStudentsGroups.length === 1) S.studentsGroupId = S.ibStudentsGroups[0].id;
+      else if (S.studentsGroupId && !S.ibStudentsGroups.some(g => g.id === S.studentsGroupId)) S.studentsGroupId = '';
+    }
     if (['panel', 'modulos', 'modulo', 'examenes', 'examen', 'examen-editar', 'resultados', 'anuncios', 'foro', 'progreso', 'resumen', 'estudiantes', 'ajustes'].includes(r)) await loadAsigData();
     if (r === 'mis') { S.anunciosTodas = await Promise.all(S.asigs.map(async asg => ({ asig, anuncios: await API.call('getAnuncios', { asigId: asg.id }) }))); if (esEst()) S.promedioGeneral = await API.call('getMiPromedio'); }
     if (r === 'panel' && esEst()) S.promedioGeneral = await API.call('getMiPromedio');
@@ -275,6 +282,7 @@ async function route() {
     $('#view').innerHTML = VIEW[r] ? VIEW[r](a) : VIEW[esStaff() ? 'resumen' : 'inicio']();
     BIND[r] && BIND[r](a);
     if (r === 'progreso' && S.programaActivo === 'ib') { const sel = $('#ibprogressgroup'); if (sel) sel.onchange = async () => { S.progresoGroupId = sel.value; await route(); }; }
+    if (r === 'estudiantes' && S.programaActivo === 'ib') { const sel = $('#ibstudentsgroup'); if (sel) sel.onchange = async () => { S.studentsGroupId = sel.value; await route(); }; }
     if (r === 'modulo') cargarRecursosHtml();
     window.scrollTo(0, 0);
   } catch (ex) { const v = $('#view'); if (v) v.innerHTML = `<div class="notice"><i class="fas fa-triangle-exclamation"></i> ${esc(ex.message)}</div>`; }
@@ -1106,7 +1114,8 @@ VIEW.matrizProgreso = () => {
   </tbody></table></div>
   <div class="progress-mobile">${detalleMovil || '<div class="empty"><i class="fas fa-users"></i>No hay estudiantes matriculados.</div>'}</div>`;
 };
-VIEW.estudiantes = () => `<div class="ph"><h2>Estudiantes de la asignatura</h2><p>${esc(asig()?.nombre || '')} · ${S.matriculados.length} matriculados</p></div>
+VIEW.estudiantes = () => { const ibGroups = S.programaActivo === 'ib' ? (S.ibStudentsGroups || []) : []; const selected = ibGroups.find(g => g.id === S.studentsGroupId); const groupControl = S.programaActivo === 'ib' ? (ibGroups.length > 1 && !esIBDirector() ? '<div class="fld" style="max-width:360px"><label for="ibstudentsgroup">Mostrar estudiantes del grupo</label><div class="in"><select id="ibstudentsgroup"><option value="">' + (esTecnologia() || (esDir() && !esIBDirector()) ? 'Todos los grupos' : 'Todos mis grupos') + '</option>' + ibGroups.map(g => '<option value="' + esc(g.id) + '"' + (g.id === S.studentsGroupId ? ' selected' : '') + '>' + esc(g.nombre) + '</option>').join('') + '</select></div></div>' : '<span class="tag navy">' + esc(selected?.nombre || ibGroups[0]?.nombre || 'Sin grupos asignados') + '</span>') : ''; return `<div class="ph"><h2>Estudiantes de la asignatura</h2><p>${esc(asig()?.nombre || '')} · ${S.matriculados.length} matriculados${S.programaActivo === 'ib' ? ' · ' + esc(selected?.nombre || (S.studentsGroupId ? '' : 'Todos los grupos autorizados')) : ''}</p></div>
+<div class="rowtools" style="align-items:end;justify-content:space-between">${groupControl}</div>
 <div class="rowtools"><button class="btn" data-act="matgrupo"><i class="fas fa-users"></i> Añadir grupo completo</button>
 <button class="btn sec" data-act="matalum"><i class="fas fa-user-plus"></i> Añadir alumnos</button>
 ${esDir() ? '<button class="btn warn" data-act="desmatgrupo"><i class="fas fa-user-minus"></i> Retirar grupo completo</button>' : ''}
