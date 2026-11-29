@@ -397,6 +397,20 @@ async function handle(action: string, p: any, u: any) {
       const subjects = ids.length ? await rows("subjects", q => q.in("id", ids)) : [];
       return subjects.map(s => ({ ...mapSubject(s), enIB: ibLinks.some(x => x.subject_id === s.id) }));
     }
+    case "setIBGroupProfessor": {
+      const group = await requireIBGroupAccess(u, clean(p.groupId));
+      const subjectId = clean(p.subjectId);
+      const assignment = await one("program_group_subjects", q => q.eq("group_id", group.id).eq("subject_id", subjectId).eq("active", true));
+      if (!assignment) fail("La asignatura no está vinculada a este grupo IB.");
+      let professorUsername: string | null = null;
+      if (clean(p.profesorUsuario)) {
+        const professor = await one("app_users", q => q.eq("username", clean(p.profesorUsuario)).eq("role", "profesor").eq("status", "Activo"));
+        if (!professor) fail("Profesor no encontrado o inactivo.");
+        professorUsername = professor.username;
+      }
+      await patch("program_group_subjects", assignment.id, { professor_username: professorUsername });
+      return { ok: true, profesor: professorUsername || "" };
+    }
     case "createIBSubject": {
       requireIBManager(u);
       const group = await requireIBGroupAccess(u, clean(p.groupId));
