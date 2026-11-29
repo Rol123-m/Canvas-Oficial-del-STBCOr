@@ -34,7 +34,7 @@ const chk = (cond, html) => cond ? html : '';
 const KEYS = 'seminario.sesion.v1', KEYSEEN = 'seminario.seen.v1';
 let S = {
   sesion: null,
-  asigs: [], asigId: null, programas: [], programaActivo: 'pastoral', gruposIB: [], ibGroup: null, catalogoIB: [],
+  asigs: [], asigId: null, programas: [], programaActivo: 'pastoral', gruposIB: [], ibGroup: null, catalogoIB: [], ibProgressGroups: [], progresoGroupId: '',
   pestanas: [], examenes: [], matriculados: [], anuncios: [], progreso: [],
   estudiantes: [], profesores: [], cuentasPersonal: [], grupos: [], resumen: null,
   misNotas: [], promedioGeneral: null, resIntentos: [], editQs: [], editExam: null, resExamen: null, reviewAttempt: null, ultimo: null,
@@ -78,12 +78,14 @@ async function loadAsigs() {
 async function loadAsigData() {
   if (!S.asigId) { S.pestanas = S.examenes = S.matriculados = S.anuncios = S.progreso = []; return; }
   const st = esStaff();
+  const isProgressIB = S.programaActivo === 'ib' && location.hash.slice(2).split('/')[0] === 'progreso';
+  const groupId = isProgressIB ? S.progresoGroupId : '';
   const [p, x, m, a, g] = await Promise.all([
     API.call('getPestanas', { asigId: S.asigId, todas: st }),
     API.call('getExamenes', { asigId: S.asigId, todas: st }),
-    st ? API.call('getMatriculados', { asigId: S.asigId, auth: authCod(), programCode: S.programaActivo }) : Promise.resolve(S.matriculados || []),
+    st ? API.call('getMatriculados', { asigId: S.asigId, auth: authCod(), programCode: S.programaActivo, groupId }) : Promise.resolve(S.matriculados || []),
     API.call('getAnuncios', { asigId: S.asigId }),
-    esEst() ? API.call('getProgreso', { asigId: S.asigId, usuario: S.sesion.usuario }) : API.call('getProgreso', { asigId: S.asigId, auth: authCod(), programCode: S.programaActivo })
+    esEst() ? API.call('getProgreso', { asigId: S.asigId, usuario: S.sesion.usuario }) : API.call('getProgreso', { asigId: S.asigId, auth: authCod(), programCode: S.programaActivo, groupId })
   ]);
   S.pestanas = p; S.examenes = x; S.matriculados = m; S.anuncios = a; S.progreso = g;
 }
@@ -245,6 +247,11 @@ async function route() {
   try {
     if (esStaff() && !S.asigId && !['asignaturas', 'base', 'direccion', 'aprobaciones', 'ib', 'ib-grupo'].includes(r)) return nav(esDir() ? (S.programaActivo === 'ib' ? 'ib' : 'direccion') : 'asignaturas');
     if (esTecnologia()) S.deletionRequests = await API.call('getDeletionRequests', { auth: authCod() });
+    if (r === 'progreso' && esStaff() && S.programaActivo === 'ib') {
+      S.ibProgressGroups = await API.call('getIBProgressGroups', { auth: authCod(), asigId: S.asigId });
+      if (esIBDirector() && S.ibProgressGroups.length === 1) S.progresoGroupId = S.ibProgressGroups[0].id;
+      else if (S.progresoGroupId && !S.ibProgressGroups.some(g => g.id === S.progresoGroupId)) S.progresoGroupId = '';
+    }
     if (['panel', 'modulos', 'modulo', 'examenes', 'examen', 'examen-editar', 'resultados', 'anuncios', 'foro', 'progreso', 'resumen', 'estudiantes', 'ajustes'].includes(r)) await loadAsigData();
     if (r === 'mis') { S.anunciosTodas = await Promise.all(S.asigs.map(async asg => ({ asig, anuncios: await API.call('getAnuncios', { asigId: asg.id }) }))); if (esEst()) S.promedioGeneral = await API.call('getMiPromedio'); }
     if (r === 'panel' && esEst()) S.promedioGeneral = await API.call('getMiPromedio');
@@ -252,7 +259,7 @@ async function route() {
     if (esEst() && ['panel', 'examenes', 'progreso', 'modulos', 'examen'].includes(r)) S.misNotas = await API.call('getMisNotas', { usuario: S.sesion.usuario, clave: S.sesion.clave, asigId: S.asigId });
     if (r === 'resultados') S.resIntentos = await API.call('getIntentos', { auth: authCod(), examenId: a });
     if (r === 'revision') S.reviewAttempt = await API.call('getIntentoDetalle', { auth: authCod(), intentoId: a });
-    if (r === 'progreso' && esStaff()) S.intentosAsig = await API.call('getIntentosAsig', { auth: authCod(), asigId: S.asigId });
+    if (r === 'progreso' && esStaff()) S.intentosAsig = await API.call('getIntentosAsig', { auth: authCod(), asigId: S.asigId, programCode: S.programaActivo, groupId: S.programaActivo === 'ib' ? S.progresoGroupId : '' });
     if (r === 'examen') { S.resExamen = null; S.examenActual = await API.call('getExamen', { id: a }); }
     if (r === 'examen-editar' && a !== 'nuevo') { const ex = await API.call('getExamen', { id: a }); S.editExam = ex; S.editQs = ex.preguntas.map(q => ({ ...q, tipo: ['sm','vf','red'].includes(q.tipo) ? q.tipo : 'red', metadata: q.tipo === 'red' ? (q.metadata || {}) : {} })); }
     if (r === 'examen-editar' && a === 'nuevo') { S.editExam = { titulo: '', descripcion: '', visible: true }; S.editQs = []; }
@@ -267,6 +274,7 @@ async function route() {
     $$('.side a,.bnav a').forEach(x => x.classList.toggle('on', (x.dataset.r || '') === r || (x.dataset.r || '') === act));
     $('#view').innerHTML = VIEW[r] ? VIEW[r](a) : VIEW[esStaff() ? 'resumen' : 'inicio']();
     BIND[r] && BIND[r](a);
+    if (r === 'progreso' && S.programaActivo === 'ib') { const sel = $('#ibprogressgroup'); if (sel) sel.onchange = async () => { S.progresoGroupId = sel.value; await route(); }; }
     if (r === 'modulo') cargarRecursosHtml();
     window.scrollTo(0, 0);
   } catch (ex) { const v = $('#view'); if (v) v.innerHTML = `<div class="notice"><i class="fas fa-triangle-exclamation"></i> ${esc(ex.message)}</div>`; }
@@ -1063,6 +1071,11 @@ VIEW.gestionAnuncios = lista => `<div class="ph"><h2>Anuncios</h2><p>Publica avi
 ${lista || '<div class="empty"><i class="fas fa-bullhorn"></i>No hay anuncios todavía.</div>'}`;
 VIEW.matrizProgreso = () => {
   const ms = S.pestanas, xs = S.examenes;
+  const ibGroups = S.programaActivo === 'ib' ? (S.ibProgressGroups || []) : [];
+  const selectedGroup = ibGroups.find(g => g.id === S.progresoGroupId);
+  const groupControl = S.programaActivo === 'ib' ? (ibGroups.length > 1 && !esIBDirector()
+    ? '<div class="fld" style="max-width:360px"><label for="ibprogressgroup">Mostrar progreso del grupo</label><div class="in"><select id="ibprogressgroup"><option value="">Todos mis grupos</option>' + ibGroups.map(g => '<option value="' + esc(g.id) + '"' + (g.id === S.progresoGroupId ? ' selected' : '') + '>' + esc(g.nombre) + '</option>').join('') + '</select></div></div>'
+    : '<span class="tag navy">' + esc(selectedGroup?.nombre || ibGroups[0]?.nombre || 'Sin grupos asignados') + '</span>') : '';
   const notas = {};
   (S.intentosAsig || []).forEach(i => { const o = notas[i.usuario] || (notas[i.usuario] = {}); if (o[i.examenId] == null || i.puntaje > o[i.examenId]) o[i.examenId] = i.puntaje; });
   const alumnos = [...S.matriculados].sort((a, b) => a.grupo.localeCompare(b.grupo) || a.nombre.localeCompare(b.nombre));
@@ -1078,7 +1091,8 @@ VIEW.matrizProgreso = () => {
     }).join('');
     return `<article class="progress-student"><div class="ps-head"><div class="ps-person"><span class="ps-avatar">${esc(inicial(m.nombre))}</span><div><b>${esc(m.nombre)}</b><small>${esc(m.grupo || 'Sin grupo')}</small></div></div><div class="ps-percent"><b>${pr.pct}%</b><small>${pr.done} de ${pr.tot}</small></div></div><div class="bar ps-bar"><i style="width:${pr.pct}%"></i></div><div class="ps-details">${modulos || ''}${examenes || ''}${!ms.length && !xs.length ? '<p class="muted">Todavía no hay módulos ni exámenes.</p>' : ''}</div></article>`;
   }).join('');
-  return `<div class="ph"><h2>Progreso del grupo</h2><p>${esc(asig()?.nombre || '')} · ${S.matriculados.length} estudiantes</p></div>
+  return `<div class="ph"><h2>Progreso del grupo</h2><p>${esc(asig()?.nombre || '')} · ${S.matriculados.length} estudiantes${S.programaActivo === 'ib' ? ' · ' + esc(selectedGroup?.nombre || 'Todos los grupos asignados') : ''}</p></div>
+  <div class="rowtools" style="align-items:end;justify-content:space-between">${groupControl}</div>
   <div class="progress-summary"><div><span>Estudiantes</span><b>${S.matriculados.length}</b></div><div><span>Módulos</span><b>${ms.length}</b></div><div><span>Exámenes</span><b>${xs.length}</b></div></div>
   <div class="rowtools"><button class="btn sm" data-act="csvmx"><i class="fas fa-file-csv"></i> Exportar CSV</button></div>
   <div class="card tw progress-desktop"><table class="mx"><thead><tr><th>Estudiante</th>${ms.map(m => `<th title="${esc(m.titulo)}"><i class="fas ${esc(m.icono || 'fa-book')}"></i> ${esc(m.titulo.length > 12 ? m.titulo.slice(0, 11) + '…' : m.titulo)}</th>`).join('')}${xs.map(x => `<th title="${esc(x.titulo)}"><i class="fas fa-clipboard-check"></i> ${esc(x.titulo.length > 12 ? x.titulo.slice(0, 11) + '…' : x.titulo)}</th>`).join('')}<th>Total</th></tr></thead><tbody>
