@@ -345,8 +345,9 @@ VIEW['ib-grupo'] = () => {
   const students = g.estudiantes.map(e => '<tr><td><b>' + esc(e.nombre) + '</b></td><td class="mono">' + esc(e.usuario) + '</td><td>' + esc(e.estado) + '</td></tr>').join('');
   const subjects = g.asignaturas.map(x => '<tr><td><b>' + esc(x.nombre) + '</b></td><td>' + esc(x.profesor) + '</td><td><button class="btn sec sm" data-act="ibopenasig" data-id="' + esc(x.id) + '">Abrir contenido</button></td></tr>').join('');
   return '<div class="ph"><p><a class="btn sec sm" href="#/ib"><i class="fas fa-arrow-left"></i> Todos los IB</a></p><h2>' + esc(g.grupo.nombre) + '</h2><p>' + esc(g.grupo.ubicacion || '') + ' · ' + g.estudiantes.length + ' estudiantes · ' + g.asignaturas.length + ' asignaturas</p></div>' +
-    '<div class="rowtools"><button class="btn" data-act="ibstudentsadd" data-id="' + esc(g.grupo.id) + '"><i class="fas fa-user-plus"></i> Matricular estudiantes</button><button class="btn gold" data-act="ibsubjectnew" data-id="' + esc(g.grupo.id) + '"><i class="fas fa-plus"></i> Crear asignatura nueva</button><button class="btn sec" data-act="ibimportsubject" data-id="' + esc(g.grupo.id) + '"><i class="fas fa-book-open"></i> Incorporar asignatura existente</button></div>' +
-    '<p class="notice">Abre el contenido de una asignatura para crear módulos, exámenes, anuncios, gestionar el foro y consultar el progreso de sus estudiantes.</p>' +
+    '<div class="rowtools"><button class="btn" data-act="ibstudentsadd" data-id="' + esc(g.grupo.id) + '"><i class="fas fa-user-plus"></i> Matricular estudiantes</button><button class="btn gold" data-act="ibsubjectnew" data-id="' + esc(g.grupo.id) + '"><i class="fas fa-plus"></i> Crear asignatura nueva</button><button class="btn sec" data-act="ibimportsubject" data-id="' + esc(g.grupo.id) + '"><i class="fas fa-book-open"></i> Incorporar asignatura existente</button>' + (!esIBDirector() ? '<button class="btn sec" data-act="ibdirector" data-id="' + esc(g.grupo.id) + '"><i class="fas fa-user-tie"></i> Asignar director</button>' : '') + '</div>' +
+    '<div class="card" style="margin-bottom:1rem"><h3><i class="fas fa-user-tie"></i> Dirección de este IB</h3>' + ((g.directores || []).map(d => '<p style="margin:.35rem 0"><b>' + esc(d.nombre) + '</b> <small>' + esc(d.usuario) + '</small></p>').join('') || '<p class="muted">Todavía no hay un director asignado.</p>') + '</div>' +
+     '<p class="notice">Abre el contenido de una asignatura para crear módulos, exámenes, anuncios, gestionar el foro y consultar el progreso de sus estudiantes.</p>' +
     '<div class="card tw"><h3>Estudiantes de este IB</h3><table><thead><tr><th>Nombre</th><th>Usuario</th><th>Estado</th></tr></thead><tbody>' + (students || '<tr><td colspan="3">Aún no hay estudiantes.</td></tr>') + '</tbody></table></div>' +
     '<div class="card tw" style="margin-top:1rem"><h3>Asignaturas matriculadas</h3><table><thead><tr><th>Asignatura</th><th>Profesor de este IB</th><th></th></tr></thead><tbody>' + (subjects || '<tr><td colspan="3">Importa una asignatura para comenzar.</td></tr>') + '</tbody></table></div>';
 };
@@ -1194,6 +1195,24 @@ document.addEventListener('click', async e => {
       return;
     }
     if (a === 'ibgroupopen') return nav('ib-grupo/' + encodeURIComponent(id));
+    if (a === 'ibdirector') {
+      if (esIBDirector()) { toast('Solo la administración general puede asignar directores.'); return; }
+      const accounts = await API.call('getIBDirectorAccounts');
+      const opts = accounts.map(x => '<option value="' + esc(x.usuario) + '"' + (x.grupoId && x.grupoId !== id ? ' disabled' : '') + '>' + esc(x.nombre) + ' · ' + esc(x.usuario) + (x.grupoId ? ' (ya asignado)' : '') + '</option>').join('');
+      const d = dialog('Asignar director del IB', '<form id="ibdf"><div class="fld"><label>Tipo de asignación</label><div class="in"><select id="ibdmode"><option value="new">Crear cuenta nueva</option><option value="existing">Asignar cuenta existente</option></select></div></div>' +
+        '<div id="ibdnew"><div class="fld"><label>Nombre completo</label><div class="in"><input id="ibdn" required placeholder="Nombre del director"></div></div><div class="fld"><label>Correo electrónico (opcional)</label><div class="in"><input id="ibde" type="email" placeholder="director@correo.com"></div></div></div>' +
+        '<div id="ibdexisting" style="display:none"><div class="fld"><label>Cuenta existente</label><div class="in"><select id="ibdu">' + opts + '</select></div><small>Solo se pueden seleccionar cuentas no asignadas a otro grupo.</small></div></div>' +
+        '<div class="err" id="ibder"></div><button class="btn" type="submit">Guardar asignación</button></form>');
+      $('#ibdmode').onchange = () => { const fresh = $('#ibdmode').value === 'new'; $('#ibdnew').style.display = fresh ? '' : 'none'; $('#ibdexisting').style.display = fresh ? 'none' : ''; $('#ibdn').required = fresh; };
+      $('#ibdf').onsubmit = async ev => { ev.preventDefault(); const btn = $('#ibdf button[type=submit]'); btn.disabled = true; try {
+        const fresh = $('#ibdmode').value === 'new';
+        const result = await API.call('saveIBDirector', { groupId: id, ...(fresh ? { nombre: $('#ibdn').value.trim(), email: $('#ibde').value.trim() } : { directorUsername: $('#ibdu').value }) });
+        d.close(); if (result.credenciales) dlgCuentaCredenciales(result.credenciales);
+        S.ibGroup = await API.call('getIBGroupDetails', { groupId: id }); await route();
+        toast(result.created ? 'Cuenta creada y asignada al grupo.' : 'Director asignado al grupo.');
+      } catch (ex) { $('#ibder').textContent = ex.message; btn.disabled = false; } };
+      return;
+    }
     if (a === 'ibstudentsadd') {
       const d = dialog('Matricular estudiantes', '<form id="ibsf"><div class="fld"><label>Nombres completos (uno por línea)</label><textarea id="ibsn" rows="10" required placeholder="Nombre Apellido&#10;Nombre Apellido"></textarea></div><p class="notice">Se crearán cuentas nuevas para el IB seleccionado. Se generarán usuarios y contraseñas aleatorias; no se usarán documentos de identidad.</p><div class="err" id="ibse"></div><button class="btn" type="submit"><i class="fas fa-user-plus"></i> Crear cuentas y matricular</button></form>');
       $('#ibsf').onsubmit = async ev => {
