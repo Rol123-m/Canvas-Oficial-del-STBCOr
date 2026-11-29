@@ -1078,13 +1078,22 @@ VIEW.gestionAnuncios = lista => `<div class="ph"><h2>Anuncios</h2><p>Publica avi
 <label style="display:flex;gap:.5rem;align-items:center;font-size:.9rem;margin-bottom:.8rem"><input type="checkbox" id="ap"> Fijar arriba</label>
 <div class="rowtools" style="margin-bottom:0"><button class="btn" type="submit" id="abtn"><i class="fas fa-bullhorn"></i> Publicar anuncio</button><button class="btn sec" type="button" id="acan" style="display:none" data-act="acancel">Cancelar edición</button></div></form></div>
 ${lista || '<div class="empty"><i class="fas fa-bullhorn"></i>No hay anuncios todavía.</div>'}`;
+function selectorGruposIB(groups, selectedId, selectId, label) {
+  if (S.programaActivo !== 'ib') return '';
+  const list = groups || [];
+  const canChoose = list.length > 1 && !esIBDirector();
+  if (!canChoose) {
+    const selected = list.find(g => g.id === selectedId);
+    return '<span class="tag navy">' + esc(selected?.nombre || list[0]?.nombre || 'Sin grupos asignados') + '</span>';
+  }
+  const allLabel = esDir() && !esIBDirector() ? 'Todos los grupos' : 'Todos mis grupos';
+  return '<div class="fld" style="max-width:360px"><label for="' + selectId + '">' + label + '</label><div class="in"><select id="' + selectId + '"><option value="">' + allLabel + '</option>' + list.map(g => '<option value="' + esc(g.id) + '"' + (g.id === selectedId ? ' selected' : '') + '>' + esc(g.nombre) + '</option>').join('') + '</select></div></div>';
+}
 VIEW.matrizProgreso = () => {
   const ms = S.pestanas, xs = S.examenes;
   const ibGroups = S.programaActivo === 'ib' ? (S.ibProgressGroups || []) : [];
   const selectedGroup = ibGroups.find(g => g.id === S.progresoGroupId);
-  const groupControl = S.programaActivo === 'ib' ? (ibGroups.length > 1 && !esIBDirector()
-    ? '<div class="fld" style="max-width:360px"><label for="ibprogressgroup">Mostrar progreso del grupo</label><div class="in"><select id="ibprogressgroup"><option value="">Todos mis grupos</option>' + ibGroups.map(g => '<option value="' + esc(g.id) + '"' + (g.id === S.progresoGroupId ? ' selected' : '') + '>' + esc(g.nombre) + '</option>').join('') + '</select></div></div>'
-    : '<span class="tag navy">' + esc(selectedGroup?.nombre || ibGroups[0]?.nombre || 'Sin grupos asignados') + '</span>') : '';
+  const groupControl = selectorGruposIB(ibGroups, S.progresoGroupId, 'ibprogressgroup', 'Mostrar progreso del grupo');
   const notas = {};
   (S.intentosAsig || []).forEach(i => { const o = notas[i.usuario] || (notas[i.usuario] = {}); if (o[i.examenId] == null || i.puntaje > o[i.examenId]) o[i.examenId] = i.puntaje; });
   const alumnos = [...S.matriculados].sort((a, b) => a.grupo.localeCompare(b.grupo) || a.nombre.localeCompare(b.nombre));
@@ -1115,7 +1124,7 @@ VIEW.matrizProgreso = () => {
   </tbody></table></div>
   <div class="progress-mobile">${detalleMovil || '<div class="empty"><i class="fas fa-users"></i>No hay estudiantes matriculados.</div>'}</div>`;
 };
-VIEW.estudiantes = () => { const ibGroups = S.programaActivo === 'ib' ? (S.ibStudentsGroups || []) : []; const selected = ibGroups.find(g => g.id === S.studentsGroupId); const groupControl = S.programaActivo === 'ib' ? (ibGroups.length > 1 && !esIBDirector() ? '<div class="fld" style="max-width:360px"><label for="ibstudentsgroup">Mostrar estudiantes del grupo</label><div class="in"><select id="ibstudentsgroup"><option value="">' + (esTecnologia() || (esDir() && !esIBDirector()) ? 'Todos los grupos' : 'Todos mis grupos') + '</option>' + ibGroups.map(g => '<option value="' + esc(g.id) + '"' + (g.id === S.studentsGroupId ? ' selected' : '') + '>' + esc(g.nombre) + '</option>').join('') + '</select></div></div>' : '<span class="tag navy">' + esc(selected?.nombre || ibGroups[0]?.nombre || 'Sin grupos asignados') + '</span>') : ''; return `<div class="ph"><h2>Estudiantes de la asignatura</h2><p>${esc(asig()?.nombre || '')} · ${S.matriculados.length} matriculados${S.programaActivo === 'ib' ? ' · ' + esc(selected?.nombre || (S.studentsGroupId ? '' : 'Todos los grupos autorizados')) : ''}</p></div>
+VIEW.estudiantes = () => { const ibGroups = S.programaActivo === 'ib' ? (S.ibStudentsGroups || []) : []; const selected = ibGroups.find(g => g.id === S.studentsGroupId); const groupControl = selectorGruposIB(ibGroups, S.studentsGroupId, 'ibstudentsgroup', 'Mostrar estudiantes del grupo'); return `<div class="ph"><h2>Estudiantes de la asignatura</h2><p>${esc(asig()?.nombre || '')} · ${S.matriculados.length} matriculados${S.programaActivo === 'ib' ? ' · ' + esc(selected?.nombre || (S.studentsGroupId ? '' : 'Todos los grupos autorizados')) : ''}</p></div>
 <div class="rowtools" style="align-items:end;justify-content:space-between">${groupControl}</div>
 <div class="rowtools"><button class="btn" data-act="matgrupo"><i class="fas fa-users"></i> Añadir grupo completo</button>
 <button class="btn sec" data-act="matalum"><i class="fas fa-user-plus"></i> Añadir alumnos</button>
