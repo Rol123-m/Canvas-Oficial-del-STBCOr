@@ -67,7 +67,7 @@ async function tokenHash(token: string) {
 async function makeSession(user: any) {
   const token = b64(crypto.getRandomValues(new Uint8Array(32))) + "." + crypto.randomUUID();
   await insert("canvas_sessions", { token_hash: await tokenHash(token), user_id: user.id, expires_at: new Date(Date.now() + 7 * 86400000).toISOString() });
-  return { token, nombre: user.full_name, usuario: user.username, grupo: user.group_name, rol: user.role, email: user.email || "", isTecnologia: !!user.is_technology, programCode: user.program_code || "pastoral" };
+  return { token, nombre: user.full_name, usuario: user.username, grupo: user.group_name, rol: user.role, email: user.email || "", isTecnologia: !!user.is_technology, isIBGeneralDirector: !!user.is_ib_general_director, programCode: user.program_code || "pastoral" };
 }
 async function authenticate(req: Request) {
   const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
@@ -80,7 +80,8 @@ async function authenticate(req: Request) {
   return user;
 }
 const isTechnology = (u: any) => !!u.is_technology;
-const isIBDirector = (u: any) => u?.role === "ib_director";
+const isIBGeneralDirector = (u: any) => !!u?.is_ib_general_director;
+const isIBDirector = (u: any) => u?.role === "ib_director" && !isIBGeneralDirector(u);
 const isDir = (u: any) => ["rector", "decano", "secretaria", "ib_director"].includes(u.role) || isTechnology(u);
 const isStaff = (u: any) => isDir(u) || isIBDirector(u) || u.role === "profesor";
 function requireDir(u: any) { if (!isDir(u)) fail("Esta acción requiere permisos de dirección."); }
@@ -88,7 +89,14 @@ function requireIBManager(u: any) { if (!isDir(u) && !isIBDirector(u)) fail("No 
 function requireStaff(u: any) { if (!isStaff(u)) fail("No tienes permisos para esta acción."); }
 async function ibGroupIdsFor(u: any, subjectId = "", requestedGroupId = "") {
   let groupIds: string[] = [];
-  if (isIBDirector(u)) {
+  if (isIBGeneralDirector(u)) {
+    const groups = await rows("program_groups", q => q.eq("program_code", "ib").eq("status", "Activo"));
+    groupIds = groups.map(x => x.id);
+    if (subjectId && groupIds.length) {
+      const links = await rows("program_group_subjects", q => q.eq("subject_id", subjectId).eq("active", true).in("group_id", groupIds));
+      groupIds = [...new Set(links.map(x => x.group_id))];
+    }
+  } else if (isIBDirector(u)) {
     const assigned = await rows("program_group_directors", q => q.eq("director_username", u.username));
     groupIds = [...new Set(assigned.map(x => x.group_id))];
     if (subjectId && groupIds.length) {
@@ -298,7 +306,7 @@ async function handle(action: string, p: any, u: any) {
         const code = u.program_code || "pastoral";
         return [{ code, nombre: code === "ib" ? "Institutos Bíblicos" : "Programa Pastoral" }];
       }
-      if (isIBDirector(u)) return [{ code: "ib", nombre: "Institutos Bíblicos" }];
+      if (isIBDirector(u) || isIBGeneralDirector(u)) return [{ code: "ib", nombre: "Institutos Bíblicos" }];
       if (isDir(u)) return [{ code: "pastoral", nombre: "Programa Pastoral" }, { code: "ib", nombre: "Institutos Bíblicos" }];
       if (u.role === "profesor") {
         const [legacy, ib] = await Promise.all([
