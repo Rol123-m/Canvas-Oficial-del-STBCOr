@@ -340,7 +340,7 @@ const leccionHtml = c => { try {
   const cards = pages.map((p, i) => {
     const raw = String(p.src || '').trim(), url = raw.replace(/^\/+/, '');
     const localSafe = isSafeLessonPath(url);
-    const href = localSafe ? 'https://rol123-m.github.io/Curso-de-Griego-del-STBCOr.-/' + url.split('/').map(encodeURIComponent).join('/') : '';
+    const href = localSafe ? new URL(url.split('/').map(encodeURIComponent).join('/'), document.baseURI).href : '';
     const external = /^https:\/\//i.test(raw) ? lessonMedia(raw) : '';
     const body = [
       String(p.contenido || '').trim() ? '<div class="doc lesson-page-content">' + docHtml(p.contenido) + '</div>' : '',
