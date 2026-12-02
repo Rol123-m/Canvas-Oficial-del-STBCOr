@@ -302,6 +302,16 @@ const docHtml = txt => String(txt || '').split(/\n\n+/).map(b => {
   return html + (ul ? '</ul>' : '');
 }).join('');
 const vocabHtml = c => { try { const f = (JSON.parse(c).filas || []); return `<div class="vw-grid">${f.map(r => `<div class="vw"><span class="vw-g gk">${esc(r[0])}</span><span class="vw-e">${esc(r[1] || '')}</span>${r[2] ? `<small>${esc(r[2])}</small>` : ''}</div>`).join('')}</div>`; } catch { return '<p>Sin datos.</p>'; } };
+const isSafeLessonPath = value => {
+  const path = String(value || '').trim().replace(/^\/+/, '');
+  const parts = path.split('/');
+  const isLesson = parts.length === 3 && parts[0].toLowerCase() === 'contenido' && /^leccion\d+$/i.test(parts[1]);
+  const isAsset = parts.length === 2 && parts[0].toLowerCase() === 'assets';
+  if (!isLesson && !isAsset) return false;
+  const name = parts[parts.length - 1];
+  if (!name || name === '.' || name === '..' || ['\\', '?', '#', '<', '>', ':', '"', '|', '*'].some(ch => name.includes(ch))) return false;
+  return isAsset ? /\.pdf$/i.test(name) : /\.(?:html?|pdf)$/i.test(name);
+};
 const lessonMedia = raw => {
   let u;
   try { u = new URL(String(raw || '').trim()); } catch { return ''; }
@@ -329,7 +339,7 @@ const leccionHtml = c => { try {
   const data = JSON.parse(c), pages = data.paginas || [];
   const cards = pages.map((p, i) => {
     const raw = String(p.src || '').trim(), url = raw.replace(/^\/+/, '');
-    const localSafe = /^contenido\/leccion\d+\/[A-Za-z0-9_ .-]+\.html$/i.test(url) || /^assets\/[A-Za-z0-9_.-]+\.pdf$/i.test(url);
+    const localSafe = isSafeLessonPath(url);
     const href = localSafe ? 'https://rol123-m.github.io/Curso-de-Griego-del-STBCOr.-/' + url.split('/').map(encodeURIComponent).join('/') : '';
     const external = /^https:\/\//i.test(raw) ? lessonMedia(raw) : '';
     const body = [
@@ -871,7 +881,7 @@ function dlgPesta(t) {
           const p = paginas[i];
           if (!p.t) throw new Error('Escribe el título de la página ' + (i + 1) + '.');
           if (!p.src && !p.contenido) throw new Error('La página ' + (i + 1) + ' necesita contenido o una ruta HTML/PDF.');
-          if (p.src && !/^contenido\/leccion\d+\/[A-Za-z0-9_ .-]+\.html$|^assets\/[A-Za-z0-9_.-]+\.pdf$/i.test(p.src.replace(/^\/+/, '')) && !/^https:\/\//i.test(p.src) && !p.contenido) {
+          if (p.src && !isSafeLessonPath(p.src) && !/^https:\/\//i.test(p.src) && !p.contenido) {
             throw new Error('La ruta de la página ' + (i + 1) + ' no coincide con el formato permitido. Puedes dejar la ruta vacía y escribir el contenido aquí.');
           }
         }
