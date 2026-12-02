@@ -732,3 +732,39 @@ dialog{width:min(560px,calc(100vw - 20px));max-width:calc(100vw - 20px);max-heig
   .top{gap:.38rem .45rem;padding:.55rem .55rem}
   .top #asel,.top #programsel{min-height:42px;font-size:.76rem;padding:.5rem .65rem}
 }
+
+
+/* Editor visual de módulos y lecciones */
+.lesson-builder{margin:1rem 0;padding:1rem;border:1px solid var(--line);border-radius:15px;background:linear-gradient(180deg,#fbfdff,#f5f8fc)}
+.lesson-builder-head,.lesson-pages-editor-head,.lesson-page-edit-top,.lesson-page-edit-actions{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap}
+.lesson-builder-head{margin-bottom:1rem}
+.lesson-builder-head h4{margin:0 0 .25rem;color:var(--navy);font-size:1rem}
+.lesson-builder-head p,.lesson-pages-editor-head .muted{margin:0;color:var(--mut);font-size:.8rem}
+.lesson-builder-meta{display:grid;grid-template-columns:minmax(130px,.7fr) minmax(0,2fr);gap:.8rem}
+.lesson-builder-meta .fld{min-width:0}
+.lesson-desc textarea{width:100%;box-sizing:border-box;min-height:74px;resize:vertical;border:0;background:transparent;padding:.7rem;font:inherit}
+.lesson-pages-editor-head{padding:.6rem 0 .75rem;border-bottom:1px solid var(--line);margin:.2rem 0 .75rem}
+.lesson-page-edit{padding:1rem;margin:.75rem 0;border:1px solid #dce5ef;border-radius:12px;background:#fff;box-shadow:0 2px 7px rgba(17,43,70,.035)}
+.lesson-page-edit-top{margin-bottom:.8rem}
+.lesson-page-edit-top>b{display:flex;align-items:center;gap:.55rem;color:var(--navy)}
+.lesson-page-number{display:grid;place-items:center;width:27px;height:27px;border-radius:8px;background:var(--navy-l);color:var(--navy);font-size:.8rem}
+.lesson-page-edit-actions{justify-content:flex-end}
+.lesson-page-edit .fld{margin:.65rem 0}
+.lesson-page-edit textarea{width:100%;box-sizing:border-box;min-height:115px;border:0;background:transparent;padding:.75rem;font:inherit;line-height:1.55;resize:vertical}
+.lesson-source-details{margin-top:.55rem;padding-top:.55rem;border-top:1px dashed var(--line)}
+.lesson-source-details summary{color:var(--navy);font-size:.82rem;font-weight:650;cursor:pointer;padding:.25rem 0}
+.lesson-source-details .fld{margin-top:.65rem}
+.lesson-editor-tip{margin:.85rem 0 0;font-size:.82rem;line-height:1.5}
+.lesson-page-content{width:100%;line-height:1.7}
+.lesson-page-content h2,.lesson-page-content h3{margin:.8rem 0 .4rem}
+.lesson-page-content p{margin:.45rem 0}
+.lesson-page-content ul{padding-left:1.3rem}
+.lesson-page-content li{margin:.25rem 0}
+@media(max-width:560px){
+ .lesson-builder{padding:.75rem;margin:.75rem 0}
+ .lesson-builder-meta{grid-template-columns:1fr}
+ .lesson-page-edit{padding:.8rem}
+ .lesson-page-edit-top{align-items:flex-start}
+ .lesson-page-edit-actions{width:100%;justify-content:flex-start}
+ .lesson-page-edit-actions .ibtn{width:40px;height:40px}
+}
