@@ -302,16 +302,41 @@ const docHtml = txt => String(txt || '').split(/\n\n+/).map(b => {
   return html + (ul ? '</ul>' : '');
 }).join('');
 const vocabHtml = c => { try { const f = (JSON.parse(c).filas || []); return `<div class="vw-grid">${f.map(r => `<div class="vw"><span class="vw-g gk">${esc(r[0])}</span><span class="vw-e">${esc(r[1] || '')}</span>${r[2] ? `<small>${esc(r[2])}</small>` : ''}</div>`).join('')}</div>`; } catch { return '<p>Sin datos.</p>'; } };
+const lessonMedia = raw => {
+  let u;
+  try { u = new URL(String(raw || '').trim()); } catch { return ''; }
+  if (u.protocol !== 'https:') return '';
+  const host = u.hostname.toLowerCase().replace(/^www\./, '');
+  if (host === 'drive.google.com' || host === 'docs.google.com') {
+    const found = u.pathname.match(/\/file\/d\/([A-Za-z0-9_-]+)/);
+    const id = found?.[1] || (u.searchParams.get('id') || '');
+    if (!/^[A-Za-z0-9_-]{10,}$/.test(id)) return '<a class="btn sec" href="' + esc(u.href) + '" target="_blank" rel="noopener noreferrer">Abrir recurso de Drive <i class="fas fa-arrow-up-right-from-square"></i></a>';
+    const embed = 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/preview';
+    return '<div class="lesson-video-wrap"><iframe class="lesson-video-frame" src="' + esc(embed) + '" title="Reproductor de Google Drive" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="no-referrer"></iframe></div>';
+  }
+  if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtu.be' || host === 'youtube-nocookie.com') {
+    const id = host === 'youtu.be' ? u.pathname.split('/').filter(Boolean)[0] : (u.searchParams.get('v') || u.pathname.match(/\/embed\/([A-Za-z0-9_-]+)/)?.[1]);
+    if (id && /^[A-Za-z0-9_-]{6,20}$/.test(id)) return '<div class="lesson-video-wrap"><iframe class="lesson-video-frame" src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '" title="Reproductor de YouTube" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>';
+  }
+  if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+    const id = u.pathname.match(/(?:video\/)?(\d+)/)?.[1];
+    if (id) return '<div class="lesson-video-wrap"><iframe class="lesson-video-frame" src="https://player.vimeo.com/video/' + id + '" title="Reproductor de Vimeo" loading="lazy" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>';
+  }
+  if (/\.(mp4|webm|ogv)$/.test(u.pathname.toLowerCase())) return '<div class="lesson-video-wrap"><video class="lesson-video-native" controls preload="metadata"><source src="' + esc(u.href) + '"></video></div>';
+  return '<a class="btn sec" href="' + esc(u.href) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square"></i> Abrir enlace externo</a>';
+};
 const leccionHtml = c => { try {
   const data = JSON.parse(c), pages = data.paginas || [];
   const cards = pages.map((p, i) => {
-    const url = String(p.src || '').replace(/^\/+/, '');
-    const safe = /^contenido\/leccion\d+\/[A-Za-z0-9_ .-]+\.html$/i.test(url) || /^assets\/[A-Za-z0-9_.-]+\.pdf$/i.test(url);
-    const href = safe ? 'https://rol123-m.github.io/Curso-de-Griego-del-STBCOr.-/' + url.split('/').map(encodeURIComponent).join('/') : '';
-    const body = String(p.contenido || '').trim()
-      ? '<div class="doc lesson-page-content">' + docHtml(p.contenido) + '</div>'
-      : (href ? '<a class="btn sec" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square"></i> Abrir lección</a>' : '<span class="tag">Añade texto o una ruta válida</span>');
-    return '<article class="card lesson-page"><span class="tag navy">Parte ' + (i + 1) + '</span><h3>' + esc(p.t || 'Material de estudio') + '</h3>' + body + '</article>';
+    const raw = String(p.src || '').trim(), url = raw.replace(/^\/+/, '');
+    const localSafe = /^contenido\/leccion\d+\/[A-Za-z0-9_ .-]+\.html$/i.test(url) || /^assets\/[A-Za-z0-9_.-]+\.pdf$/i.test(url);
+    const href = localSafe ? 'https://rol123-m.github.io/Curso-de-Griego-del-STBCOr.-/' + url.split('/').map(encodeURIComponent).join('/') : '';
+    const external = /^https:\/\//i.test(raw) ? lessonMedia(raw) : '';
+    const body = [
+      String(p.contenido || '').trim() ? '<div class="doc lesson-page-content">' + docHtml(p.contenido) + '</div>' : '',
+      external || (href ? '<a class="btn sec" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square"></i> Abrir lección</a>' : '')
+    ].filter(Boolean).join('');
+    return '<article class="card lesson-page"><span class="tag navy">Parte ' + (i + 1) + '</span><h3>' + esc(p.t || 'Material de estudio') + '</h3>' + (body || '<span class="tag">Añade texto, un video o una ruta válida</span>') + '</article>';
   }).join('');
   return '<section class="lesson-intro card"><div class="lesson-time"><i class="fas fa-clock"></i> ' + Number(data.min || 0) + ' min</div><p>' + esc(data.desc || '') + '</p></section><div class="grid gA lesson-pages">' + cards + '</div>';
 } catch { return '<p>No se pudo interpretar el contenido de esta lección.</p>'; } };
@@ -768,7 +793,7 @@ function dlgPesta(t) {
         <div class="fld"><label>Nombre o título de la página</label><div class="in"><input data-lfield="title" required maxlength="180" value="${esc(p.t || '')}" placeholder="Ej. Los casos gramaticales"></div></div>
         <div class="fld"><label>Contenido de la página</label><div class="in"><textarea data-lfield="content" rows="5" placeholder="Escribe aquí la explicación para los estudiantes. También puedes usar ## para un subtítulo y - para listas.">${esc(p.contenido || '')}</textarea></div></div>
         <details class="lesson-source-details"><summary>Opcional: usar una página HTML o PDF existente</summary>
-          <div class="fld"><label>Ruta del archivo</label><div class="in"><input data-lfield="src" value="${esc(p.src || '')}" placeholder="contenido/leccion2/sustantivos.html"></div><small>Si escribes contenido arriba, se mostrará ese texto. Si lo dejas vacío, se abrirá el archivo indicado aquí.</small></div>
+          <div class="fld"><label>Archivo o enlace de video (opcional)</label><div class="in"><input data-lfield="src" value="${esc(p.src || '')}" placeholder="Pega un enlace de Google Drive, YouTube, Vimeo o una ruta HTML/PDF"></div><small>Puedes pegar un enlace para insertar un video o indicar una ruta HTML/PDF. En Drive, configura el archivo como «Cualquier persona con el enlace: lector».</small></div>
         </details>
       </article>`).join('');
     const count = $('#lessonpagecount');
@@ -846,7 +871,7 @@ function dlgPesta(t) {
           const p = paginas[i];
           if (!p.t) throw new Error('Escribe el título de la página ' + (i + 1) + '.');
           if (!p.src && !p.contenido) throw new Error('La página ' + (i + 1) + ' necesita contenido o una ruta HTML/PDF.');
-          if (p.src && !/^contenido\/leccion\d+\/[A-Za-z0-9_ .-]+\.html$|^assets\/[A-Za-z0-9_.-]+\.pdf$/i.test(p.src.replace(/^\/+/, '')) && !p.contenido) {
+          if (p.src && !/^contenido\/leccion\d+\/[A-Za-z0-9_ .-]+\.html$|^assets\/[A-Za-z0-9_.-]+\.pdf$/i.test(p.src.replace(/^\/+/, '')) && !/^https:\/\//i.test(p.src) && !p.contenido) {
             throw new Error('La ruta de la página ' + (i + 1) + ' no coincide con el formato permitido. Puedes dejar la ruta vacía y escribir el contenido aquí.');
           }
         }
