@@ -846,7 +846,7 @@ function dlgPesta(t) {
           const p = paginas[i];
           if (!p.t) throw new Error('Escribe el título de la página ' + (i + 1) + '.');
           if (!p.src && !p.contenido) throw new Error('La página ' + (i + 1) + ' necesita contenido o una ruta HTML/PDF.');
-          if (p.src && !/^contenido\/leccion\\d+\/[A-Za-z0-9_ .-]+\.html$|^assets\/[A-Za-z0-9_.-]+\.pdf$/i.test(p.src.replace(/^\/+/, '')) && !p.contenido) {
+          if (p.src && !/^contenido\/leccion\d+\/[A-Za-z0-9_ .-]+\.html$|^assets\/[A-Za-z0-9_.-]+\.pdf$/i.test(p.src.replace(/^\/+/, '')) && !p.contenido) {
             throw new Error('La ruta de la página ' + (i + 1) + ' no coincide con el formato permitido. Puedes dejar la ruta vacía y escribir el contenido aquí.');
           }
         }
