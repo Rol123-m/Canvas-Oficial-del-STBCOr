@@ -308,7 +308,10 @@ const leccionHtml = c => { try {
     const url = String(p.src || '').replace(/^\/+/, '');
     const safe = /^contenido\/leccion\d+\/[A-Za-z0-9_ .-]+\.html$/i.test(url) || /^assets\/[A-Za-z0-9_.-]+\.pdf$/i.test(url);
     const href = safe ? 'https://rol123-m.github.io/Curso-de-Griego-del-STBCOr.-/' + url.split('/').map(encodeURIComponent).join('/') : '';
-    return '<article class="card lesson-page"><span class="tag navy">Parte ' + (i + 1) + '</span><h3>' + esc(p.t || 'Material de estudio') + '</h3>' + (href ? '<a class="btn sec" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square"></i> Abrir lección</a>' : '<span class="tag">Ruta no válida</span>') + '</article>';
+    const body = String(p.contenido || '').trim()
+      ? '<div class="doc lesson-page-content">' + docHtml(p.contenido) + '</div>'
+      : (href ? '<a class="btn sec" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square"></i> Abrir lección</a>' : '<span class="tag">Añade texto o una ruta válida</span>');
+    return '<article class="card lesson-page"><span class="tag navy">Parte ' + (i + 1) + '</span><h3>' + esc(p.t || 'Material de estudio') + '</h3>' + body + '</article>';
   }).join('');
   return '<section class="lesson-intro card"><div class="lesson-time"><i class="fas fa-clock"></i> ' + Number(data.min || 0) + ' min</div><p>' + esc(data.desc || '') + '</p></section><div class="grid gA lesson-pages">' + cards + '</div>';
 } catch { return '<p>No se pudo interpretar el contenido de esta lección.</p>'; } };
@@ -704,25 +707,106 @@ function textToPesta(tipo, txt) {
 }
 function dlgPesta(t) {
   const tipos = Object.entries(TIPOS).map(([k, [n]]) => `<option value="${k}"${t && t.tipo === k ? ' selected' : ''}>${n}</option>`).join('');
+  let lessonData = { min: 45, desc: '', paginas: [{ t: 'Nueva página', src: '', contenido: '' }] };
+  let lessonJSONError = '';
+  if (t?.tipo === 'leccion') {
+    try {
+      const parsed = JSON.parse(t.contenido || '{}');
+      lessonData = {
+        min: Number(parsed.min) || 45,
+        desc: String(parsed.desc || ''),
+        paginas: Array.isArray(parsed.paginas) && parsed.paginas.length
+          ? parsed.paginas.map(p => ({ t: String(p.t || ''), src: String(p.src || ''), contenido: String(p.contenido || '') }))
+          : [{ t: 'Nueva página', src: '', contenido: '' }]
+      };
+    } catch (_) {
+      lessonJSONError = 'Este módulo contiene datos que no se pudieron interpretar automáticamente. Se conserva el contenido original para que puedas copiarlo y corregirlo sin perderlo.';
+    }
+  }
+  const lessonMode = t?.tipo === 'leccion' && !lessonJSONError;
   const d = dialog(t ? 'Editar módulo' : 'Nuevo módulo', `<form id="pf">
-  <div class="fld"><label>Título</label><div class="in"><input id="pt" required value="${esc(t?.titulo || '')}"></div></div>
-  <div class="fld"><label>Icono (clase de Font Awesome, ej. fa-book)</label><div class="in"><input id="pi" value="${esc(t?.icono || 'fa-book')}"></div></div>
-  <div class="fld"><label>Tipo de módulo</label><div class="in"><select id="pty">${tipos}</select></div></div>
+  <div class="fld"><label for="pt">Título del módulo</label><div class="in"><input id="pt" required maxlength="180" value="${esc(t?.titulo || '')}" placeholder="Ej. Los sustantivos griegos"></div></div>
+  <div class="fld"><label for="pi">Icono (opcional)</label><div class="in"><input id="pi" value="${esc(t?.icono || 'fa-book')}" placeholder="fa-book"></div><small>Si no sabes qué poner, deja el valor predeterminado.</small></div>
+  <div class="fld"><label for="pty">Tipo de módulo</label><div class="in"><select id="pty">${tipos}</select></div></div>
+
+  <section id="pleccionbuilder" class="lesson-builder" style="display:none">
+    <div class="lesson-builder-head"><div><h4><i class="fas fa-wand-magic-sparkles"></i> Editor sencillo de lección</h4><p>Completa los campos y organiza las páginas. No necesitas escribir JSON.</p></div><span class="tag navy" id="lessonpagecount">0 páginas</span></div>
+    <div class="lesson-builder-meta">
+      <div class="fld"><label for="lmin">Duración estimada (minutos)</label><div class="in"><input id="lmin" type="number" min="1" max="999" value="${lessonData.min}"></div></div>
+      <div class="fld lesson-desc"><label for="ldesc">Descripción de la lección</label><div class="in"><textarea id="ldesc" rows="2" maxlength="1200" placeholder="Explica brevemente qué aprenderá el estudiante">${esc(lessonData.desc)}</textarea></div></div>
+    </div>
+    <div class="lesson-pages-editor-head"><b>Páginas de esta lección</b><span class="muted">Puedes añadir, quitar y cambiar el orden.</span></div>
+    <div id="lessonpageseditor"></div>
+    <button class="btn sec" type="button" id="lessonaddpage"><i class="fas fa-plus"></i> Añadir página</button>
+    <div class="notice lesson-editor-tip"><i class="fas fa-lightbulb"></i> En cada página puedes escribir el contenido aquí o indicar una ruta HTML/PDF existente. El texto admite títulos con <code>##</code>, listas con <code>-</code> y párrafos normales.</div>
+  </section>
+
   <div class="fld" id="purlfld" style="display:none"><label>URL del enlace</label><div class="in"><input id="purl" placeholder="https://…"></div></div>
   <div class="fld" id="ptxtfld"><label id="ptxtlbl">Contenido</label><div class="in"><textarea id="ptxt" rows="8" placeholder=""></textarea></div></div>
+  ${lessonJSONError ? `<div class="notice">${esc(lessonJSONError)}</div>` : ''}
   <div class="fld" id="pfilesfld" style="display:none"><label>Subir archivos al repositorio del seminario</label><div class="in"><input id="pfiles" type="file" multiple accept=".html,.htm,.png,.jpg,.jpeg,.webp,.gif" style="padding:.55rem"></div><small style="color:var(--mut)">HTML e imágenes PNG, JPG, WEBP o GIF. Los archivos se publican en GitHub; en Supabase solo se guarda el enlace.</small><div id="pfilemsg" class="tag" style="margin-top:.35rem;display:inline-block"></div></div>
   <label style="display:flex;gap:.5rem;align-items:center;font-size:.9rem;margin-bottom:.6rem"><input type="checkbox" id="pv" ${!t || t.visible !== false ? 'checked' : ''}> Visible para los estudiantes</label>
   <div class="err" id="per"></div><button class="btn" type="submit"><i class="fas fa-check"></i> Guardar módulo</button></form>`);
+
+  const pageRoot = $('#lessonpageseditor');
+  const readLessonRows = () => $$('.lesson-page-edit', pageRoot).map(row => ({
+    t: row.querySelector('[data-lfield="title"]').value.trim(),
+    src: row.querySelector('[data-lfield="src"]').value.trim(),
+    contenido: row.querySelector('[data-lfield="content"]').value.trim()
+  }));
+  const drawLessonRows = pages => {
+    if (!pageRoot) return;
+    pageRoot.innerHTML = (pages || []).map((p, i) => `
+      <article class="lesson-page-edit" data-page-index="${i}">
+        <div class="lesson-page-edit-top"><b><span class="lesson-page-number">${i + 1}</span> Página ${i + 1}</b>
+          <div class="lesson-page-edit-actions">
+            <button class="ibtn" type="button" data-lpage="up" data-index="${i}" title="Subir" ${i === 0 ? 'disabled' : ''}><i class="fas fa-arrow-up"></i></button>
+            <button class="ibtn" type="button" data-lpage="down" data-index="${i}" title="Bajar" ${i === pages.length - 1 ? 'disabled' : ''}><i class="fas fa-arrow-down"></i></button>
+            <button class="ibtn danger" type="button" data-lpage="remove" data-index="${i}" title="Quitar página"><i class="fas fa-trash"></i></button>
+          </div>
+        </div>
+        <div class="fld"><label>Nombre o título de la página</label><div class="in"><input data-lfield="title" required maxlength="180" value="${esc(p.t || '')}" placeholder="Ej. Los casos gramaticales"></div></div>
+        <div class="fld"><label>Contenido de la página</label><div class="in"><textarea data-lfield="content" rows="5" placeholder="Escribe aquí la explicación para los estudiantes. También puedes usar ## para un subtítulo y - para listas.">${esc(p.contenido || '')}</textarea></div></div>
+        <details class="lesson-source-details"><summary>Opcional: usar una página HTML o PDF existente</summary>
+          <div class="fld"><label>Ruta del archivo</label><div class="in"><input data-lfield="src" value="${esc(p.src || '')}" placeholder="contenido/leccion2/sustantivos.html"></div><small>Si escribes contenido arriba, se mostrará ese texto. Si lo dejas vacío, se abrirá el archivo indicado aquí.</small></div>
+        </details>
+      </article>`).join('');
+    const count = $('#lessonpagecount');
+    if (count) count.textContent = (pages || []).length + ((pages || []).length === 1 ? ' página' : ' páginas');
+  };
+  if (pageRoot) {
+    drawLessonRows(lessonData.paginas);
+    pageRoot.addEventListener('click', ev => {
+      const btn = ev.target.closest('[data-lpage]');
+      if (!btn) return;
+      const pages = readLessonRows(), i = Number(btn.dataset.index), action = btn.dataset.lpage;
+      if (action === 'remove') pages.splice(i, 1);
+      if (action === 'up' && i > 0) [pages[i - 1], pages[i]] = [pages[i], pages[i - 1]];
+      if (action === 'down' && i < pages.length - 1) [pages[i + 1], pages[i]] = [pages[i], pages[i + 1]];
+      drawLessonRows(pages);
+    });
+  }
+  $('#lessonaddpage')?.addEventListener('click', () => {
+    const pages = readLessonRows();
+    pages.push({ t: 'Nueva página', src: '', contenido: '' });
+    drawLessonRows(pages);
+    pageRoot.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    pageRoot.lastElementChild?.querySelector('[data-lfield="title"]')?.focus();
+  });
+
   const upd = () => {
     const ty = $('#pty').value;
+    const isLesson = ty === 'leccion' && !lessonJSONError;
+    $('#pleccionbuilder').style.display = isLesson ? '' : 'none';
     $('#purlfld').style.display = ty === 'enlace' ? '' : 'none';
-    $('#ptxtfld').style.display = ty === 'enlace' ? 'none' : '';
+    $('#ptxtfld').style.display = ty !== 'enlace' && !isLesson ? '' : 'none';
     $('#pfilesfld').style.display = ty === 'recursos' ? '' : 'none';
     $('#ptxtlbl').textContent = HINTS[ty].l; $('#ptxt').placeholder = HINTS[ty].p;
   };
   $('#pty').onchange = upd; upd();
   $('#ptxt').value = t ? pestaToText(t) : '';
   if (t && t.tipo === 'enlace') $('#purl').value = t.contenido || '';
+
   $('#pfiles').onchange = async () => {
     const input = $('#pfiles'), files = [...(input.files || [])], status = $('#pfilemsg');
     status.textContent = '';
@@ -753,7 +837,21 @@ function dlgPesta(t) {
     e.preventDefault();
     try {
       const ty = $('#pty').value;
-      const contenido = ty === 'enlace' ? $('#purl').value.trim() : textToPesta(ty, $('#ptxt').value);
+      let contenido;
+      if (ty === 'enlace') contenido = $('#purl').value.trim();
+      else if (ty === 'leccion' && !lessonJSONError) {
+        const paginas = readLessonRows();
+        if (!paginas.length) throw new Error('Añade al menos una página a la lección.');
+        for (let i = 0; i < paginas.length; i++) {
+          const p = paginas[i];
+          if (!p.t) throw new Error('Escribe el título de la página ' + (i + 1) + '.');
+          if (!p.src && !p.contenido) throw new Error('La página ' + (i + 1) + ' necesita contenido o una ruta HTML/PDF.');
+          if (p.src && !/^contenido\/leccion\\d+\/[A-Za-z0-9_ .-]+\.html$|^assets\/[A-Za-z0-9_.-]+\.pdf$/i.test(p.src.replace(/^\/+/, '')) && !p.contenido) {
+            throw new Error('La ruta de la página ' + (i + 1) + ' no coincide con el formato permitido. Puedes dejar la ruta vacía y escribir el contenido aquí.');
+          }
+        }
+        contenido = JSON.stringify({ min: Math.max(1, Number($('#lmin').value) || 45), desc: $('#ldesc').value.trim(), paginas });
+      } else contenido = textToPesta(ty, $('#ptxt').value);
       await API.call('savePestana', { auth: authCod(), pesta: { id: t?.id, asignaturaId: S.asigId, titulo: $('#pt').value.trim(), icono: $('#pi').value.trim() || 'fa-book', tipo: ty, contenido, visible: $('#pv').checked } });
       d.close(); toast('Módulo guardado.'); await loadAsigData(); route();
     } catch (ex) { $('#per').textContent = ex.message; }
