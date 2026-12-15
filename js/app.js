@@ -618,8 +618,8 @@ VIEW.foro = id => {
 };/* ---------- acciones del estudiante ---------- */
 const BIND = {};
 BIND.modulo = id => {
-  $('[data-study-open]').forEach(link => { link.addEventListener('click', () => { const index = link.dataset.studyOpen; const button = $('[data-page-complete="' + index + '"]'); if (button) { button.disabled = false; const status = button.closest('.study-page-action')?.querySelector('.tag'); if (status) status.textContent = 'Material abierto'; } }); });
-  $('[data-page-complete]').forEach(button => {
+  $$('[data-study-open]').forEach(link => { link.addEventListener('click', () => { const index = link.dataset.studyOpen; const button = $('[data-page-complete="' + index + '"]'); if (button) { button.disabled = false; const status = button.closest('.study-page-action')?.querySelector('.tag'); if (status) status.textContent = 'Material abierto'; } }); });
+  $$('[data-page-complete]').forEach(button => {
     button.onclick = async () => {
       const pageIndex = Number(button.dataset.pageComplete); button.disabled = true;
       try {
