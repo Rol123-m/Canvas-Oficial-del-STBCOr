@@ -301,7 +301,11 @@ const docHtml = txt => String(txt || '').split(/\n\n+/).map(b => {
   });
   return html + (ul ? '</ul>' : '');
 }).join('');
-const vocabHtml = c => { try { const f = (JSON.parse(c).filas || []); return `<div class="vw-grid">${f.map(r => `<div class="vw"><span class="vw-g gk">${esc(r[0])}</span><span class="vw-e">${esc(r[1] || '')}</span>${r[2] ? `<small>${esc(r[2])}</small>` : ''}</div>`).join('')}</div>`; } catch { return '<p>Sin datos.</p>'; } };
+const pageDoneButton = (moduleId, index, progress, label = 'Marcar como estudiado') => {
+  const key = moduleId + ':' + index, done = (progress || []).some(x => x.tipo === 'pagina' && x.itemId === key && x.completado);
+  return '<div class="study-page-action"><span class="tag ' + (done ? 'done' : 'prog') + '">' + (done ? 'Parte completada' : 'Pendiente') + '</span><button class="btn ' + (done ? 'sec' : 'ok') + ' sm" data-page-complete="' + index + '" ' + (done ? 'disabled' : '') + '><i class="fas fa-check"></i> ' + (done ? 'Completado' : label) + '</button></div>';
+};
+const vocabHtml = (c, moduleId = '', progress = []) => { try { const rows = JSON.parse(c).filas || []; return '<div class="vw-grid">' + rows.map((r,i) => '<div class="vw"><span class="vw-g gk">' + esc(r[0]) + '</span><span class="vw-e">' + esc(r[1] || '') + '</span>' + (r[2] ? '<small>' + esc(r[2]) + '</small>' : '') + (moduleId ? pageDoneButton(moduleId,i,progress,'Marcar aprendido') : '') + '</div>').join('') + '</div>'; } catch { return '<p>Sin datos.</p>'; } };
 const isSafeLessonPath = value => {
   const path = String(value || '').trim().replace(/^\/+/, '');
   const parts = path.split('/');
@@ -335,34 +339,28 @@ const lessonMedia = raw => {
   if (/\.(mp4|webm|ogv)$/.test(u.pathname.toLowerCase())) return '<div class="lesson-video-wrap"><video class="lesson-video-native" controls preload="metadata"><source src="' + esc(u.href) + '"></video></div>';
   return '<a class="btn sec" href="' + esc(u.href) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square"></i> Abrir enlace externo</a>';
 };
-const leccionHtml = c => { try {
+const leccionHtml = (c, moduleId = '', progress = []) => { try {
   const data = JSON.parse(c), pages = data.paginas || [];
   const cards = pages.map((p, i) => {
-    const raw = String(p.src || '').trim(), url = raw.replace(/^\/+/, '');
+    const raw = String(p.src || '').trim(); let url = raw; while (url.startsWith('/')) url = url.slice(1);
     const localSafe = isSafeLessonPath(url);
     const href = localSafe ? new URL(url.split('/').map(encodeURIComponent).join('/'), document.baseURI).href : '';
-    const external = /^https:\/\//i.test(raw) ? lessonMedia(raw) : '';
-    const body = [
-      String(p.contenido || '').trim() ? '<div class="doc lesson-page-content">' + docHtml(p.contenido) + '</div>' : '',
-      external || (href ? '<a class="btn sec" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square"></i> Abrir lección</a>' : '')
-    ].filter(Boolean).join('');
-    return '<article class="card lesson-page"><span class="tag navy">Parte ' + (i + 1) + '</span><h3>' + esc(p.t || 'Material de estudio') + '</h3>' + (body || '<span class="tag">Añade texto, un video o una ruta válida</span>') + '</article>';
+    const external = raw.toLowerCase().startsWith('https://') ? lessonMedia(raw) : '';
+    const body = [String(p.contenido || '').trim() ? '<div class="doc lesson-page-content">' + docHtml(p.contenido) + '</div>' : '', external || (href ? '<a class="btn sec" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square"></i> Abrir material de lectura</a>' : '')].filter(Boolean).join('');
+    return '<article class="card lesson-page"><span class="tag navy">Parte ' + (i + 1) + '</span><h3>' + esc(p.t || 'Material de estudio') + '</h3>' + (body || '<span class="tag">Añade texto, un video o una ruta válida</span>') + (moduleId ? pageDoneButton(moduleId,i,progress) : '') + '</article>';
   }).join('');
   return '<section class="lesson-intro card"><div class="lesson-time"><i class="fas fa-clock"></i> ' + Number(data.min || 0) + ' min</div><p>' + esc(data.desc || '') + '</p></section><div class="grid gA lesson-pages">' + cards + '</div>';
 } catch { return '<p>No se pudo interpretar el contenido de esta lección.</p>'; } };
-const recursosHtml = c => { try {
-  const it = (JSON.parse(c).items || []);
-  return `<div class="grid gA">${it.map(r => {
-    const url = String(r.u || '');
-    const safe = /^https?:\/\//i.test(url) ? url : '';
-    const kind = r.k || (/\.html?\.txt(?:$|[?#])/i.test(url) ? 'html' : /\.(?:png|jpe?g|webp|gif)(?:$|[?#])/i.test(url) ? 'image' : 'link');
-    const media = safe && kind === 'image' ? `<a href="${esc(safe)}" target="_blank" rel="noopener"><img class="res-img" src="${esc(safe)}" alt="${esc(r.t)}" loading="lazy"></a>`
-      : safe && kind === 'html' ? `<iframe class="res-html" data-html-src="${esc(safe)}" title="${esc(r.t)}" sandbox="allow-scripts" referrerpolicy="no-referrer" loading="lazy"></iframe>` : '';
-    const action = safe && kind === 'link' ? `<a class="btn sec sm" href="${esc(safe)}" target="_blank" rel="noopener">${esc(r.b || 'Abrir')} <i class="fas fa-up-right-from-square"></i></a>` : '';
-    return `<div class="card res"><i class="fas ${kind === 'image' ? 'fa-image' : kind === 'html' ? 'fa-code' : safe ? 'fa-up-right-from-square' : 'fa-hourglass'} big"></i><h3>${esc(r.t)}</h3><p>${esc(r.d || '')}</p>${media}${action}${!safe ? '<span class="tag">Recurso sin URL válida</span>' : ''}</div>`;
-  }).join('')}</div>`;
+const recursosHtml = (c, moduleId = '', progress = []) => { try {
+  const items = JSON.parse(c).items || [];
+  return '<div class="grid gA">' + items.map((r,i) => {
+    const url = String(r.u || ''), safe = url.toLowerCase().startsWith('https://') ? url : '';
+    const kind = r.k || (url.toLowerCase().endsWith('.html') || url.toLowerCase().endsWith('.htm') ? 'html' : ['.png','.jpg','.jpeg','.webp','.gif'].some(ext => url.toLowerCase().includes(ext)) ? 'image' : 'link');
+    const media = safe && kind === 'image' ? '<a href="' + esc(safe) + '" target="_blank" rel="noopener"><img class="res-img" src="' + esc(safe) + '" alt="' + esc(r.t) + '" loading="lazy"></a>' : safe && kind === 'html' ? '<iframe class="res-html" data-html-src="' + esc(safe) + '" title="' + esc(r.t) + '" sandbox="allow-scripts" referrerpolicy="no-referrer" loading="lazy"></iframe>' : '';
+    const action = safe && kind === 'link' ? '<a class="btn sec sm" href="' + esc(safe) + '" target="_blank" rel="noopener">' + esc(r.b || 'Abrir') + ' <i class="fas fa-up-right-from-square"></i></a>' : '';
+    return '<div class="card res"><i class="fas ' + (kind === 'image' ? 'fa-image' : kind === 'html' ? 'fa-code' : safe ? 'fa-up-right-from-square' : 'fa-hourglass') + ' big"></i><h3>' + esc(r.t) + '</h3><p>' + esc(r.d || '') + '</p>' + media + action + (!safe ? '<span class="tag">Recurso sin URL válida</span>' : '') + (moduleId ? pageDoneButton(moduleId,i,progress,'Marcar recurso revisado') : '') + '</div>';
+  }).join('') + '</div>';
 } catch { return '<p>Sin datos.</p>'; } };
-
 async function cargarRecursosHtml() {
   for (const frame of $$('#view iframe[data-html-src]')) {
     const src = frame.dataset.htmlSrc;
@@ -456,14 +454,18 @@ VIEW.modulos = () => {
 };
 VIEW.modulo = id => {
   const m = S.pestanas.find(x => x.id === id); if (!m) return '<div class="notice">Módulo no encontrado.</div>';
-  const done = S.progreso.some(y => y.usuario === S.sesion.usuario && y.tipo === 'pestaña' && y.itemId === m.id && y.completado);
-  const cuerpo = m.tipo === 'leccion' ? leccionHtml(m.contenido) : m.tipo === 'vocabulario' ? vocabHtml(m.contenido) : m.tipo === 'recursos' ? recursosHtml(m.contenido) : m.tipo === 'enlace'
+  const moduleData = (() => { try { return JSON.parse(m.contenido || '{}'); } catch { return {}; } })();
+  const unitCount = m.tipo === 'leccion' ? (moduleData.paginas || []).length : m.tipo === 'recursos' ? (moduleData.items || []).length : m.tipo === 'vocabulario' ? (moduleData.filas || []).length : 1;
+  const pageProgress = S.progreso.filter(y => y.tipo === 'pagina');
+  const doneCount = Array.from({length: unitCount}, (_,i) => pageProgress.some(y => y.itemId === m.id + ':' + i && y.completado)).filter(Boolean).length;
+  const done = unitCount > 0 && doneCount === unitCount;
+  const cuerpo = m.tipo === 'leccion' ? leccionHtml(m.contenido,m.id,pageProgress) : m.tipo === 'vocabulario' ? vocabHtml(m.contenido,m.id,pageProgress) : m.tipo === 'recursos' ? recursosHtml(m.contenido,m.id,pageProgress) : m.tipo === 'enlace'
     ? `<div class="card" style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap"><div class="grow"><h3 style="margin:0">Recurso externo</h3><p style="color:var(--mut);font-size:.9rem">${esc(m.contenido || '')}</p></div><a class="btn" href="${esc(m.contenido || '#')}" target="_blank" rel="noopener"><i class="fas fa-up-right-from-square"></i> Abrir</a></div>`
-    : `<div class="doc">${docHtml(m.contenido)}</div>`;
+    : `<div class="doc">${docHtml(m.contenido)}</div>` + (esEst() ? pageDoneButton(m.id,0,pageProgress,'Marcar lectura como estudiada') : '');
   return `${esStaff() ? `<div class="notice" style="margin-bottom:1rem"><i class="fas fa-eye"></i> Vista previa del estudiante: estás leyendo este módulo en su formato de publicación, sin registrar progreso.</div><p class="module-back-row"><a class="btn sec sm" href="#/modulos"><i class="fas fa-arrow-left"></i> Volver a módulos y edición</a></p>` : `<p class="module-back-row"><a class="btn sec module-back-btn" href="#/modulos"><i class="fas fa-arrow-left"></i><span>Todos los módulos</span></a></p>`}
   <div class="ph"><h2>${esc(m.titulo)}</h2><p><span class="tag navy"><i class="fas ${esc(m.icono || 'fa-book')}"></i> ${TIPOS[m.tipo]?.[0] || m.tipo}</span></p></div>
   <div class="card" style="margin-bottom:1.1rem">${cuerpo}</div>
-  ${m.tipo !== 'enlace' && esEst() ? `<button class="btn ${done ? 'sec' : 'ok'}" data-act="mcomp" ${done ? 'disabled' : ''}><i class="fas fa-check"></i> ${done ? 'Módulo completado' : 'Marcar como completado'}</button>` : ''}`;
+  ${esEst() ? `<div class="module-progress-summary"><strong>${doneCount} de ${unitCount} partes completadas</strong><span class="tag ${done ? 'done' : 'prog'}">${done ? 'Módulo completado' : 'Completa todas las partes para finalizar'}</span></div>` : ''}`;
 };
 VIEW.examenes = () => {
   if (esStaff()) return VIEW.gestionExamenes();
@@ -605,14 +607,15 @@ VIEW.foro = id => {
 };/* ---------- acciones del estudiante ---------- */
 const BIND = {};
 BIND.modulo = id => {
-  const b = $('[data-act="mcomp"]'); if (!b) return;
-  b.onclick = async () => {
-    try {
-      await API.call('setProgreso', { usuario: S.sesion.usuario, clave: S.sesion.clave, asigId: S.asigId, itemId: id, tipo: 'pestaña', completado: true });
-      toast('Módulo marcado como completado.');
-      await loadAsigData(); shell(); route();
-    } catch (ex) { toast(ex.message); }
-  };
+  $$('[data-page-complete]').forEach(button => {
+    button.onclick = async () => {
+      const pageIndex = Number(button.dataset.pageComplete); button.disabled = true;
+      try {
+        await API.call('setProgreso', { asigId: S.asigId, moduleId: id, pageIndex, tipo: 'pagina', completado: true });
+        toast('Avance de esta parte guardado.'); await loadAsigData(); shell(); route();
+      } catch (err) { toast(err.message); button.disabled = false; }
+    };
+  });
 };
 BIND.examen = id => {
   if (examTimer) { clearInterval(examTimer); examTimer = null; }
