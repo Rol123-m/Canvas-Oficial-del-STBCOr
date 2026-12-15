@@ -240,9 +240,11 @@ async function progressSummary(sid: string, username: string) {
     rows("progress", q => q.eq("subject_id", sid).eq("student_username", username))
   ]);
   const doneM = mods.filter(mod => {
-    let content: any = {};
-    try { content = JSON.parse(mod.content || "{}"); } catch { return false; }
-    const count = mod.kind === "leccion" ? (content.paginas || []).length : mod.kind === "recursos" ? (content.items || []).length : mod.kind === "vocabulario" ? (content.filas || []).length : 1;
+    let content: any = {}, count = 1;
+    if (["leccion", "recursos", "vocabulario"].includes(mod.kind)) {
+      try { content = JSON.parse(mod.content || "{}"); } catch { return false; }
+      count = mod.kind === "leccion" ? (content.paginas || []).length : mod.kind === "recursos" ? (content.items || []).length : (content.filas || []).length;
+    }
     if (!count) return false;
     const prefix = mod.id + ":";
     const completed = new Set(progress.filter(x => x.item_type === "pagina" && x.completed && String(x.item_id).startsWith(prefix)).map(x => x.item_id));
@@ -1082,7 +1084,9 @@ async function handle(action: string, p: any, u: any) {
       const mod = await one("modules", q => q.eq("id", moduleId).eq("subject_id", p.asigId).eq("visible", true));
       if (!mod) fail("El módulo no está disponible en esta asignatura.");
       let count = 1;
-      try { const content = JSON.parse(mod.content || "{}"); if (mod.kind === "leccion") count = Array.isArray(content.paginas) ? content.paginas.length : 0; else if (mod.kind === "recursos") count = Array.isArray(content.items) ? content.items.length : 0; else if (mod.kind === "vocabulario") count = Array.isArray(content.filas) ? content.filas.length : 0; } catch { fail("El contenido del módulo no tiene un formato válido."); }
+      if (["leccion", "recursos", "vocabulario"].includes(mod.kind)) {
+        try { const content = JSON.parse(mod.content || "{}"); if (mod.kind === "leccion") count = Array.isArray(content.paginas) ? content.paginas.length : 0; else if (mod.kind === "recursos") count = Array.isArray(content.items) ? content.items.length : 0; else if (mod.kind === "vocabulario") count = Array.isArray(content.filas) ? content.filas.length : 0; } catch { fail("El contenido del módulo no tiene un formato válido."); }
+      }
       if (pageIndex >= count || count < 1) fail("Esta parte no pertenece al módulo.");
       const pageId = moduleId + ":" + pageIndex;
       const oldPage = await one("progress", q => q.eq("subject_id", p.asigId).eq("student_username", u.username).eq("item_type", "pagina").eq("item_id", pageId));
