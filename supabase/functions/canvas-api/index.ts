@@ -239,10 +239,18 @@ async function progressSummary(sid: string, username: string) {
     rows("exams", q => q.eq("subject_id", sid).eq("visible", true)),
     rows("progress", q => q.eq("subject_id", sid).eq("student_username", username))
   ]);
-  const doneM = new Set(progress.filter(x => x.item_type === "pestaña" && x.completed).map(x => x.item_id));
+  const doneM = mods.filter(mod => {
+    let content: any = {};
+    try { content = JSON.parse(mod.content || "{}"); } catch { return false; }
+    const count = mod.kind === "leccion" ? (content.paginas || []).length : mod.kind === "recursos" ? (content.items || []).length : mod.kind === "vocabulario" ? (content.filas || []).length : 1;
+    if (!count) return false;
+    const prefix = mod.id + ":";
+    const completed = new Set(progress.filter(x => x.item_type === "pagina" && x.completed && String(x.item_id).startsWith(prefix)).map(x => x.item_id));
+    return Array.from({ length: count }, (_, i) => completed.has(prefix + i)).every(Boolean);
+  }).length;
   const doneE = new Set(progress.filter(x => x.item_type === "examen" && x.completed).map(x => x.item_id));
   const total = mods.length + exams.length;
-  const done = mods.filter(x => doneM.has(x.id)).length + exams.filter(x => doneE.has(x.id)).length;
+  const done = doneM + exams.filter(x => doneE.has(x.id)).length;
   return { done, tot: total, pct: total ? Math.round(done / total * 100) : 0 };
 }
 async function uploadResourceToRepository(subjectId: string, filename: string, mime: string, base64: string) {
