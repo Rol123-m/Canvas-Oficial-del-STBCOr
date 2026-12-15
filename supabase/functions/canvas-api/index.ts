@@ -1069,12 +1069,26 @@ async function handle(action: string, p: any, u: any) {
     case "setProgreso": {
       if (u.role !== "estudiante") fail("Solo los estudiantes pueden actualizar su progreso.");
       await enrolled(u, p.asigId);
-      const old = await one("progress", q => q.eq("subject_id", p.asigId).eq("student_username", u.username).eq("item_type", "pestaña").eq("item_id", p.itemId));
-      if (old) await patch("progress", old.id, { completed: !!p.completado, updated_at: now() });
-      else await insert("progress", { id: uid("g"), subject_id: p.asigId, student_username: u.username, student_name: u.full_name, item_type: "pestaña", item_id: p.itemId, completed: !!p.completado });
-      return { ok: true };
+      const moduleId = clean(p.moduleId), pageIndex = Number(p.pageIndex);
+      if (p.tipo !== "pagina" || !moduleId || !Number.isInteger(pageIndex) || pageIndex < 0) fail("Parte del módulo no válida.");
+      const mod = await one("modules", q => q.eq("id", moduleId).eq("subject_id", p.asigId).eq("visible", true));
+      if (!mod) fail("El módulo no está disponible en esta asignatura.");
+      let count = 1;
+      try { const content = JSON.parse(mod.content || "{}"); if (mod.kind === "leccion") count = Array.isArray(content.paginas) ? content.paginas.length : 0; else if (mod.kind === "recursos") count = Array.isArray(content.items) ? content.items.length : 0; else if (mod.kind === "vocabulario") count = Array.isArray(content.filas) ? content.filas.length : 0; } catch { fail("El contenido del módulo no tiene un formato válido."); }
+      if (pageIndex >= count || count < 1) fail("Esta parte no pertenece al módulo.");
+      const pageId = moduleId + ":" + pageIndex;
+      const oldPage = await one("progress", q => q.eq("subject_id", p.asigId).eq("student_username", u.username).eq("item_type", "pagina").eq("item_id", pageId));
+      if (oldPage) await patch("progress", oldPage.id, { completed: true, updated_at: now() });
+      else await insert("progress", { id: uid("g"), subject_id: p.asigId, student_username: u.username, student_name: u.full_name, item_type: "pagina", item_id: pageId, completed: true });
+      const pageRows = await rows("progress", q => q.eq("subject_id", p.asigId).eq("student_username", u.username).eq("item_type", "pagina").eq("completed", true));
+      const completedCount = new Set(pageRows.filter(x => String(x.item_id).startsWith(moduleId + ":")).map(x => x.item_id)).size;
+      const allDone = completedCount >= count;
+      const oldModule = await one("progress", q => q.eq("subject_id", p.asigId).eq("student_username", u.username).eq("item_type", "pestaña").eq("item_id", moduleId));
+      if (oldModule) await patch("progress", oldModule.id, { completed: allDone, updated_at: now() });
+      else if (allDone) await insert("progress", { id: uid("g"), subject_id: p.asigId, student_username: u.username, student_name: u.full_name, item_type: "pestaña", item_id: moduleId, completed: true });
+      return { ok: true, partesCompletadas: Math.min(completedCount,count), totalPartes: count, moduloCompletado: allDone };
     }
-    case "getMiPromedio": {
+        case "getMiPromedio": {
       if (u.role !== "estudiante") fail("Acción solo disponible para estudiantes.");
       let subjectIds: string[] = [];
       if (u.program_code === "ib") {
