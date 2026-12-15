@@ -776,3 +776,25 @@ dialog{width:min(560px,calc(100vw - 20px));max-width:calc(100vw - 20px);max-heig
 .lesson-video-wrap iframe{position:absolute;inset:0}
 .lesson-video-native{position:absolute;inset:0}
 @media(max-width:560px){.lesson-video-wrap{border-radius:9px;margin:.65rem 0}}
+
+/* Navegación lateral del estudiante: evitar que los módulos se compriman */
+.side h5,
+.side a,
+.side .mini,
+.side>.grow{
+  flex-shrink:0;
+}
+.side a{
+  min-width:0;
+  line-height:1.38;
+  align-items:flex-start;
+  overflow-wrap:anywhere;
+  word-break:normal;
+}
+.side a i{
+  flex:0 0 1.2rem;
+  margin-top:.16rem;
+}
+.side>.grow{
+  flex:1 0 1rem;
+}
