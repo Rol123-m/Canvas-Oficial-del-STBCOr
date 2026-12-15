@@ -798,3 +798,12 @@ dialog{width:min(560px,calc(100vw - 20px));max-width:calc(100vw - 20px);max-heig
 .side>.grow{
   flex:1 0 1rem;
 }
+
+
+/* Corrección estructural de la navegación lateral: enlaces con altura natural */
+.side{align-items:stretch;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+.side>a{display:grid;grid-template-columns:1.2rem minmax(0,1fr);align-items:start;column-gap:.8rem;flex:0 0 auto;width:100%;height:auto;min-height:43px;white-space:normal;line-height:1.4;overflow:visible}
+.side>a>i{width:1.2rem;min-width:1.2rem;margin-top:.16rem;text-align:center}
+.side>a>span{display:block;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+.side>h5,.side>.mini{flex:0 0 auto}
+.side>.grow{flex:1 0 1rem;min-height:1rem}
