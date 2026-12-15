@@ -301,9 +301,9 @@ const docHtml = txt => String(txt || '').split(/\n\n+/).map(b => {
   });
   return html + (ul ? '</ul>' : '');
 }).join('');
-const pageDoneButton = (moduleId, index, progress, label = 'Marcar como estudiado') => {
+const pageDoneButton = (moduleId, index, progress, label = 'Marcar como estudiado', requiresOpen = false) => {
   const key = moduleId + ':' + index, done = (progress || []).some(x => x.tipo === 'pagina' && x.itemId === key && x.completado);
-  return '<div class="study-page-action"><span class="tag ' + (done ? 'done' : 'prog') + '">' + (done ? 'Parte completada' : 'Pendiente') + '</span><button class="btn ' + (done ? 'sec' : 'ok') + ' sm" data-page-complete="' + index + '" ' + (done ? 'disabled' : '') + '><i class="fas fa-check"></i> ' + (done ? 'Completado' : label) + '</button></div>';
+  return '<div class="study-page-action"><span class="tag ' + (done ? 'done' : 'prog') + '">' + (done ? 'Parte completada' : requiresOpen ? 'Abre el material para continuar' : 'Pendiente') + '</span><button class="btn ' + (done ? 'sec' : 'ok') + ' sm" data-page-complete="' + index + '" ' + (done || requiresOpen ? 'disabled' : '') + '><i class="fas fa-check"></i> ' + (done ? 'Completado' : label) + '</button></div>';
 };
 const vocabHtml = (c, moduleId = '', progress = []) => { try { const rows = JSON.parse(c).filas || []; return '<div class="vw-grid">' + rows.map((r,i) => '<div class="vw"><span class="vw-g gk">' + esc(r[0]) + '</span><span class="vw-e">' + esc(r[1] || '') + '</span>' + (r[2] ? '<small>' + esc(r[2]) + '</small>' : '') + (moduleId ? pageDoneButton(moduleId,i,progress,'Marcar aprendido') : '') + '</div>').join('') + '</div>'; } catch { return '<p>Sin datos.</p>'; } };
 const isSafeLessonPath = value => {
@@ -346,8 +346,10 @@ const leccionHtml = (c, moduleId = '', progress = []) => { try {
     const localSafe = isSafeLessonPath(url);
     const href = localSafe ? new URL(url.split('/').map(encodeURIComponent).join('/'), document.baseURI).href : '';
     const external = raw.toLowerCase().startsWith('https://') ? lessonMedia(raw) : '';
-    const body = [String(p.contenido || '').trim() ? '<div class="doc lesson-page-content">' + docHtml(p.contenido) + '</div>' : '', external || (href ? '<a class="btn sec" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square"></i> Abrir material de lectura</a>' : '')].filter(Boolean).join('');
-    return '<article class="card lesson-page"><span class="tag navy">Parte ' + (i + 1) + '</span><h3>' + esc(p.t || 'Material de estudio') + '</h3>' + (body || '<span class="tag">Añade texto, un video o una ruta válida</span>') + (moduleId ? pageDoneButton(moduleId,i,progress) : '') + '</article>';
+    const openHref = href || (raw.toLowerCase().startsWith('https://') ? raw : '');
+    const openLink = openHref ? '<a class="btn sec sm" data-study-open="' + i + '" href="' + esc(openHref) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-book-open"></i> Abrir página completa</a>' : '';
+    const body = [String(p.contenido || '').trim() ? '<div class="doc lesson-page-content">' + docHtml(p.contenido) + '</div>' : '', external || (href ? '<a class="btn sec" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square"></i> Abrir material de lectura</a>' : ''), openLink].filter(Boolean).join('');
+    return '<article class="card lesson-page"><span class="tag navy">Parte ' + (i + 1) + '</span><h3>' + esc(p.t || 'Material de estudio') + '</h3>' + (body || '<span class="tag">Añade texto, un video o una ruta válida</span>') + (moduleId ? pageDoneButton(moduleId,i,progress, 'Marcar como estudiado', !!openHref) : '') + '</article>';
   }).join('');
   return '<section class="lesson-intro card"><div class="lesson-time"><i class="fas fa-clock"></i> ' + Number(data.min || 0) + ' min</div><p>' + esc(data.desc || '') + '</p></section><div class="grid gA lesson-pages">' + cards + '</div>';
 } catch { return '<p>No se pudo interpretar el contenido de esta lección.</p>'; } };
@@ -357,8 +359,8 @@ const recursosHtml = (c, moduleId = '', progress = []) => { try {
     const url = String(r.u || ''), safe = url.toLowerCase().startsWith('https://') ? url : '';
     const kind = r.k || (url.toLowerCase().endsWith('.html') || url.toLowerCase().endsWith('.htm') ? 'html' : ['.png','.jpg','.jpeg','.webp','.gif'].some(ext => url.toLowerCase().includes(ext)) ? 'image' : 'link');
     const media = safe && kind === 'image' ? '<a href="' + esc(safe) + '" target="_blank" rel="noopener"><img class="res-img" src="' + esc(safe) + '" alt="' + esc(r.t) + '" loading="lazy"></a>' : safe && kind === 'html' ? '<iframe class="res-html" data-html-src="' + esc(safe) + '" title="' + esc(r.t) + '" sandbox="allow-scripts" referrerpolicy="no-referrer" loading="lazy"></iframe>' : '';
-    const action = safe && kind === 'link' ? '<a class="btn sec sm" href="' + esc(safe) + '" target="_blank" rel="noopener">' + esc(r.b || 'Abrir') + ' <i class="fas fa-up-right-from-square"></i></a>' : '';
-    return '<div class="card res"><i class="fas ' + (kind === 'image' ? 'fa-image' : kind === 'html' ? 'fa-code' : safe ? 'fa-up-right-from-square' : 'fa-hourglass') + ' big"></i><h3>' + esc(r.t) + '</h3><p>' + esc(r.d || '') + '</p>' + media + action + (!safe ? '<span class="tag">Recurso sin URL válida</span>' : '') + (moduleId ? pageDoneButton(moduleId,i,progress,'Marcar recurso revisado') : '') + '</div>';
+    const action = safe ? '<a class="btn sec sm" data-study-open="' + i + '" href="' + esc(safe) + '" target="_blank" rel="noopener"><i class="fas fa-up-right-from-square"></i> ' + esc(r.b || 'Abrir recurso') + '</a>' : '';
+    return '<div class="card res"><i class="fas ' + (kind === 'image' ? 'fa-image' : kind === 'html' ? 'fa-code' : safe ? 'fa-up-right-from-square' : 'fa-hourglass') + ' big"></i><h3>' + esc(r.t) + '</h3><p>' + esc(r.d || '') + '</p>' + media + action + (!safe ? '<span class="tag">Recurso sin URL válida</span>' : '') + (moduleId ? pageDoneButton(moduleId,i,progress,'Marcar recurso revisado',!!safe) : '') + '</div>';
   }).join('') + '</div>';
 } catch { return '<p>Sin datos.</p>'; } };
 async function cargarRecursosHtml() {
@@ -607,7 +609,8 @@ VIEW.foro = id => {
 };/* ---------- acciones del estudiante ---------- */
 const BIND = {};
 BIND.modulo = id => {
-  $$('[data-page-complete]').forEach(button => {
+  $('[data-study-open]').forEach(link => { link.addEventListener('click', () => { const index = link.dataset.studyOpen; const button = $('[data-page-complete="' + index + '"]'); if (button) { button.disabled = false; const status = button.closest('.study-page-action')?.querySelector('.tag'); if (status) status.textContent = 'Material abierto'; } }); });
+  $('[data-page-complete]').forEach(button => {
     button.onclick = async () => {
       const pageIndex = Number(button.dataset.pageComplete); button.disabled = true;
       try {
