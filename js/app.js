@@ -56,11 +56,20 @@ const unseen = () => S.anuncios.filter(a => !seen().includes(a.id)).length;
 const TIPOS = { contenido: ['Lectura', 'fa-book'], leccion: ['Lección', 'fa-graduation-cap'], vocabulario: ['Vocabulario', 'fa-book-open'], recursos: ['Recursos', 'fa-folder-open'], enlace: ['Enlace', 'fa-link'] };
 const notaTxt = n => n ? `${n.puntaje}/${n.total} (${n.total ? Math.round(n.puntaje / n.total * 100) : 0}%)` : null;
 
+const moduleIsDone = (username, module) => {
+  let content = {}; try { content = JSON.parse(module.contenido || '{}'); } catch {}
+  const total = module.tipo === 'leccion' ? (content.paginas || []).length : module.tipo === 'recursos' ? (content.items || []).length : module.tipo === 'vocabulario' ? (content.filas || []).length : 1;
+  if (!total) return false;
+  const prefix = module.id + ':';
+  const completed = new Set(S.progreso.filter(x => x.usuario === username && x.tipo === 'pagina' && x.completado && String(x.itemId).startsWith(prefix)).map(x => x.itemId));
+  return Array.from({length:total},(_,i)=>completed.has(prefix+i)).every(Boolean);
+};
+
 /* progreso (espejo de la lógica del servidor) */
 function progresoDe(usuario) {
   const p = S.pestanas.filter(x => x.visible !== false), x = S.examenes.filter(x => x.visible !== false);
   const pg = S.progreso.filter(y => y.usuario === usuario);
-  const dP = new Set(pg.filter(y => y.tipo === 'pestaña' && y.completado).map(y => y.itemId));
+  const dP = new Set(p.filter(module => moduleIsDone(usuario,module)).map(module => module.id));
   const dX = new Set(pg.filter(y => y.tipo === 'examen' && y.completado).map(y => y.itemId));
   const tot = p.length + x.length;
   const done = p.filter(y => dP.has(y.id)).length + x.filter(y => dX.has(y.id)).length;
@@ -440,7 +449,7 @@ VIEW.panel = () => (() => {
   <div class="grid g2">
     <div class="card"><h3><i class="fas fa-bullhorn"></i> Último anuncio</h3>${an ? `<p><b>${esc(an.titulo)}</b></p><p style="color:var(--mut);font-size:.9rem;margin:.3rem 0 .8rem">${esc(an.cuerpo.slice(0, 160))}${an.cuerpo.length > 160 ? '…' : ''}</p><a class="btn sec sm" href="#/anuncios">Ver anuncios</a>` : '<p style="color:var(--mut)">Sin anuncios.</p>'}</div>
     <div class="card"><h3><i class="fas fa-layer-group"></i> Módulos</h3><ul class="list">${S.pestanas.filter(x => x.visible !== false).slice(0, 5).map(m => {
-      const done = S.progreso.some(y => y.usuario === S.sesion.usuario && y.tipo === 'pestaña' && y.itemId === m.id && y.completado);
+      const done = moduleIsDone(S.sesion.usuario,m);
       return `<li><i class="fas ${esc(m.icono || 'fa-book')}"></i><div>${esc(m.titulo)}<small>${TIPOS[m.tipo]?.[0] || m.tipo}</small></div>${done ? '<span class="tag done">Completado</span>' : `<a class="btn sec sm" href="#/modulo/${m.id}">Abrir</a>`}</li>`;
     }).join('') || '<li><i class="fas fa-circle-info"></i><div>Aún no hay módulos<small>El profesor los publicará pronto</small></div></li>'}</ul></div></div>`;
 })();
@@ -1239,7 +1248,7 @@ VIEW.matrizProgreso = () => {
   const detalleMovil = alumnos.map(m => {
     const pr = progresoDe(m.usuario);
     const modulos = ms.map(mm => {
-      const ok = S.progreso.some(y => y.usuario === m.usuario && y.tipo === 'pestaña' && y.itemId === mm.id && y.completado);
+      const ok = moduleIsDone(m.usuario,mm);
       return `<div class="progress-item"><span class="pi-icon"><i class="fas ${esc(mm.icono || 'fa-book')}"></i></span><span class="pi-name">${esc(mm.titulo)}</span><span class="pi-state ${ok ? 'is-done' : 'is-pending'}">${ok ? '<i class="fas fa-check"></i> Hecho' : 'Pendiente'}</span></div>`;
     }).join('');
     const examenes = xs.map(x => {
