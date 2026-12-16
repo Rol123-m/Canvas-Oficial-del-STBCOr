@@ -659,24 +659,32 @@ VIEW.foro = id => {
 };/* ---------- acciones del estudiante ---------- */
 const BIND = {};
 BIND.modulo = id => {
-  $$('[data-study-open]').forEach(link => {
+  // Captura cualquier vía de apertura antes de que el navegador abra el archivo.
+  $('[data-study-open]').forEach(link => {
     link.addEventListener('click', () => {
       const index = link.dataset.studyOpen;
-      const title = link.closest('.lesson-page,.res')?.querySelector('h3')?.textContent || findStudyButton(id, index)?.dataset.pageTitle;
+      if (index === undefined || index === '') return;
+      const title = link.closest('.lesson-page,.res')?.querySelector('h3')?.textContent
+        || findStudyButton(id, index)?.dataset.pageTitle
+        || link.getAttribute('aria-label')
+        || link.textContent.trim()
+        || ('Material ' + (Number(index) + 1));
       rememberOpenedPart(id, index, title);
-    });
+    }, true);
   });
-  $$('iframe[data-html-src]').forEach(frame => frame.addEventListener('load', () => {
+  // Los HTML incrustados se consideran abiertos cuando terminaron de cargar.
+  $('iframe[data-html-src]').forEach(frame => frame.addEventListener('load', () => {
     const index = frame.dataset.studyOpen;
-    const title = frame.title || ('Recurso ' + (Number(index) + 1));
-    if (index !== undefined) rememberOpenedPart(id, index, title);
+    if (index !== undefined) rememberOpenedPart(id, index, frame.title || ('Recurso ' + (Number(index) + 1)));
   }, { once: true }));
-  $$('[data-page-complete]').forEach(button => {
+  $('[data-page-complete]').forEach(button => {
     button.onclick = async () => {
-      const pageIndex = Number(button.dataset.pageComplete); button.disabled = true;
+      const pageIndex = Number(button.dataset.pageComplete);
+      button.disabled = true;
       try {
         await API.call('setProgreso', { asigId: S.asigId, moduleId: id, pageIndex, tipo: 'pagina', completado: true });
         openedStudyParts.get(id)?.delete(String(pageIndex));
+        if (!openedStudyParts.get(id)?.size) openedStudyParts.delete(id);
         toast('¡Parte completada! Tu avance quedó guardado.');
         await route();
       } catch (err) { toast(err.message); button.disabled = false; }
