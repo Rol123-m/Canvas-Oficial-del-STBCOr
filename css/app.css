@@ -819,3 +819,11 @@ dialog{width:min(560px,calc(100vw - 20px));max-width:calc(100vw - 20px);max-heig
 .study-page-action{display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap;margin-top:1rem;padding-top:.8rem;border-top:1px solid var(--line)}
 .module-progress-summary{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin-top:1rem;padding:1rem;border-radius:12px;background:var(--navy-l);color:var(--navy)}
 @media(max-width:560px){.study-page-action{align-items:stretch}.study-page-action .btn{width:100%;justify-content:center}.module-progress-summary{align-items:flex-start;flex-direction:column}}
+
+/* Confirmación de progreso: avisos claros y cómodos para estudiantes */
+.study-page-action .btn:disabled{opacity:.78;cursor:default}
+.study-exit-list{margin:.65rem 0 1rem;padding:.85rem 1rem .85rem 2rem;background:#f3f7fc;border:1px solid #dce6f0;border-radius:12px;color:#173f68}
+.study-exit-list li{margin:.35rem 0;line-height:1.45}
+.study-exit-actions{display:flex;flex-wrap:wrap;gap:.65rem;margin-top:1rem}
+.study-exit-actions .btn{min-height:46px;justify-content:center}
+@media(max-width:560px){.study-exit-actions{display:grid;grid-template-columns:1fr}.study-exit-actions .btn{width:100%;min-height:49px}}
