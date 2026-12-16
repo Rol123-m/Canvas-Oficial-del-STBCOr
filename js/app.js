@@ -222,7 +222,7 @@ function shell() {
   <div class="mini">© ${esc(C.course)} · ${esc(C.school)}</div></aside><main id="view"></main></div>
   <nav class="bnav">${bnavLinks()}</nav>`;
   $('#out').onclick = () => { API.logout(); if (approvalsPoll) { clearInterval(approvalsPoll); approvalsPoll = null; } localStorage.removeItem(KEYS); S.sesion = null; S.asigId = null; location.hash = ''; boot(); };
-  $('#asel') && ($('#asel').onchange = async e => { S.asigId = e.target.value; await loadAsigData(); shell(); route(); });
+  $('#asel') && ($('#asel').onchange = async e => { S.asigId = e.target.value; await route(); });
   $('#programsel') && ($('#programsel').onchange = async e => { S.programaActivo = e.target.value; S.sesion.programCode = S.programaActivo; localStorage.setItem(KEYS, JSON.stringify(S.sesion)); S.asigId = null; await loadAsigs(); shell(); nav(S.programaActivo === 'ib' && esDir() ? 'ib' : (esDir() ? 'direccion' : 'asignaturas')); });
 }
 function bnavLinks() {
@@ -298,21 +298,19 @@ async function route() {
   } catch (ex) { const v = $('#view'); if (v) v.innerHTML = `<div class="notice"><i class="fas fa-triangle-exclamation"></i> ${esc(ex.message)}</div>`; }
 }
 function nav(r) { location.hash = '#/' + r; }
-let skipStudyExitGuard = false;
 const openedStudyParts = new Map();
+function findStudyButton(moduleId, index) {
+  return $$('[data-page-complete]').find(button => button.dataset.moduleId === String(moduleId) && button.dataset.pageComplete === String(index));
+}
 function rememberOpenedPart(moduleId, index, title) {
+  const button = findStudyButton(moduleId, index);
+  const status = button?.closest('.study-page-action')?.querySelector('.tag');
+  if (status?.classList.contains('done')) return;
   if (!openedStudyParts.has(moduleId)) openedStudyParts.set(moduleId, new Map());
   openedStudyParts.get(moduleId).set(String(index), title || ('Parte ' + (Number(index) + 1)));
-  const button = $('[data-page-complete="' + index + '"]');
-  if (button) {
-    button.disabled = false;
-    button.innerHTML = '<i class="fas fa-check-circle"></i> Marcar como completado';
-    const status = button.closest('.study-page-action')?.querySelector('.tag');
-    if (status) { status.textContent = 'Material abierto · pendiente de confirmar'; status.className = 'tag prog'; }
-  }
+  if (button) { button.disabled = false; button.innerHTML = '<i class="fas fa-check-circle"></i> Marcar como completado'; if (status) { status.textContent = 'Material abierto · pendiente de confirmar'; status.className = 'tag prog'; } }
 }
 function handleStudyExit(event) {
-  if (skipStudyExitGuard) { skipStudyExitGuard = false; route(); return; }
   const oldHash = new URL(event.oldURL).hash;
   const nextHash = new URL(event.newURL).hash;
   const match = /^#\/modulo\/([^/?#]+)/.exec(oldHash);
@@ -320,29 +318,29 @@ function handleStudyExit(event) {
   const moduleId = decodeURIComponent(match[1]);
   const pending = openedStudyParts.get(moduleId);
   if (!pending?.size) { route(); return; }
-  skipStudyExitGuard = true;
-  location.hash = oldHash;
+  // Restaurar la URL sin otro hashchange: el router no destruirá el diálogo.
+  history.replaceState(history.state, '', oldHash || (location.pathname + location.search));
   const entries = [...pending.entries()];
   const list = entries.map(([, title]) => '<li>' + esc(title) + '</li>').join('');
-  const d = dialog('Antes de salir del módulo', '<p>Has abierto este material, pero todavía no confirmaste que lo has estudiado:</p><ul class="study-exit-list">' + list + '</ul><p>Si ya lo leíste, puedes marcar estas partes como completadas. Si todavía no las revisaste, elige «Ahora no».</p><div class="study-exit-actions"><button class="btn ok" id="studyExitComplete"><i class="fas fa-check"></i> Marcar como completado</button><button class="btn sec" id="studyExitCancel">Ahora no</button></div>');
+  const d = dialog('Antes de salir del módulo',
+    '<p>Has abierto este material, pero todavía no confirmaste que lo has estudiado:</p>' +
+    '<ul class="study-exit-list">' + list + '</ul>' +
+    '<p>Si ya lo leíste, puedes marcarlo como completado. Si todavía no lo revisaste, elige «Ahora no». No se guardará como completado.</p>' +
+    '<div class="study-exit-actions"><button class="btn ok" id="studyExitComplete"><i class="fas fa-check"></i> Sí, marcar como completado</button>' +
+    '<button class="btn sec" id="studyExitCancel">Ahora no, todavía no lo leí</button></div>');
   $('#studyExitComplete').onclick = async () => {
     const btn = $('#studyExitComplete'); btn.disabled = true; $('#studyExitCancel').disabled = true;
     try {
       for (const [index] of entries) await API.call('setProgreso', { asigId: S.asigId, moduleId, pageIndex: Number(index), tipo: 'pagina', completado: true });
-      openedStudyParts.delete(moduleId);
-      d.close();
-      await loadAsigData();
-      skipStudyExitGuard = true; location.hash = nextHash;
-      toast('El progreso de las partes seleccionadas quedó guardado.');
-    } catch (err) { toast(err.message); btn.disabled = false; $('#studyExitCancel').disabled = false; }
+      openedStudyParts.delete(moduleId); d.close(); await loadAsigData();
+      toast('¡Listo! Tu progreso quedó guardado.'); location.hash = nextHash;
+    } catch (err) {
+      toast('No se pudo guardar todo el progreso: ' + err.message); btn.disabled = false; $('#studyExitCancel').disabled = false;
+    }
   };
-  $('#studyExitCancel').onclick = () => {
-    openedStudyParts.delete(moduleId);
-    d.close(); skipStudyExitGuard = true; location.hash = nextHash;
-  };
+  $('#studyExitCancel').onclick = () => { openedStudyParts.delete(moduleId); d.close(); location.hash = nextHash; };
 }
 window.addEventListener('hashchange', handleStudyExit);
-
 /* ---------- renderizadores de contenido ---------- */
 const docHtml = txt => String(txt || '').split(/\n\n+/).map(b => {
   let html = '', ul = false;
@@ -355,7 +353,7 @@ const docHtml = txt => String(txt || '').split(/\n\n+/).map(b => {
 }).join('');
 const pageDoneButton = (moduleId, index, progress, label = 'Marcar como estudiado', requiresOpen = false, title = '') => {
   const key = moduleId + ':' + index, done = (progress || []).some(x => x.tipo === 'pagina' && x.itemId === key && x.completado);
-  return '<div class="study-page-action"><span class="tag ' + (done ? 'done' : 'prog') + '">' + (done ? 'Parte completada' : requiresOpen ? 'Abre el material para continuar' : 'Pendiente') + '</span><button class="btn ' + (done ? 'sec' : 'ok') + ' sm" data-page-complete="' + index + '" data-page-title="' + esc(title || ('Parte ' + (Number(index) + 1))) + '" ' + (done || requiresOpen ? 'disabled' : '') + '><i class="fas fa-check"></i> ' + (done ? 'Completado' : label) + '</button></div>';
+  return '<div class="study-page-action"><span class="tag ' + (done ? 'done' : 'prog') + '">' + (done ? 'Parte completada' : requiresOpen ? 'Abre el material para continuar' : 'Pendiente') + '</span><button class="btn ' + (done ? 'sec' : 'ok') + ' sm" data-module-id="' + esc(moduleId) + '" data-page-complete="' + index + '" data-page-title="' + esc(title || ('Parte ' + (Number(index) + 1))) + '" ' + (done || requiresOpen ? 'disabled' : '') + '><i class="fas fa-check"></i> ' + (done ? 'Completado' : label) + '</button></div>';
 };
 const vocabHtml = (c, moduleId = '', progress = []) => { try { const rows = JSON.parse(c).filas || []; return '<div class="vw-grid">' + rows.map((r,i) => '<div class="vw"><span class="vw-g gk">' + esc(r[0]) + '</span><span class="vw-e">' + esc(r[1] || '') + '</span>' + (r[2] ? '<small>' + esc(r[2]) + '</small>' : '') + (moduleId ? pageDoneButton(moduleId,i,progress,'Marcar aprendido') : '') + '</div>').join('') + '</div>'; } catch { return '<p>Sin datos.</p>'; } };
 const isSafeLessonPath = value => {
