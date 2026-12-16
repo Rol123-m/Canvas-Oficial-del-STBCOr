@@ -410,7 +410,7 @@ const recursosHtml = (c, moduleId = '', progress = []) => { try {
   return '<div class="grid gA">' + items.map((r,i) => {
     const url = String(r.u || ''), safe = url.toLowerCase().startsWith('https://') ? url : '';
     const kind = r.k || (url.toLowerCase().endsWith('.html') || url.toLowerCase().endsWith('.htm') ? 'html' : ['.png','.jpg','.jpeg','.webp','.gif'].some(ext => url.toLowerCase().includes(ext)) ? 'image' : 'link');
-    const media = safe && kind === 'image' ? '<a data-study-open="' + i + '" href="' + esc(safe) + '" target="_blank" rel="noopener"><img class="res-img" src="' + esc(safe) + '" alt="' + esc(r.t) + '" loading="lazy"></a>' : safe && kind === 'html' ? '<iframe class="res-html" data-html-src="' + esc(safe) + '" title="' + esc(r.t) + '" sandbox="allow-scripts" referrerpolicy="no-referrer" loading="lazy"></iframe>' : '';
+    const media = safe && kind === 'image' ? '<a data-study-open="' + i + '" href="' + esc(safe) + '" target="_blank" rel="noopener"><img class="res-img" src="' + esc(safe) + '" alt="' + esc(r.t) + '" loading="lazy"></a>' : safe && kind === 'html' ? '<iframe class="res-html" data-study-open="' + i + '" data-html-src="' + esc(safe) + '" title="' + esc(r.t) + '" sandbox="allow-scripts" referrerpolicy="no-referrer" loading="lazy"></iframe>' : '';
     const action = safe ? '<a class="btn sec sm" data-study-open="' + i + '" href="' + esc(safe) + '" target="_blank" rel="noopener"><i class="fas fa-up-right-from-square"></i> ' + esc(r.b || 'Abrir recurso') + '</a>' : '';
     return '<div class="card res"><i class="fas ' + (kind === 'image' ? 'fa-image' : kind === 'html' ? 'fa-code' : safe ? 'fa-up-right-from-square' : 'fa-hourglass') + ' big"></i><h3>' + esc(r.t) + '</h3><p>' + esc(r.d || '') + '</p>' + media + action + (!safe ? '<span class="tag">Recurso sin URL válida</span>' : '') + (moduleId ? pageDoneButton(moduleId,i,progress,'Marcar como completado',!!safe,r.t || ('Recurso ' + (i + 1))) : '') + '</div>';
   }).join('') + '</div>';
@@ -661,19 +661,19 @@ VIEW.foro = id => {
 };/* ---------- acciones del estudiante ---------- */
 const BIND = {};
 BIND.modulo = id => {
-  $('[data-study-open]').forEach(link => {
+  $$('[data-study-open]').forEach(link => {
     link.addEventListener('click', () => {
       const index = link.dataset.studyOpen;
       const title = link.closest('.lesson-page,.res')?.querySelector('h3')?.textContent || $('[data-page-complete="' + index + '"]')?.dataset.pageTitle;
       rememberOpenedPart(id, index, title);
     });
   });
-  $('iframe[data-html-src]').forEach(frame => frame.addEventListener('load', () => {
-    const index = Array.from($('iframe[data-html-src]')).indexOf(frame);
-    const title = frame.title || ('Recurso ' + (index + 1));
-    rememberOpenedPart(id, index, title);
+  $$('iframe[data-html-src]').forEach(frame => frame.addEventListener('load', () => {
+    const index = frame.dataset.studyOpen;
+    const title = frame.title || ('Recurso ' + (Number(index) + 1));
+    if (index !== undefined) rememberOpenedPart(id, index, title);
   }, { once: true }));
-  $('[data-page-complete]').forEach(button => {
+  $$('[data-page-complete]').forEach(button => {
     button.onclick = async () => {
       const pageIndex = Number(button.dataset.pageComplete); button.disabled = true;
       try {
