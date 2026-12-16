@@ -660,7 +660,7 @@ VIEW.foro = id => {
 const BIND = {};
 BIND.modulo = id => {
   // Captura cualquier vía de apertura antes de que el navegador abra el archivo.
-  $('[data-study-open]').forEach(link => {
+  $$('[data-study-open]').forEach(link => {
     link.addEventListener('click', () => {
       const index = link.dataset.studyOpen;
       if (index === undefined || index === '') return;
@@ -673,11 +673,11 @@ BIND.modulo = id => {
     }, true);
   });
   // Los HTML incrustados se consideran abiertos cuando terminaron de cargar.
-  $('iframe[data-html-src]').forEach(frame => frame.addEventListener('load', () => {
+  $$('iframe[data-html-src]').forEach(frame => frame.addEventListener('load', () => {
     const index = frame.dataset.studyOpen;
     if (index !== undefined) rememberOpenedPart(id, index, frame.title || ('Recurso ' + (Number(index) + 1)));
   }, { once: true }));
-  $('[data-page-complete]').forEach(button => {
+  $$('[data-page-complete]').forEach(button => {
     button.onclick = async () => {
       const pageIndex = Number(button.dataset.pageComplete);
       button.disabled = true;
