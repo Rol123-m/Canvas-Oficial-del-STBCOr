@@ -298,7 +298,50 @@ async function route() {
   } catch (ex) { const v = $('#view'); if (v) v.innerHTML = `<div class="notice"><i class="fas fa-triangle-exclamation"></i> ${esc(ex.message)}</div>`; }
 }
 function nav(r) { location.hash = '#/' + r; }
-window.addEventListener('hashchange', route);
+let skipStudyExitGuard = false;
+const openedStudyParts = new Map();
+function rememberOpenedPart(moduleId, index, title) {
+  if (!openedStudyParts.has(moduleId)) openedStudyParts.set(moduleId, new Map());
+  openedStudyParts.get(moduleId).set(String(index), title || ('Parte ' + (Number(index) + 1)));
+  const button = $('[data-page-complete="' + index + '"]');
+  if (button) {
+    button.disabled = false;
+    button.innerHTML = '<i class="fas fa-check-circle"></i> Marcar como completado';
+    const status = button.closest('.study-page-action')?.querySelector('.tag');
+    if (status) { status.textContent = 'Material abierto · pendiente de confirmar'; status.className = 'tag prog'; }
+  }
+}
+function handleStudyExit(event) {
+  if (skipStudyExitGuard) { skipStudyExitGuard = false; route(); return; }
+  const oldHash = new URL(event.oldURL).hash;
+  const nextHash = new URL(event.newURL).hash;
+  const match = /^#\/modulo\/([^/?#]+)/.exec(oldHash);
+  if (!match || oldHash === nextHash) { route(); return; }
+  const moduleId = decodeURIComponent(match[1]);
+  const pending = openedStudyParts.get(moduleId);
+  if (!pending?.size) { route(); return; }
+  skipStudyExitGuard = true;
+  location.hash = oldHash;
+  const entries = [...pending.entries()];
+  const list = entries.map(([, title]) => '<li>' + esc(title) + '</li>').join('');
+  const d = dialog('Antes de salir del módulo', '<p>Has abierto este material, pero todavía no confirmaste que lo has estudiado:</p><ul class="study-exit-list">' + list + '</ul><p>Si ya lo leíste, puedes marcar estas partes como completadas. Si todavía no las revisaste, elige «Ahora no».</p><div class="study-exit-actions"><button class="btn ok" id="studyExitComplete"><i class="fas fa-check"></i> Marcar como completado</button><button class="btn sec" id="studyExitCancel">Ahora no</button></div>');
+  $('#studyExitComplete').onclick = async () => {
+    const btn = $('#studyExitComplete'); btn.disabled = true; $('#studyExitCancel').disabled = true;
+    try {
+      for (const [index] of entries) await API.call('setProgreso', { asigId: S.asigId, moduleId, pageIndex: Number(index), tipo: 'pagina', completado: true });
+      openedStudyParts.delete(moduleId);
+      d.close();
+      await loadAsigData();
+      skipStudyExitGuard = true; location.hash = nextHash;
+      toast('El progreso de las partes seleccionadas quedó guardado.');
+    } catch (err) { toast(err.message); btn.disabled = false; $('#studyExitCancel').disabled = false; }
+  };
+  $('#studyExitCancel').onclick = () => {
+    openedStudyParts.delete(moduleId);
+    d.close(); skipStudyExitGuard = true; location.hash = nextHash;
+  };
+}
+window.addEventListener('hashchange', handleStudyExit);
 
 /* ---------- renderizadores de contenido ---------- */
 const docHtml = txt => String(txt || '').split(/\n\n+/).map(b => {
@@ -310,9 +353,9 @@ const docHtml = txt => String(txt || '').split(/\n\n+/).map(b => {
   });
   return html + (ul ? '</ul>' : '');
 }).join('');
-const pageDoneButton = (moduleId, index, progress, label = 'Marcar como estudiado', requiresOpen = false) => {
+const pageDoneButton = (moduleId, index, progress, label = 'Marcar como estudiado', requiresOpen = false, title = '') => {
   const key = moduleId + ':' + index, done = (progress || []).some(x => x.tipo === 'pagina' && x.itemId === key && x.completado);
-  return '<div class="study-page-action"><span class="tag ' + (done ? 'done' : 'prog') + '">' + (done ? 'Parte completada' : requiresOpen ? 'Abre el material para continuar' : 'Pendiente') + '</span><button class="btn ' + (done ? 'sec' : 'ok') + ' sm" data-page-complete="' + index + '" ' + (done || requiresOpen ? 'disabled' : '') + '><i class="fas fa-check"></i> ' + (done ? 'Completado' : label) + '</button></div>';
+  return '<div class="study-page-action"><span class="tag ' + (done ? 'done' : 'prog') + '">' + (done ? 'Parte completada' : requiresOpen ? 'Abre el material para continuar' : 'Pendiente') + '</span><button class="btn ' + (done ? 'sec' : 'ok') + ' sm" data-page-complete="' + index + '" data-page-title="' + esc(title || ('Parte ' + (Number(index) + 1))) + '" ' + (done || requiresOpen ? 'disabled' : '') + '><i class="fas fa-check"></i> ' + (done ? 'Completado' : label) + '</button></div>';
 };
 const vocabHtml = (c, moduleId = '', progress = []) => { try { const rows = JSON.parse(c).filas || []; return '<div class="vw-grid">' + rows.map((r,i) => '<div class="vw"><span class="vw-g gk">' + esc(r[0]) + '</span><span class="vw-e">' + esc(r[1] || '') + '</span>' + (r[2] ? '<small>' + esc(r[2]) + '</small>' : '') + (moduleId ? pageDoneButton(moduleId,i,progress,'Marcar aprendido') : '') + '</div>').join('') + '</div>'; } catch { return '<p>Sin datos.</p>'; } };
 const isSafeLessonPath = value => {
@@ -357,8 +400,8 @@ const leccionHtml = (c, moduleId = '', progress = []) => { try {
     const external = raw.toLowerCase().startsWith('https://') ? lessonMedia(raw) : '';
     const openHref = href || (raw.toLowerCase().startsWith('https://') ? raw : '');
     const openLink = openHref ? '<a class="btn sec sm" data-study-open="' + i + '" href="' + esc(openHref) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-book-open"></i> Abrir página completa</a>' : '';
-    const body = [String(p.contenido || '').trim() ? '<div class="doc lesson-page-content">' + docHtml(p.contenido) + '</div>' : '', external || (href ? '<a class="btn sec" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square"></i> Abrir material de lectura</a>' : ''), openLink].filter(Boolean).join('');
-    return '<article class="card lesson-page"><span class="tag navy">Parte ' + (i + 1) + '</span><h3>' + esc(p.t || 'Material de estudio') + '</h3>' + (body || '<span class="tag">Añade texto, un video o una ruta válida</span>') + (moduleId ? pageDoneButton(moduleId,i,progress, 'Marcar como estudiado', !!openHref) : '') + '</article>';
+    const body = [String(p.contenido || '').trim() ? '<div class="doc lesson-page-content">' + docHtml(p.contenido) + '</div>' : '', external ? external.replace('<a class="btn sec"', '<a class="btn sec" data-study-open="' + i + '"') : (href ? '<a class="btn sec" data-study-open="' + i + '" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square"></i> Abrir material de lectura</a>' : ''), openLink].filter(Boolean).join('');
+    return '<article class="card lesson-page"><span class="tag navy">Parte ' + (i + 1) + '</span><h3>' + esc(p.t || 'Material de estudio') + '</h3>' + (body || '<span class="tag">Añade texto, un video o una ruta válida</span>') + (moduleId ? pageDoneButton(moduleId,i,progress, 'Marcar como completado', !!openHref, p.t || ('Parte ' + (i + 1))) : '') + '</article>';
   }).join('');
   return '<section class="lesson-intro card"><div class="lesson-time"><i class="fas fa-clock"></i> ' + Number(data.min || 0) + ' min</div><p>' + esc(data.desc || '') + '</p></section><div class="grid gA lesson-pages">' + cards + '</div>';
 } catch { return '<p>No se pudo interpretar el contenido de esta lección.</p>'; } };
@@ -367,9 +410,9 @@ const recursosHtml = (c, moduleId = '', progress = []) => { try {
   return '<div class="grid gA">' + items.map((r,i) => {
     const url = String(r.u || ''), safe = url.toLowerCase().startsWith('https://') ? url : '';
     const kind = r.k || (url.toLowerCase().endsWith('.html') || url.toLowerCase().endsWith('.htm') ? 'html' : ['.png','.jpg','.jpeg','.webp','.gif'].some(ext => url.toLowerCase().includes(ext)) ? 'image' : 'link');
-    const media = safe && kind === 'image' ? '<a href="' + esc(safe) + '" target="_blank" rel="noopener"><img class="res-img" src="' + esc(safe) + '" alt="' + esc(r.t) + '" loading="lazy"></a>' : safe && kind === 'html' ? '<iframe class="res-html" data-html-src="' + esc(safe) + '" title="' + esc(r.t) + '" sandbox="allow-scripts" referrerpolicy="no-referrer" loading="lazy"></iframe>' : '';
+    const media = safe && kind === 'image' ? '<a data-study-open="' + i + '" href="' + esc(safe) + '" target="_blank" rel="noopener"><img class="res-img" src="' + esc(safe) + '" alt="' + esc(r.t) + '" loading="lazy"></a>' : safe && kind === 'html' ? '<iframe class="res-html" data-html-src="' + esc(safe) + '" title="' + esc(r.t) + '" sandbox="allow-scripts" referrerpolicy="no-referrer" loading="lazy"></iframe>' : '';
     const action = safe ? '<a class="btn sec sm" data-study-open="' + i + '" href="' + esc(safe) + '" target="_blank" rel="noopener"><i class="fas fa-up-right-from-square"></i> ' + esc(r.b || 'Abrir recurso') + '</a>' : '';
-    return '<div class="card res"><i class="fas ' + (kind === 'image' ? 'fa-image' : kind === 'html' ? 'fa-code' : safe ? 'fa-up-right-from-square' : 'fa-hourglass') + ' big"></i><h3>' + esc(r.t) + '</h3><p>' + esc(r.d || '') + '</p>' + media + action + (!safe ? '<span class="tag">Recurso sin URL válida</span>' : '') + (moduleId ? pageDoneButton(moduleId,i,progress,'Marcar recurso revisado',!!safe) : '') + '</div>';
+    return '<div class="card res"><i class="fas ' + (kind === 'image' ? 'fa-image' : kind === 'html' ? 'fa-code' : safe ? 'fa-up-right-from-square' : 'fa-hourglass') + ' big"></i><h3>' + esc(r.t) + '</h3><p>' + esc(r.d || '') + '</p>' + media + action + (!safe ? '<span class="tag">Recurso sin URL válida</span>' : '') + (moduleId ? pageDoneButton(moduleId,i,progress,'Marcar como completado',!!safe,r.t || ('Recurso ' + (i + 1))) : '') + '</div>';
   }).join('') + '</div>';
 } catch { return '<p>Sin datos.</p>'; } };
 async function cargarRecursosHtml() {
@@ -618,13 +661,26 @@ VIEW.foro = id => {
 };/* ---------- acciones del estudiante ---------- */
 const BIND = {};
 BIND.modulo = id => {
-  $$('[data-study-open]').forEach(link => { link.addEventListener('click', () => { const index = link.dataset.studyOpen; const button = $('[data-page-complete="' + index + '"]'); if (button) { button.disabled = false; const status = button.closest('.study-page-action')?.querySelector('.tag'); if (status) status.textContent = 'Material abierto'; } }); });
-  $$('[data-page-complete]').forEach(button => {
+  $('[data-study-open]').forEach(link => {
+    link.addEventListener('click', () => {
+      const index = link.dataset.studyOpen;
+      const title = link.closest('.lesson-page,.res')?.querySelector('h3')?.textContent || $('[data-page-complete="' + index + '"]')?.dataset.pageTitle;
+      rememberOpenedPart(id, index, title);
+    });
+  });
+  $('iframe[data-html-src]').forEach(frame => frame.addEventListener('load', () => {
+    const index = Array.from($('iframe[data-html-src]')).indexOf(frame);
+    const title = frame.title || ('Recurso ' + (index + 1));
+    rememberOpenedPart(id, index, title);
+  }, { once: true }));
+  $('[data-page-complete]').forEach(button => {
     button.onclick = async () => {
       const pageIndex = Number(button.dataset.pageComplete); button.disabled = true;
       try {
         await API.call('setProgreso', { asigId: S.asigId, moduleId: id, pageIndex, tipo: 'pagina', completado: true });
-        toast('Avance de esta parte guardado.'); await loadAsigData(); shell(); route();
+        openedStudyParts.get(id)?.delete(String(pageIndex));
+        toast('¡Parte completada! Tu avance quedó guardado.');
+        await loadAsigData(); shell(); route();
       } catch (err) { toast(err.message); button.disabled = false; }
     };
   });
