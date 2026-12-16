@@ -662,7 +662,7 @@ BIND.modulo = id => {
   $$('[data-study-open]').forEach(link => {
     link.addEventListener('click', () => {
       const index = link.dataset.studyOpen;
-      const title = link.closest('.lesson-page,.res')?.querySelector('h3')?.textContent || $('[data-page-complete="' + index + '"]')?.dataset.pageTitle;
+      const title = link.closest('.lesson-page,.res')?.querySelector('h3')?.textContent || findStudyButton(id, index)?.dataset.pageTitle;
       rememberOpenedPart(id, index, title);
     });
   });
@@ -678,7 +678,7 @@ BIND.modulo = id => {
         await API.call('setProgreso', { asigId: S.asigId, moduleId: id, pageIndex, tipo: 'pagina', completado: true });
         openedStudyParts.get(id)?.delete(String(pageIndex));
         toast('¡Parte completada! Tu avance quedó guardado.');
-        await loadAsigData(); shell(); route();
+        await route();
       } catch (err) { toast(err.message); button.disabled = false; }
     };
   });
