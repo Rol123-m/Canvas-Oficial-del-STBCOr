@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buscador de pasajes bíblicos del curso</title>
+<meta name="author" content="Curso Teología Sistematica I">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231a3a5c'/%3E%3C/svg%3E">
+<style>
+:root{--primario:#1a3a5c;--oscuro:#12283f;--suave:#e8eef5;--sec:#c9a227;--sec-suave:#faf3dc;--ok:#2e7d32;--texto:#212529;--fondo:#f8f9fa;--borde:#d7dde3}
+*{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--texto);font-family:"Inter","Segoe UI",Arial,sans-serif;line-height:1.6}
+.app{max-width:900px;margin:0 auto;padding:1.4rem 1rem 2.5rem}
+h1{font-family:"Merriweather",Georgia,serif;color:var(--primario);font-size:1.4rem;margin:.2em 0 .4em}
+.instrucciones{background:var(--suave);border-left:6px solid var(--primario);border-radius:10px;padding:.8em 1em;margin-bottom:1.2rem;font-size:.95rem}
+.filtros{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1.2rem}
+select,input[type=search]{padding:.55em .8em;border:2px solid var(--primario);border-radius:8px;font:inherit}
+.resultado{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.9rem}
+.pasaje{background:#fff;border:1px solid var(--borde);border-top:5px solid var(--sec);border-radius:10px;padding:.9rem 1rem;display:flex;flex-direction:column;gap:.4em}
+.pasaje .ref{font-family:"Merriweather",Georgia,serif;font-weight:700;color:var(--primario);font-size:1.02rem}
+.pasaje .uso{font-size:.88rem;color:#495057;flex:1}
+.pasaje .meta{font-size:.78rem;color:#7a5c07;background:var(--sec-suave);border-radius:6px;padding:.15em .6em;align-self:flex-start}
+.pasaje a{font-size:.85rem;font-weight:600;color:var(--ok);text-decoration:none}
+.pasaje a:hover{text-decoration:underline}
+.contador{font-size:.9rem;color:#495057;margin:.4rem 0 .8rem}
+.sin{background:#fff;border:2px dashed var(--borde);border-radius:10px;padding:1.4rem;text-align:center;color:#495057}
+footer{margin-top:2rem;font-size:.8rem;color:#495057;text-align:center}
+</style>
+</head>
+<body>
+<main class="app">
+<h1>Buscador de pasajes bíblicos</h1>
+<p class="instrucciones">Todos los pasajes clave citados en el curso (lecciones 1-12), en un solo lugar. Filtra por libro o tema, o busca por referencia. Cada tarjeta enlaza al texto completo en BibleGateway (Reina-Valera 1960, se abre en una pestaña nueva).</p>
+<div class="filtros">
+  <select id="fLibro" aria-label="Filtrar por libro"><option value="">Todos los libros</option></select>
+  <select id="fTema" aria-label="Filtrar por tema"><option value="">Todos los temas</option></select>
+  <input id="fTexto" type="search" placeholder="Buscar: referencia o palabra clave…" aria-label="Buscar pasaje">
+</div>
+<p class="contador" id="contador" role="status" aria-live="polite"></p>
+<div class="resultado" id="resultado"></div>
+<footer>Curso Teología Sistematica I — Herramienta de estudio para todo el curso · © 2026</footer>
+</main>
+<script>
+"use strict";
+var PASAJES=[
+ {ref:"Gn. 1:1",libro:"Génesis",tema:"Existencia de Dios",lec:"L10",uso:"\"En el principio creó Dios los cielos y la tierra\": la existencia de Dios se presupone como máxima realidad."},
+ {ref:"Gn. 1:26",libro:"Génesis",tema:"Trinidad",lec:"L12",uso:"\"Hagamos al hombre\": el plural del diálogo intradivino señala la pluralidad de personas."},
+ {ref:"Dt. 4:2",libro:"Deuteronomio",tema:"Canon y Escritura",lec:"L6",uso:"No añadir a la palabra ni quitar de ella: el pueblo se atiene estrictamente a lo escrito."},
+ {ref:"Dt. 6:4",libro:"Deuteronomio",tema:"Trinidad",lec:"L12",uso:"\"Jehová es uno\": la base del monoteísmo que la Trinidad no contradice, sino respeta."},
+ {ref:"Jos. 1:7",libro:"Josué",tema:"Canon y Escritura",lec:"L6",uso:"Obediencia estricta a la ley escrita de Moisés."},
+ {ref:"Ex. 3:14",libro:"Éxodo",tema:"Atributos de Dios",lec:"L11",uso:"\"Yo soy el que soy\": autoexistencia de Dios y su autoconciencia."},
+ {ref:"Sal. 19:1",libro:"Salmos",tema:"Revelación",lec:"L3",uso:"Los cielos cuentan la gloria de Dios: la revelación general por la creación."},
+ {ref:"Sal. 90:2",libro:"Salmos",tema:"Atributos de Dios",lec:"L11",uso:"\"Desde el siglo y hasta el siglo tú eres Dios\": la eternidad de Dios."},
+ {ref:"Sal. 103:8-13",libro:"Salmos",tema:"Atributos de Dios",lec:"L11",uso:"La misericordia de Dios con los que le temen; su sensibilidad como persona."},
+ {ref:"Sal. 115:3-9",libro:"Salmos",tema:"Atributos de Dios",lec:"L11",uso:"Nuestro Dios está en los cielos; los ídolos de los paganos están muertos."},
+ {ref:"Sal. 139:7-12",libro:"Salmos",tema:"Atributos de Dios",lec:"L11",uso:"¿A dónde huiré de tu Espíritu?: la omnipresencia, consuelo y santo temor."},
+ {ref:"Sal. 102:27",libro:"Salmos",tema:"Atributos de Dios",lec:"L11",uso:"\"Tú eres el mismo, y tus años no se acabarán\": inmutabilidad y eternidad."},
+ {ref:"Pr. 15:11",libro:"Proverbios",tema:"Atributos de Dios",lec:"L11",uso:"Jehová conoce los corazones: su omnisciencia."},
+ {ref:"Ec. 3:11",libro:"Eclesiastés",tema:"Revelación",lec:"L3",uso:"La eternidad puesta en el corazón del hombre: la revelación por la conciencia."},
+ {ref:"Ec. 12:14",libro:"Eclesiastés",tema:"Existencia de Dios",lec:"L10",uso:"Dios traerá toda obra a juicio: el argumento moral y su Juez."},
+ {ref:"Is. 6:3",libro:"Isaías",tema:"Atributos de Dios",lec:"L11",uso:"\"Santo, santo, santo\": la santidad como separación absoluta."},
+ {ref:"Is. 46:10",libro:"Isaías",tema:"Atributos de Dios",lec:"L11",uso:"Dios anuncia lo que será desde el principio: omnisciencia y presciencia."},
+ {ref:"Is. 8:20",libro:"Isaías",tema:"Canon y Escritura",lec:"L9",uso:"¡A la ley y al testimonio!: la Escritura como norma frente a los médiums."},
+ {ref:"Jer. 23:24",libro:"Jeremías",tema:"Atributos de Dios",lec:"L11",uso:"¿No lleno yo el cielo y la tierra?: la inmensidad de Dios."},
+ {ref:"Mal. 3:6",libro:"Malaquías",tema:"Atributos de Dios",lec:"L11",uso:"\"Yo Jehová no cambio\": la inmutabilidad divina."},
+ {ref:"Mt. 3:13-17",libro:"Mateo",tema:"Trinidad",lec:"L12",uso:"El bautismo de Jesús: el Padre habla, el Hijo es bautizado, el Espíritu desciende: tres personas distintas."},
+ {ref:"Mt. 10:30",libro:"Mateo",tema:"Atributos de Dios",lec:"L8",uso:"Hasta los cabellos de vuestra cabeza están contados: Dios se interesa por toda la vida."},
+ {ref:"Mt. 24:35",libro:"Mateo",tema:"Autoridad de la Escritura",lec:"L7",uso:"El cielo y la tierra pasarán, pero mis palabras no pasarán."},
+ {ref:"Mt. 28:19",libro:"Mateo",tema:"Trinidad",lec:"L12",uso:"Bautizándolos en el nombre del Padre, del Hijo y del Espíritu Santo: las tres personas en igualdad."},
+ {ref:"Jn. 1:14",libro:"Juan",tema:"Revelación",lec:"L3",uso:"El Verbo se hizo carne: la Palabra Encarnada."},
+ {ref:"Jn. 3:16",libro:"Juan",tema:"Atributos de Dios",lec:"L11",uso:"\"De tal manera amó Dios al mundo\": el amor como auto-comunicación."},
+ {ref:"Jn. 4:24",libro:"Juan",tema:"Atributos de Dios",lec:"L11",uso:"\"Dios es Espíritu\": la espiritualidad divina."},
+ {ref:"Jn. 5:26",libro:"Juan",tema:"Atributos de Dios",lec:"L11",uso:"El Padre tiene vida en sí mismo: Dios como fuente de toda vida."},
+ {ref:"Jn. 8:31-32",libro:"Juan",tema:"Autoridad de la Escritura",lec:"L9",uso:"Permaneced en mi palabra y conoceréis la verdad: sin la Palabra no se conoce la verdad."},
+ {ref:"Jn. 10:35",libro:"Juan",tema:"Autoridad de la Escritura",lec:"L7",uso:"\"La Escritura no puede ser quebrantada\": principio clave ante las contradicciones aparentes."},
+ {ref:"Jn. 14:16",libro:"Juan",tema:"Trinidad",lec:"L12",uso:"El Padre dará \"otro Consolador\": el Espíritu es otra persona distinta del Hijo."},
+ {ref:"Jn. 15:7",libro:"Juan",tema:"Autoridad de la Escritura",lec:"L9",uso:"Si permanecéis en mi palabra, pediréis: la oración presupone la Palabra."},
+ {ref:"Jn. 17:17",libro:"Juan",tema:"Atributos de Dios",lec:"L11",uso:"Tu palabra es verdad: la veracidad de Dios se refleja en su Palabra."},
+ {ref:"Jn. 17:20",libro:"Juan",tema:"Canon y Escritura",lec:"L6",uso:"Jesús ora también por los que creerán por la palabra de los apóstoles."},
+ {ref:"Jn. 20:30-31",libro:"Juan",tema:"Canon y Escritura",lec:"L6",uso:"Estas cosas se han escrito para que creáis: todo lo necesario para la salvación."},
+ {ref:"Ro. 1:18-21",libro:"Romanos",tema:"Revelación",lec:"L3",uso:"Lo invisible de Dios se conoce por lo creado: la revelación general."},
+ {ref:"Ro. 2:15-16",libro:"Romanos",tema:"Revelación",lec:"L3",uso:"La conciencia acusando o defendiendo: revelación general moral."},
+ {ref:"Ro. 10:17",libro:"Romanos",tema:"Autoridad de la Escritura",lec:"L9",uso:"La fe es por el oír, y el oír por la palabra de Dios: renunciar a la Palabra es renunciar a la fe."},
+ {ref:"1 Co. 8:4",libro:"1 Corintios",tema:"Trinidad",lec:"L12",uso:"\"Un ídolo nada es en el mundo\" y solo hay un Dios: monoteísmo del NT."},
+ {ref:"1 Co. 13:9-12",libro:"1 Corintios",tema:"Inspiración",lec:"L7",uso:"Conocemos en parte: la revelación parcial explica las aparentes contradicciones doctrinales."},
+ {ref:"1 Co. 14:37",libro:"1 Corintios",tema:"Canon y Escritura",lec:"L6",uso:"\"Lo que escribo son mandamientos del Señor\": los escritos apostólicos como norma."},
+ {ref:"1 Tim. 5:23",libro:"1 Timoteo",tema:"Inspiración",lec:"L8",uso:"\"Usa un poco de vino\": el caso clásico de las \"cosas triviales\" y su valor instructivo."},
+ {ref:"2 Tim. 3:15-16",libro:"2 Timoteo",tema:"Inspiración",lec:"L4",uso:"Toda Escritura es inspirada por Dios (teópneustos): texto clave de la doctrina."},
+ {ref:"2 Tim. 4:13",libro:"2 Timoteo",tema:"Inspiración",lec:"L8",uso:"El capote, los libros y el pergamino: otro ejemplo de asuntos cotidianos en la Escritura."},
+ {ref:"Col. 2:9",libro:"Colosenses",tema:"Trinidad",lec:"L12",uso:"En Él habita corporalmente toda la plenitud de la deidad: refuta parcialismo y arrianismo."},
+ {ref:"Col. 4:16",libro:"Colosenses",tema:"Inspiración",lec:"L8",uso:"La carta se leyó en las iglesias: el griego koiné al servicio del pueblo común."},
+ {ref:"1 Tes. 5:27",libro:"1 Tesalonicenses",tema:"Inspiración",lec:"L8",uso:"Que esta carta se lea a todos: la Escritura para la masa humilde."},
+ {ref:"He. 1:1-3",libro:"Hebreos",tema:"Revelación",lec:"L3",uso:"Dios ha hablado por el Hijo: la revelación especial suprema."},
+ {ref:"He. 6:18",libro:"Hebreos",tema:"Atributos de Dios",lec:"L11",uso:"\"Es imposible que Dios mienta\": la imposibilidad moral de mentir."},
+ {ref:"Stg. 1:18",libro:"Santiago",tema:"Autoridad de la Escritura",lec:"L9",uso:"Nos engendró por la palabra de verdad: la fe nace de la Palabra."},
+ {ref:"2 P. 1:21",libro:"2 Pedro",tema:"Inspiración",lec:"L4",uso:"Los santos hombres de Dios hablaron siendo inspirados (llevados) por el Espíritu Santo."},
+ {ref:"2 P. 3:18",libro:"2 Pedro",tema:"Vida cristiana",lec:"L3",uso:"Cread en gracia y conocimiento: el crecimiento cristiano como propósito de la revelación."},
+ {ref:"1 Jn. 1:3-4",libro:"1 Juan",tema:"Canon y Escritura",lec:"L6",uso:"Os escribimos estas cosas para que vuestro gozo sea cumplido: los escritos apostólicos."},
+ {ref:"Ef. 2:7-9",libro:"Efesios",tema:"Atributos de Dios",lec:"L11",uso:"Por gracia sois salvos: la gracia como amor inmerecido."},
+ {ref:"Ef. 2:18",libro:"Efesios",tema:"Trinidad",lec:"L12",uso:"Por medio de Él accedemos al Padre en un mismo Espíritu: las tres personas juntas."},
+ {ref:"Ef. 2:20",libro:"Efesios",tema:"Canon y Escritura",lec:"L6",uso:"Edificados sobre el fundamento de los apóstoles y profetas: el canon completo."},
+ {ref:"Ef. 4:3-6",libro:"Efesios",tema:"Autoridad de la Escritura",lec:"L9",uso:"Un cuerpo, un Espíritu, una fe: la unidad de la iglesia se establece en la doctrina."},
+ {ref:"2 Co. 13:14",libro:"2 Corintios",tema:"Trinidad",lec:"L12",uso:"La bendición apostólica: amor del Padre, gracia del Hijo, comunión del Espíritu."},
+ {ref:"Gá. 6:7",libro:"Gálatas",tema:"Autoridad de la Escritura",lec:"L9",uso:"\"Dios no puede ser burlado\": advertencia sobre el rechazo de la doctrina."},
+ {ref:"2 Ts. 2:15",libro:"2 Tesalonicenses",tema:"Canon y Escritura",lec:"L6",uso:"Retened las tradiciones que habéis aprendido, sea por palabra o por carta nuestra."},
+ {ref:"2 Ts. 3:17",libro:"2 Tesalonicenses",tema:"Canon y Escritura",lec:"L6",uso:"El saludo de Pablo con su propio puño: autenticación de las epístolas."},
+ {ref:"Lc. 16:29",libro:"Lucas",tema:"Canon y Escritura",lec:"L6",uso:"\"Tienen a Moisés y los profetas\": el canon fijo del AT al que solo Dios podía añadir."}
+];
+var TEMAS=["Revelación","Inspiración","Canon y Escritura","Autoridad de la Escritura","Existencia de Dios","Atributos de Dios","Trinidad","Vida cristiana"];
+function el(id){return document.getElementById(id);}
+function librosUnicos(){
+ var set={};PASAJES.forEach(function(p){set[p.libro]=1;});
+ return Object.keys(set).sort(function(a,b){return a.localeCompare(b,"es");});
+}
+function construirFiltros(){
+ librosUnicos().forEach(function(l){
+  var o=document.createElement("option");o.textContent=l;o.value=l;el("fLibro").appendChild(o);
+ });
+ TEMAS.forEach(function(t){
+  var o=document.createElement("option");o.textContent=t;o.value=t;el("fTema").appendChild(o);
+ });
+}
+function urlBibleGateway(ref){
+ var r=ref.replace(/\./g,"").replace(/ /g," ");
+ // BibleGateway acepta el formato estándar: Gn 1:1
+ var limpio=ref.replace(/([A-Za-zÁÉÍÓÚÑáéíóúñ]+)\.\s*/,"$1 ").replace(/;/g,"");
+ return "https://www.biblegateway.com/passage/?search="+encodeURIComponent(limpio)+"&version=RVR1960";
+}
+function pintar(){
+ var lb=el("fLibro").value,tm=el("fTema").value,q=el("fTexto").value.trim().toLowerCase();
+ var res=PASAJES.filter(function(p){
+  if(lb&&p.libro!==lb)return false;
+  if(tm&&p.tema!==tm)return false;
+  if(q&&(p.ref.toLowerCase().indexOf(q)<0&&p.uso.toLowerCase().indexOf(q)<0&&p.tema.toLowerCase().indexOf(q)<0))return false;
+  return true;
+ });
+ el("contador").textContent=res.length+" pasaje(s) encontrado(s) de "+PASAJES.length+".";
+ var cont=el("resultado");cont.innerHTML="";
+ if(!res.length){cont.innerHTML="<div class='sin'>No hay pasajes con esos filtros. Prueba a limpiar la búsqueda.</div>";return;}
+ res.forEach(function(p){
+  var d=document.createElement("div");d.className="pasaje";
+  var a=document.createElement("a");a.href=urlBibleGateway(p.ref);a.target="_blank";a.rel="noopener";
+  a.textContent=p.ref+" — Leer en BibleGateway";
+  d.innerHTML="<span class='meta'>"+p.tema+" · "+p.lec+"</span><span class='ref'>"+p.ref+"</span><span class='uso'>"+p.uso+"</span>";
+  d.appendChild(a);
+  cont.appendChild(d);
+ });
+}
+el("fLibro").addEventListener("change",pintar);
+el("fTema").addEventListener("change",pintar);
+el("fTexto").addEventListener("input",pintar);
+construirFiltros();pintar();
+</script>
+</body>
+</html>

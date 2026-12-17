@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 460" role="img" aria-label="Escudo de la Santísima Trinidad: el Padre es Dios, el Hijo es Dios y el Espíritu Santo es Dios; pero el Padre no es el Hijo, ni el Hijo es el Espíritu, ni el Espíritu es el Padre">
+  <title>Escudo de la Santísima Trinidad</title>
+  <defs>
+    <style>
+      .texto { font-family: Georgia, 'Times New Roman', serif; font-weight: 700; }
+      .label { font-family: Arial, sans-serif; font-size: 13px; font-style: italic; fill: #8a6d1d; }
+      .circulo { fill: #ffffff; stroke: #1a3a5c; stroke-width: 4; }
+      .linea-est { stroke: #2e7d32; stroke-width: 3; }
+      .linea-noest { stroke: #b02a37; stroke-width: 3; }
+    </style>
+  </defs>
+  <!-- Escudo -->
+  <path d="M200 12 L382 62 C382 240 320 392 200 446 C80 392 18 240 18 62 Z" fill="#f8f9fa" stroke="#c9a227" stroke-width="6"/>
+  <!-- Líneas "es" (centro a personas) -->
+  <line class="linea-est" x1="200" y1="130" x2="200" y2="182"/>
+  <line class="linea-est" x1="155" y1="272" x2="172" y2="228"/>
+  <line class="linea-est" x1="245" y1="272" x2="228" y2="228"/>
+  <!-- Líneas "no es" (entre personas) -->
+  <line class="linea-noest" x1="140" y1="120" x2="92" y2="236"/>
+  <line class="linea-noest" x1="260" y1="120" x2="308" y2="236"/>
+  <line class="linea-noest" x1="140" y1="342" x2="260" y2="342"/>
+  <!-- Etiquetas es / no es -->
+  <text class="label" x="208" y="160">es</text>
+  <text class="label" x="140" y="245">es</text>
+  <text class="label" x="252" y="245">es</text>
+  <text class="label" x="96" y="180">no es</text>
+  <text class="label" x="272" y="180">no es</text>
+  <text class="label" x="186" y="336">no es</text>
+  <!-- Dios (centro) -->
+  <circle class="circulo" cx="200" cy="212" r="40"/>
+  <text class="texto" x="200" y="218" text-anchor="middle" font-size="18" fill="#1a3a5c">Dios</text>
+  <!-- Padre -->
+  <circle class="circulo" cx="200" cy="88" r="44"/>
+  <text class="texto" x="200" y="94" text-anchor="middle" font-size="16" fill="#1a3a5c">Padre</text>
+  <!-- Hijo -->
+  <circle class="circulo" cx="88" cy="286" r="44"/>
+  <text class="texto" x="88" y="292" text-anchor="middle" font-size="16" fill="#1a3a5c">Hijo</text>
+  <!-- Espíritu Santo -->
+  <circle class="circulo" cx="312" cy="286" r="44"/>
+  <text class="texto" x="312" y="282" text-anchor="middle" font-size="13" fill="#1a3a5c">Espíritu</text>
+  <text class="texto" x="312" y="298" text-anchor="middle" font-size="13" fill="#1a3a5c">Santo</text>
+</svg>

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mapa mental colapsable: los atributos de Dios</title>
+<meta name="author" content="Curso Teología Sistematica I">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231a3a5c'/%3E%3C/svg%3E">
+<style>
+:root{--primario:#1a3a5c;--oscuro:#12283f;--suave:#e8eef5;--sec:#c9a227;--sec-suave:#faf3dc;--ok:#2e7d32;--texto:#212529;--fondo:#f8f9fa;--borde:#d7dde3}
+*{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--texto);font-family:"Inter","Segoe UI",Arial,sans-serif;line-height:1.6}
+.app{max-width:860px;margin:0 auto;padding:1.4rem 1rem 2.5rem}
+h1{font-family:"Merriweather",Georgia,serif;color:var(--primario);font-size:1.4rem;margin:.2em 0 .4em}
+.instrucciones{background:var(--suave);border-left:6px solid var(--primario);border-radius:10px;padding:.8em 1em;margin-bottom:1.2rem;font-size:.95rem}
+.buscador{display:flex;gap:.6rem;margin-bottom:1rem}
+.buscador input{flex:1;padding:.6em .9em;border:2px solid var(--primario);border-radius:8px;font:inherit}
+.buscador button{background:var(--primario);color:#fff;border:none;border-radius:8px;padding:.5em 1.2em;font-weight:600;cursor:pointer}
+.mapa{background:#fff;border:1px solid var(--borde);border-radius:14px;padding:1.2rem 1.4rem}
+ul.arbol,ul.arbol ul{list-style:none;margin:0;padding-left:0}
+ul.arbol ul{padding-left:1.9em;border-left:2px solid var(--borde);margin-left:.6em}
+.nodo{margin:.35em 0}
+.nodo .fila{display:flex;align-items:baseline;gap:.45em;flex-wrap:wrap}
+.nodo .alternar{background:var(--primario);color:#fff;border:none;border-radius:6px;width:1.7em;height:1.7em;line-height:1.6;font-weight:700;cursor:pointer;padding:0}
+.nodo .alternar:hover{background:var(--oscuro)}
+.nodo .nombre{font-weight:700;color:var(--primario);cursor:pointer}
+.nodo .nombre:hover{text-decoration:underline}
+.nodo .ref{font-size:.8rem;color:#7a5c07;background:var(--sec-suave);border-radius:6px;padding:.05em .5em}
+.nodo .desc{font-size:.9rem;color:#495057;margin:.25em 0 0 2.15em}
+.nodo.resaltado .nombre{background:#fff3bf;outline:2px dashed var(--sec);border-radius:4px}
+.nivel-0>.nodo>.fila>.nombre{font-size:1.15rem}
+.nivel-1 .nombre{font-size:1.02rem}
+footer{margin-top:2rem;font-size:.8rem;color:#495057;text-align:center}
+</style>
+</head>
+<body>
+<main class="app">
+<h1>Mapa mental: atributos de Dios</h1>
+<p class="instrucciones">Explora la clasificación de la lección 11. Haz clic en un nodo para <strong>expandir o colapsar</strong> sus ramas. Usa el buscador para localizar un atributo: las coincidencias se resaltarán y sus ramas se expandirán automáticamente.</p>
+<div class="buscador"><input id="q" type="search" placeholder="Buscar atributo: p. ej. omnipotencia, santidad…" aria-label="Buscar atributo"><button id="btnBuscar" type="button">Buscar</button><button id="btnLimpiar" type="button" style="background:#495057">Limpiar</button></div>
+<div class="mapa" id="mapa"></div>
+<footer>Curso Teología Sistematica I — Actividad de la lección 11 · © 2026</footer>
+</main>
+<script>
+"use strict";
+var DATOS={nombre:"Atributos de Dios",desc:"Lo que pertenece, es inherente y propio de Dios: inseparable de su naturaleza.",ref:"",hijos:[
+ {nombre:"La esencia de Dios",desc:"Lo que está detrás de toda manifestación externa: la realidad misma de la naturaleza de Dios.",ref:"",hijos:[
+  {nombre:"Espiritualidad",desc:"\"Dios es Espíritu\" (Jn. 4:24): no es una substancia material sino espiritual.",ref:"Jn. 4:24",hijos:[
+   {nombre:"Inmaterial e incorpóreo",desc:"Las manos, pies, ojos y oídos son representaciones antropomórficas y simbólicas.",ref:"Lc. 24:39"},
+   {nombre:"Invisible",desc:"Ningún hombre puede ver su esencia y vivir; los redimidos le verán.",ref:"Dt. 4:15-19; Ex. 33:20; 1 Tim. 6:16"},
+   {nombre:"Ser vivo",desc:"\"El Dios viviente\": fuente de toda vida; los ídolos están muertos.",ref:"Jos. 3:10; Jn. 5:26; Sal. 115:3-9"},
+   {nombre:"Persona",desc:"Autoconciencia y autodeterminación; intelecto, sensibilidad y voluntad.",ref:"Ex. 3:14; Job 23:13; Gn. 18:19"}
+  ]}
+ ]},
+ {nombre:"Perfecciones naturales",desc:"Pertenecen a la naturaleza o esencia de Dios. La distinción es solo para su estudio.",ref:"",hijos:[
+  {nombre:"Omnipresencia",desc:"Su infinitud en relación con sus criaturas: está dondequiera que estén. Consuelo y santo temor.",ref:"Sal. 139:7-12; He. 4:13"},
+  {nombre:"Omnisciencia",desc:"Conoce todas las cosas, actuales o posibles, pasadas, presentes y futuras; su presciencia no es causativa.",ref:"Sal. 139:1-4; Is. 46:10; Mt. 10:30"},
+  {nombre:"Omnipotencia",desc:"Puede todo lo que está en armonía con sus perfecciones; no puede mentir ni aprobar el mal.",ref:"Gn. 17:1; Job 42:2; Lc. 1:37"},
+  {nombre:"Inmutabilidad",desc:"Esencia, atributos, conciencia y voluntad invariables. No es inmovilidad: incesante actividad.",ref:"Sal. 102:27; Mal. 3:6"},
+  {nombre:"Autoexistencia (aseidad)",desc:"Tiene el fundamento de su existencia en sí mismo: \"Yo soy el que soy\".",ref:"Ex. 3:14"},
+  {nombre:"Inmensidad",desc:"Infinito en relación al espacio: no está circunscrito por él.",ref:"1 R. 8:27; Jer. 23:24"},
+  {nombre:"Eternidad",desc:"Infinito respecto del tiempo: sin principio ni fin; ve pasado y futuro como el presente.",ref:"Gn. 21:33; Sal. 90:2; Is. 57:15"}
+ ]},
+ {nombre:"Perfecciones morales",desc:"Pertenecen a su carácter y a sus relaciones con el universo.",ref:"",hijos:[
+  {nombre:"Santidad",desc:"Absolutamente separado de y exaltado sobre las criaturas; separado del mal moral y del pecado.",ref:"Is. 6:3; 1 Ped. 1:16"},
+  {nombre:"Amor",desc:"Movido eternamente a la auto-comunicación: busca el más alto bien de sus criaturas racionales.",ref:"Jn. 3:16; 1 Jn. 4:8"},
+  {nombre:"Misericordia",desc:"Bondad y amor mostrados a los que están en la miseria y en la desgracia.",ref:"Sal. 103:8-13"},
+  {nombre:"Gracia",desc:"Amor inmerecido hacia quienes están bajo sentencia de condenación; fuente de toda bendición espiritual.",ref:"Ef. 2:7-9; Tit. 2:11"},
+  {nombre:"Veracidad",desc:"Sus juicios están de acuerdo con la verdad; moralmente imposible que mienta.",ref:"Jn. 17:17; Dt. 32:4; Tit. 1:2"}
+ ]}
+]};
+function el(id){return document.getElementById(id);}
+function construirNodo(n,nivel){
+ var li=document.createElement("li");li.className="nodo nivel-"+nivel;li.dataset.nombre=n.nombre.toLowerCase()+" "+(n.desc||"").toLowerCase();
+ var fila=document.createElement("div");fila.className="fila";
+ var tieneHijos=n.hijos&&n.hijos.length;
+ if(tieneHijos){
+  var b=document.createElement("button");b.className="alternar";b.type="button";b.textContent="−";b.setAttribute("aria-expanded","true");b.setAttribute("aria-label","Expandir o colapsar "+n.nombre);
+  fila.appendChild(b);
+ }
+ var nom=document.createElement("span");nom.className="nombre";nom.textContent=n.nombre;
+ nom.setAttribute("tabindex","0");nom.setAttribute("role","button");
+ fila.appendChild(nom);
+ if(n.ref){var r=document.createElement("span");r.className="ref";r.textContent=n.ref;fila.appendChild(r);}
+ li.appendChild(fila);
+ if(n.desc){var d=document.createElement("p");d.className="desc";d.textContent=n.desc;li.appendChild(d);}
+ var hijos=document.createElement("ul");
+ if(tieneHijos){
+  n.hijos.forEach(function(h){hijos.appendChild(construirNodo(h,nivel+1));});
+  li.appendChild(hijos);
+  var alternar=function(){
+    var abierto=hijos.style.display!=="none";
+    hijos.style.display=abierto?"none":"";
+    b.textContent=abierto?"+":"−";
+    b.setAttribute("aria-expanded",abierto?"false":"true");
+  };
+  b.addEventListener("click",alternar);
+  nom.addEventListener("click",alternar);
+  nom.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();alternar();}});
+ }
+ return li;
+}
+function construir(){
+ var m=el("mapa");m.innerHTML="";
+ var ul=document.createElement("ul");ul.className="arbol";
+ ul.appendChild(construirNodo(DATOS,0));
+ m.appendChild(ul);
+}
+function buscar(){
+ var q=el("q").value.trim().toLowerCase();
+ document.querySelectorAll(".nodo").forEach(function(n){n.classList.remove("resaltado");});
+ if(!q){construir();return;}
+ document.querySelectorAll(".nodo").forEach(function(n){
+   if(n.dataset.nombre.indexOf(q)>=0){
+     n.classList.add("resaltado");
+     var p=n.parentElement;
+     while(p&&p.tagName==="UL"){p.style.display="";var padre=p.parentElement;p=padre&&padre.parentElement?padre.parentElement.parentElement:null;
+       if(padre&&padre.tagName==="UL")padre.style.display="";p=padre?padre.parentElement:null;}
+     var btn=n.querySelector(".alternar");
+     if(btn){btn.textContent="−";btn.setAttribute("aria-expanded","true");n.querySelector("ul").style.display="";}
+   }else{
+     var b=n.querySelector(".alternar");
+     if(b&&n.parentElement.classList.contains("arbol")===false){
+       // dejar como está: el filtro de abajo oculta ramas sin coincidencia
+     }
+   }
+ });
+}
+el("btnBuscar").addEventListener("click",buscar);
+el("q").addEventListener("keydown",function(e){if(e.key==="Enter")buscar();});
+el("btnLimpiar").addEventListener("click",function(){el("q").value="";construir();});
+construir();
+</script>
+</body>
+</html>

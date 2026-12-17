@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flashcards: atributos de Dios</title>
+<meta name="author" content="Curso Teología Sistematica I">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231a3a5c'/%3E%3C/svg%3E">
+<style>
+:root{--primario:#1a3a5c;--oscuro:#12283f;--suave:#e8eef5;--sec:#c9a227;--se-suave:#faf3dc;--ok:#2e7d32;--mal:#b02a37;--texto:#212529;--fondo:#f8f9fa;}
+*{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--texto);font-family:"Inter","Segoe UI",Arial,sans-serif;line-height:1.6}
+.app{max-width:820px;margin:0 auto;padding:1.4rem 1rem 2.5rem}
+h1{font-family:"Merriweather",Georgia,serif;color:var(--primario);font-size:1.4rem;margin:.2em 0 .4em}
+.instrucciones{background:var(--suave);border-left:6px solid var(--primario);border-radius:10px;padding:.8em 1em;margin-bottom:1.2rem;font-size:.95rem}
+.barra{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin:1rem 0}
+button{background:var(--primario);color:#fff;border:none;border-radius:8px;padding:.55em 1.1em;font-weight:600;cursor:pointer;font-size:.95rem}
+button:hover{background:var(--oscuro)}
+button:focus-visible{outline:3px solid var(--sec);outline-offset:2px}
+.card3d{perspective:1000px;max-width:520px;margin:0 auto}
+.card-inner{position:relative;transition:transform .55s;transform-style:preserve-3d;height:260px}
+.volteada .card-inner{transform:rotateY(180deg)}
+.cara,.reverso{position:absolute;inset:0;backface-visibility:hidden;border-radius:14px;padding:1.6rem;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.cara{background:linear-gradient(135deg,var(--primario),var(--oscuro));color:#fff}
+.cara h2{font-family:"Merriweather",Georgia,serif;margin:.2em 0;color:#fff;font-size:1.6rem}
+.cara .ref{color:var(--sec);font-weight:600;font-size:.9rem}
+.reverso{transform:rotateY(180deg);background:#fff;border:3px solid var(--sec);color:var(--texto);font-size:1rem}
+.pista{font-size:.8rem;color:#c6d3e0;margin-top:.6em;text-transform:uppercase;letter-spacing:.08em}
+.contador{display:flex;justify-content:center;gap:1.4rem;margin:.6rem 0;font-weight:700;font-size:.95rem}
+.contador .ok{color:var(--ok)}.contador .mal{color:var(--mal)}
+footer{margin-top:2rem;font-size:.8rem;color:#495057;text-align:center}
+@media(max-width:480px){.card-inner{height:300px}h1{font-size:1.15rem}}
+</style>
+</head>
+<body>
+<main class="app">
+<h1>Flashcards: los atributos de Dios</h1>
+<p class="instrucciones">Haz clic en la tarjeta (o pulsa <strong>Voltear</strong>) para ver la definición. Marca cada tarjeta con <strong>Sabida</strong> o <strong>Fallada</strong> para llevar tu conteo. Usa <strong>Mezclar</strong> para reordenar. Repasa las 22 perfecciones del curso (lección 11).</p>
+<div class="contador"><span>Aciertos: <span id="cOk" class="ok">0</span></span><span>Fallos: <span id="cMal" class="mal">0</span></span><span>Card <span id="cNum">1</span>/22</span></div>
+<div class="card3d" id="card3d">
+  <div class="card-inner" id="cardInner">
+    <div class="cara" id="cara"><span class="pista">Atributo</span><h2 id="tFront">—</h2><span class="ref" id="rFront"></span></div>
+    <div class="reverso" id="reverso"><p id="tBack">—</p></div>
+  </div>
+</div>
+<div class="barra">
+  <button id="btnAnterior" type="button">Anterior</button>
+  <button id="btnVoltear" type="button">Voltear</button>
+  <button id="btnSiguiente" type="button">Siguiente</button>
+  <button id="btnMezclar" type="button">Mezclar</button>
+  <button id="btnOk" type="button" style="background:var(--ok)">Sabida</button>
+  <button id="btnMal" type="button" style="background:var(--mal)">Fallada</button>
+</div>
+<div class="barra"><button id="btnReiniciar" type="button" style="background:#495057">Reiniciar actividad</button></div>
+<div class="resultado" id="resultado" role="status" aria-live="polite"></div>
+<footer>Curso Teología Sistematica I — Actividad de repaso · © 2026</footer>
+</main>
+<script>
+"use strict";
+var ATRIBUTOS=[
+ {n:"Espiritualidad",r:"Jn. 4:24",d:"Dios no es una substancia material sino espiritual: inmaterial, incorpóreo, invisible, vivo y personal."},
+ {n:"Inmaterialidad",r:"Lc. 24:39",d:"Dios no tiene cuerpo material; las menciones de manos, pies, ojos y oídos son representaciones antropomórficas y simbólicas."},
+ {n:"Invisibilidad",r:"Ex. 33:20; 1 Tim. 6:16",d:"Ningún hombre puede ver a Dios en su esencia y vivir; los redimidos le verán un día (Sal. 17:15; 1 Jn. 3:2)."},
+ {n:"Vida (ser viviente)",r:"Jos. 3:10; Sal. 84:2",d:"Dios es el Dios viviente: fuente de toda vida vegetal, animal, humana, espiritual y eterna; los ídolos están muertos."},
+ {n:"Personalidad",r:"Ex. 3:14; Job 23:13",d:"Dios posee autoconciencia y autodeterminación, intelecto, sensibilidad y voluntad."},
+ {n:"Omnipresencia",r:"Sal. 139:7-12",d:"Su infinitud en relación con sus criaturas: está dondequiera que estén. Fuente de consuelo y de santo temor."},
+ {n:"Omnisciencia",r:"Sal. 139:1-4; Is. 46:10",d:"Conocimiento infinito de sí mismo y de todas las cosas, actuales o posibles, pasadas, presentes y futuras. Su presciencia no es causativa."},
+ {n:"Omnipotencia",r:"Gn. 17:1; Lc. 1:37",d:"Puede hacer todo lo que está en armonía con sus perfecciones; no puede mentir, negarse a sí mismo ni aprobar el mal."},
+ {n:"Inmutabilidad",r:"Sal. 102:27; Mal. 3:6",d:"Su esencia, atributos, conciencia y voluntad son invariables. No es inmovilidad: es infinito en energía e incesante en actividad."},
+ {n:"Autoexistencia (aseidad)",r:"Ex. 3:14",d:"Tiene el fundamento de su existencia en sí mismo: \"Yo soy el que soy\". Existe por la necesidad de su naturaleza."},
+ {n:"Inmensidad",r:"1 R. 8:27; Jer. 23:24",d:"Su infinitud en relación al espacio: no está limitado ni circunscrito por el espacio; el cielo y el cielo de los cielos no lo contienen."},
+ {n:"Eternidad",r:"Gn. 21:33; Sal. 90:2",d:"Es infinito respecto del tiempo: sin principio ni fin, libre de toda sucesión; ve pasado y futuro como el presente."},
+ {n:"Santidad",r:"Is. 6:3; 1 Ped. 1:16",d:"Está absolutamente separado de y exaltado sobre todas sus criaturas, y separado del mal moral y del pecado."},
+ {n:"Amor",r:"Jn. 3:16; 1 Jn. 4:8",d:"Perfección por la cual Dios es movido eternamente a la auto-comunicación: se imparte a sí mismo buscando el más alto bien de sus criaturas."},
+ {n:"Misericordia",r:"Sal. 103:8-13",d:"La bondad y amor de Dios mostrados a aquellos que están en la miseria y en la desgracia."},
+ {n:"Gracia",r:"Ef. 2:7-9; Tit. 2:11",d:"Bondad o amor inmerecido de Dios hacia quienes están bajo sentencia de condenación; fuente de toda bendición espiritual del pecador."},
+ {n:"Veracidad",r:"Jn. 17:17; Dt. 32:4",d:"Todos sus juicios están de acuerdo con la verdad; su excelencia infinita hace moralmente imposible que mienta."},
+ {n:"Justicia",r:"Sal. 89:14",d:"Ejecuta lo recto: trata conforme a la santidad de su ley, juzgando el bien y el mal con perfecta rectitud."},
+ {n:"Bondad",r:"Sal. 34:8; Ro. 2:4",d:"Perfección que lo mueve a tratar a sus criaturas con generosidad y benevolencia; su bondad conduce al arrepentimiento."},
+ {n:"Sabiduría",r:"Ro. 11:33",d:"Elige los mejores medios y fines para alcanzar sus propósitos: \"¡Oh profundidad de las riquezas de la sabiduría de Dios!\""},
+ {n:"Trascendencia",r:"Is. 57:15",d:"Dios no está limitado por el tiempo ni el espacio: está por encima de ambos; habita en la eternidad."},
+ {n:"Inmanencia",r:"Hch. 17:27-28",d:"Dios mora en el espacio y en el tiempo: no está lejos de cada uno de nosotros, pues en él vivimos, y nos movemos, y existimos."}
+];
+var i=0,orden=null,ok=0,mal=0,respondidas={};
+function el(id){return document.getElementById(id);}
+function pintar(){
+ var a=orden[i];
+ el("tFront").textContent=a.n;
+ el("rFront").textContent=a.r;
+ el("tBack").textContent=a.d;
+ el("cNum").textContent=i+1;
+ el("cOk").textContent=ok;el("cMal").textContent=mal;
+ var ya=respondidas[i];
+ el("btnOk").disabled=!!ya;el("btnMal").disabled=!!ya;
+ if(i===orden.length-1)fin();
+}
+function fin(){
+ var total=ok+mal,pct=total?Math.round(ok/total*100):0;
+ el("resultado").textContent="Repaso finalizado: "+ok+" sabidas de "+total+" ("+pct+"%). Usa Reiniciar actividad para volver a empezar.";
+ guardar();
+}
+function guardar(){
+ try{localStorage.setItem("ts1:actividad:flashcards-atributos",JSON.stringify({ok:ok,mal:mal,fecha:new Date().toISOString()}));}catch(e){}
+}
+el("btnVoltear").addEventListener("click",function(){el("card3d").classList.toggle("volteada");});
+el("btnAnterior").addEventListener("click",function(){el("card3d").classList.remove("volteada");i=(i-1+orden.length)%orden.length;pintar();});
+el("btnSiguiente").addEventListener("click",function(){el("card3d").classList.remove("volteada");i=(i+1)%orden.length;pintar();});
+el("btnMezclar").addEventListener("click",function(){orden.sort(function(){return Math.random()-0.5;});i=0;el("card3d").classList.remove("volteada");pintar();});
+el("btnOk").addEventListener("click",function(){respondidas[i]=true;ok++;el("card3d").classList.remove("volteada");i=(i+1)%orden.length;pintar();});
+el("btnMal").addEventListener("click",function(){respondidas[i]=true;mal++;el("card3d").classList.remove("volteada");i=(i+1)%orden.length;pintar();});
+el("btnReiniciar").addEventListener("click",function(){i=0;ok=0;mal=0;respondidas={};orden=ATRIBUTOS.slice();el("card3d").classList.remove("volteada");el("resultado").textContent="";pintar();});
+document.getElementById("card3d").addEventListener("click",function(ev){if(ev.target.tagName!=="BUTTON")el("btnVoltear").click();});
+orden=ATRIBUTOS.slice();pintar();
+</script>
+</body>
+</html>

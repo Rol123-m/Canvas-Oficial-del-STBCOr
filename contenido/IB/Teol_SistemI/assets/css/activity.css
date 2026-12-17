@@ -1,0 +1,120 @@
+/* ============================================================
+   activity.css — Lenguaje visual común para actividades y juegos
+   Curso: Teología Sistemática I (2026)
+
+   NOTA: Las 13 actividades incluidas son 100% autocontenidas
+   (CSS y JS embebidos) para funcionar en cualquier LMS sin
+   depender de assets externos. Este archivo documenta el
+   lenguaje visual compartido y sirve de base para actividades
+   personalizadas que sí puedan depender de /assets.
+   ============================================================ */
+
+:root {
+  --act-fondo: #f8f9fa;
+  --act-primario: #1a3a5c;
+  --act-secundario: #c9a227;
+  --act-acento: #2e7d32;
+  --act-error: #b02a37;
+  --act-texto: #212529;
+}
+
+.act-app {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 2.5rem;
+  background: var(--act-fondo);
+  color: var(--act-texto);
+  font-family: "Inter", "Segoe UI", Roboto, Arial, sans-serif;
+}
+.act-app h1 {
+  font-family: "Merriweather", Georgia, serif;
+  color: var(--act-primario);
+}
+.act-instrucciones {
+  background: #e8eef5;
+  border-left: 6px solid var(--act-primario);
+  border-radius: 10px;
+  padding: 0.9em 1.1em;
+  margin-bottom: 1.2rem;
+}
+.act-barra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: center;
+  margin: 1rem 0;
+}
+.act-barra button {
+  background: var(--act-primario);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.55em 1.1em;
+  font-weight: 600;
+  cursor: pointer;
+}
+.act-barra button:hover { background: #12283f; }
+.act-puntuacion {
+  background: #fff;
+  border: 2px dashed var(--act-secundario);
+  border-radius: 10px;
+  text-align: center;
+  padding: 1rem;
+  font-weight: 700;
+  color: var(--act-primario);
+}
+.act-ok { color: var(--act-acento); font-weight: 700; }
+.act-mal { color: var(--act-error); font-weight: 700; }
+
+/* Tarjetas volteables (flashcards) */
+.act-card3d { perspective: 1000px; }
+.act-card-inner {
+  position: relative;
+  transition: transform 0.6s;
+  transform-style: preserve-3d;
+}
+.act-card3d.volteada .act-card-inner { transform: rotateY(180deg); }
+.act-cara, .act-reverso {
+  backface-visibility: hidden;
+  border-radius: 12px;
+  padding: 1.5rem;
+  min-height: 210px;
+}
+.act-reverso { transform: rotateY(180deg); }
+
+/* Zonas de arrastre */
+.act-zona {
+  border: 2px dashed var(--act-primario);
+  border-radius: 12px;
+  padding: 1rem;
+  min-height: 140px;
+  background: #fff;
+}
+.act-zona.sobre { background: #e8eef5; border-style: solid; }
+.act-ficha {
+  background: #fff;
+  border: 1px solid #d7dde3;
+  border-left: 5px solid var(--act-secundario);
+  border-radius: 8px;
+  padding: 0.5em 0.8em;
+  margin: 0.4em 0;
+  cursor: grab;
+  user-select: none;
+  font-size: 0.95rem;
+}
+.act-ficha.drag { opacity: 0.45; }
+
+/* Progreso */
+.act-progreso {
+  height: 12px;
+  background: #d7dde3;
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 1rem 0;
+}
+.act-progreso > div {
+  height: 100%;
+  background: linear-gradient(90deg, var(--act-primario), var(--act-secundario));
+  width: 0;
+  transition: width 0.25s ease;
+}

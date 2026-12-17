@@ -1,0 +1,233 @@
+{
+  "curso": "Teologia Sistematica I",
+  "autor": "Curso Teologia Sistematica I",
+  "anio": 2026,
+  "total": 45,
+  "terminos": [
+    {
+      "termino": "Doctrina",
+      "definicion": "Enseñanza, lo que se enseña. Opinión que uno o varios autores sostienen y transmiten en cuanto a alguna materia.",
+      "leccion": 1
+    },
+    {
+      "termino": "Revelación",
+      "definicion": "Proceso por medio del cual Dios se descubre a sí mismo o comunica la verdad de sí mismo a los hombres, quienes no llegarían a conocerle de otra manera.",
+      "leccion": 3
+    },
+    {
+      "termino": "Revelación general",
+      "definicion": "Revelación de Dios por medio de la historia, la conciencia y la creación. Conoce a Dios como Creador, pero no declara qué desea Él del hombre.",
+      "leccion": 3
+    },
+    {
+      "termino": "Revelación especial",
+      "definicion": "Revelación por medio de la Palabra: la Palabra Encarnada (Jesucristo) y la Palabra Escrita (la Biblia).",
+      "leccion": 3
+    },
+    {
+      "termino": "Teofanía",
+      "definicion": "Manifestación visible de Dios hallada en la Palabra Escrita (junto a profecías, milagros y visiones).",
+      "leccion": 3
+    },
+    {
+      "termino": "Inspiración",
+      "definicion": "Supervisión que Dios hizo a los autores humanos de la Biblia para que compusieran y grabaran sin error su mensaje en las palabras de los escritos originales (Ryrie).",
+      "leccion": 4
+    },
+    {
+      "termino": "Teópneustos",
+      "definicion": "Término griego de 2 Tim. 3:16: Theos (Dios) + pneo (respirar). \"Inspirado de Dios\"; en latín inspirare, respirar en.",
+      "leccion": 4
+    },
+    {
+      "termino": "Canon",
+      "definicion": "Colección de escritos reconocidos como Palabra de Dios. En el AT era un canon fijo al que solo Dios podía añadir; hoy está completo con AT y NT.",
+      "leccion": 6
+    },
+    {
+      "termino": "Doctrinas fundamentales",
+      "definicion": "Aquellas cuya negación implica fundamentalmente la pérdida de la fe y la salvación: son el fundamento mismo de la fe cristiana (Quenstedt).",
+      "leccion": 5
+    },
+    {
+      "termino": "Doctrinas no fundamentales",
+      "definicion": "Parte de la doctrina cristiana que uno puede desconocer u omitir y ser salvo; fortalecen la fe que ya existe (p. ej. ángeles, Anticristo, Milenio, Armagedón).",
+      "leccion": 5
+    },
+    {
+      "termino": "Prueba triple de Vicente de Lérins",
+      "definicion": "Criterio para doctrinas de primer orden: ha sido creída en todas partes, siempre y por todos los cristianos.",
+      "leccion": 5
+    },
+    {
+      "termino": "Doctrinas de segundo orden",
+      "definicion": "Esenciales para ordenar la vida de la iglesia pero no para el evangelio; los cristianos genuinos pueden discrepar (p. ej. bautismo de niños).",
+      "leccion": 5
+    },
+    {
+      "termino": "Doctrinas de tercer orden",
+      "definicion": "No esenciales ni para el evangelio ni para el orden de la iglesia; abiertas al diálogo pacífico.",
+      "leccion": 5
+    },
+    {
+      "termino": "Crítica textual",
+      "definicion": "Disciplina que estudia y compara los manuscritos bíblicos para determinar el texto original frente a las variantes de los copistas.",
+      "leccion": 7
+    },
+    {
+      "termino": "Contradicciones externas",
+      "definicion": "Aparentes discrepancias históricas de la Biblia (en contraste con las internas, que se referirían a la doctrina).",
+      "leccion": 7
+    },
+    {
+      "termino": "Revelación parcial",
+      "definicion": "Explicación ante doctrinas que parecen contradictorias: nuestro conocimiento es parcial y se perfeccionará en la gloria (1 Co. 13:9-12).",
+      "leccion": 7
+    },
+    {
+      "termino": "Griego koiné",
+      "definicion": "Lenguaje popular y universal del tiempo del NT, escogido por el Espíritu para que la masa humilde entendiera los escritos.",
+      "leccion": 8
+    },
+    {
+      "termino": "Autoridad divina de las Escrituras",
+      "definicion": "Cualidad peculiar de la Biblia según la cual, como Palabra de Dios, exige obediencia de todos los hombres y es la única fuente y norma de la fe y vida cristiana.",
+      "leccion": 9
+    },
+    {
+      "termino": "Perspicuidad",
+      "definicion": "Claridad de la Biblia como palabra de Dios: uno de sus atributos junto con la autoridad y la eficacia.",
+      "leccion": 9
+    },
+    {
+      "termino": "Función normativa (canónica)",
+      "definicion": "Las Escrituras como única regla de la fe: función directiva (dirige al pensamiento hacia la verdad) y correctiva (corrige el error).",
+      "leccion": 9
+    },
+    {
+      "termino": "Teología",
+      "definicion": "El estudio de Dios y de las cosas divinas; pensar acerca de Dios y expresar esos pensamientos de alguna manera (Ryrie).",
+      "leccion": 10
+    },
+    {
+      "termino": "Argumento cosmológico",
+      "definicion": "Infiere la existencia de Dios de la necesidad de una causa adecuada y primera para el universo.",
+      "leccion": 10
+    },
+    {
+      "termino": "Argumento teleológico",
+      "definicion": "El orden, la complejidad y los fines del universo son evidencia de un diseñador inteligente.",
+      "leccion": 10
+    },
+    {
+      "termino": "Argumento ontológico",
+      "definicion": "El hombre tiene la idea de un ser absolutamente perfecto; la existencia es atributo de la perfección, por lo que tal ser debe existir.",
+      "leccion": 10
+    },
+    {
+      "termino": "Argumento moral",
+      "definicion": "La conciencia, ley moral interna, señala la existencia de un Legislador y Juez (Ro. 1:19-32; 2:14-16).",
+      "leccion": 10
+    },
+    {
+      "termino": "Argumento histórico",
+      "definicion": "La dirección soberana de Dios en la historia, visible en el cumplimiento profético.",
+      "leccion": 10
+    },
+    {
+      "termino": "Argumento religioso",
+      "definicion": "Deriva sus pruebas de la experiencia personal y religiosa: vidas transformadas y milagros como hechos reales.",
+      "leccion": 10
+    },
+    {
+      "termino": "Esencia",
+      "definicion": "Lo que está debajo o detrás de toda manifestación externa: la realidad misma de una cosa, lo básico de la naturaleza de Dios.",
+      "leccion": 11
+    },
+    {
+      "termino": "Espiritualidad",
+      "definicion": "Perfección por la cual Dios no es substancia material sino espiritual: inmaterial, invisible, vivo y personal (Jn. 4:24).",
+      "leccion": 11
+    },
+    {
+      "termino": "Antropomorfismo",
+      "definicion": "Representación simbólica de Dios con rasgos humanos (manos, ojos, oídos) para traer lo infinito dentro de la aprehensión de lo finito.",
+      "leccion": 11
+    },
+    {
+      "termino": "Autoconciencia y autodeterminación",
+      "definicion": "Esencia de la personalidad; las Escrituras las atribuyen a Dios (Ex. 3:14; Job 23:13).",
+      "leccion": 11
+    },
+    {
+      "termino": "Perfecciones naturales",
+      "definicion": "Atributos que pertenecen a la naturaleza o esencia de Dios: omnipresencia, omnisciencia, omnipotencia, inmutabilidad, autoexistencia, inmensidad y eternidad.",
+      "leccion": 11
+    },
+    {
+      "termino": "Perfecciones morales",
+      "definicion": "Atributos que pertenecen al carácter y relaciones de Dios con el universo: santidad, amor, misericordia, gracia y veracidad.",
+      "leccion": 11
+    },
+    {
+      "termino": "Aseidad (autoexistencia)",
+      "definicion": "Dios tiene el fundamento de su existencia en sí mismo: \"Yo soy el que soy\" (Ex. 3:14).",
+      "leccion": 11
+    },
+    {
+      "termino": "Presciencia",
+      "definicion": "Conocimiento previo de Dios del futuro; no es causativa: las acciones libres son previstas porque se realizarán.",
+      "leccion": 11
+    },
+    {
+      "termino": "Trinidad",
+      "definicion": "Unión de tres personas (Padre, Hijo y Espíritu Santo) en una divinidad: un Dios en cuanto sustancia, tres personas en cuanto a la individualidad (Webster).",
+      "leccion": 12
+    },
+    {
+      "termino": "Escudo de la Trinidad",
+      "definicion": "Diagrama clásico: el Padre es Dios, el Hijo es Dios y el Espíritu es Dios; pero el Padre no es el Hijo, ni el Hijo el Espíritu, ni el Espíritu el Padre.",
+      "leccion": 12
+    },
+    {
+      "termino": "Credo de Atanasio",
+      "definicion": "Confesión que describe (no explica) la Trinidad: un solo Dios en la Trinidad y la Trinidad en la unidad, sin mezclar las personas ni dividir la esencia.",
+      "leccion": 12
+    },
+    {
+      "termino": "Modalismo",
+      "definicion": "Herejía que enseñaba que Dios es una sola persona que se manifiesta como Padre, Hijo y Espíritu Santo, como un actor con diferentes máscaras o modos.",
+      "leccion": 12
+    },
+    {
+      "termino": "Parcialismo",
+      "definicion": "Error de dividir la naturaleza divina en partes (analogías del trébol o del huevo), cuando cada persona tiene toda la esencia divina.",
+      "leccion": 12
+    },
+    {
+      "termino": "Triteísmo",
+      "definicion": "Herejía que afirma que hay tres dioses; excluida por el monoteísmo bíblico (Dt. 6:4) y por el Credo Atanasiano.",
+      "leccion": 12
+    },
+    {
+      "termino": "Arrianismo",
+      "definicion": "Herejía que negaba la plena deidad del Hijo, presentándolo como criatura inferior; refutada por Col. 2:9 y Mt. 28:19.",
+      "leccion": 12
+    },
+    {
+      "termino": "Subordinación (oficial)",
+      "definicion": "Desigualdad en el oficio entre las personas de la Trinidad (el Padre envía al Hijo), sin tocar la igualdad de naturaleza.",
+      "leccion": 12
+    },
+    {
+      "termino": "Ateísmo",
+      "definicion": "Postura que niega la existencia de Dios; contradicha por la primera implicación de la revelación.",
+      "leccion": 3
+    },
+    {
+      "termino": "Agnosticismo",
+      "definicion": "Postura que afirma que Dios no puede ser conocido; contradicha por la segunda implicación de la revelación.",
+      "leccion": 3
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "curso": "Teologia Sistematica I",
+  "autor": "Curso Teologia Sistematica I",
+  "anio": 2026,
+  "actividades_transversales": [
+    {
+      "archivo": "quiz-opcion-multiple.html",
+      "alcance": "Lecciones 1-12 (banco de 32 preguntas)"
+    },
+    {
+      "archivo": "verdadero-falso-feedback.html",
+      "alcance": "Lecciones 1-12 (15 afirmaciones)"
+    }
+  ],
+  "presentaciones_transversales": [
+    "00-bienvenida-syllabus.pptx",
+    "repaso-parcial-1.pptx",
+    "repaso-parcial-2.pptx",
+    "repaso-final.pptx"
+  ],
+  "examen_general": "examenes/Examenes_Teologia_Sistematica_I.docx",
+  "lecciones": [
+    {
+      "numero": 1,
+      "titulo": "Introducción: ¿Qué es la doctrina?",
+      "html": "lecciones/leccion-01-introduccion-doctrina.html",
+      "actividades": [],
+      "pptx": "presentaciones/01-leccion-introduccion.pptx",
+      "evaluacion": "Parcial 1",
+      "evaluacion_final": "Examen Final"
+    },
+    {
+      "numero": 2,
+      "titulo": "La importancia del estudio de las doctrinas bíblicas",
+      "html": "lecciones/leccion-02-importancia-estudio-doctrinal.html",
+      "actividades": [],
+      "pptx": "presentaciones/02-leccion-importancia.pptx",
+      "evaluacion": "Parcial 1",
+      "evaluacion_final": "Examen Final"
+    },
+    {
+      "numero": 3,
+      "titulo": "El hecho de la revelación: general y especial",
+      "html": "lecciones/leccion-03-revelacion-general-especial.html",
+      "actividades": [
+        "actividades/linea-tiempo-revelacion.html"
+      ],
+      "pptx": "presentaciones/03-leccion-revelacion.pptx",
+      "evaluacion": "Parcial 1",
+      "evaluacion_final": "Examen Final"
+    },
+    {
+      "numero": 4,
+      "titulo": "La inspiración de las Escrituras",
+      "html": "lecciones/leccion-04-inspiracion.html",
+      "actividades": [
+        "actividades/fill-blanks-inspiracion.html",
+        "actividades/estudio-caso-inspiracion.html"
+      ],
+      "pptx": "presentaciones/04-leccion-inspiracion.pptx",
+      "evaluacion": "Parcial 1",
+      "evaluacion_final": "Examen Final"
+    },
+    {
+      "numero": 5,
+      "titulo": "Doctrinas fundamentales y no fundamentales",
+      "html": "lecciones/leccion-05-doctrinas-fundamentales-no-fundamentales.html",
+      "actividades": [
+        "actividades/drag-drop-ordenes-doctrinales.html",
+        "actividades/arbol-decision-fundamental.html"
+      ],
+      "pptx": "presentaciones/05-leccion-fundamentales.pptx",
+      "evaluacion": "Parcial 1",
+      "evaluacion_final": "Examen Final"
+    },
+    {
+      "numero": 6,
+      "titulo": "Las Sagradas Escrituras: única fuente y norma de la fe",
+      "html": "lecciones/leccion-06-escrituras-fuente-norma-fe.html",
+      "actividades": [],
+      "pptx": "presentaciones/06-leccion-escrituras-norma.pptx",
+      "evaluacion": "Parcial 1",
+      "evaluacion_final": "Examen Final"
+    },
+    {
+      "numero": 7,
+      "titulo": "Objeciones a la doctrina de la inspiración (Parte 1)",
+      "html": "lecciones/leccion-07-objeciones-inspiracion-parte1.html",
+      "actividades": [
+        "actividades/estudio-caso-inspiracion.html"
+      ],
+      "pptx": "presentaciones/07-leccion-objeciones-parte1.pptx",
+      "evaluacion": "Parcial 1",
+      "evaluacion_final": "Examen Final"
+    },
+    {
+      "numero": 8,
+      "titulo": "Objeciones a la doctrina de la inspiración (Parte 2)",
+      "html": "lecciones/leccion-08-objeciones-inspiracion-parte2.html",
+      "actividades": [
+        "actividades/estudio-caso-inspiracion.html"
+      ],
+      "pptx": "presentaciones/08-leccion-objeciones-parte2.pptx",
+      "evaluacion": "Parcial 1",
+      "evaluacion_final": "Examen Final"
+    },
+    {
+      "numero": 9,
+      "titulo": "El rechazamiento de la inspiración y la autoridad divina de las Escrituras",
+      "html": "lecciones/leccion-09-rechazamiento-autoridad-escrituras.html",
+      "actividades": [],
+      "pptx": "presentaciones/09-leccion-rechazamiento-autoridad.pptx",
+      "evaluacion": "Parcial 1",
+      "evaluacion_final": "Examen Final"
+    },
+    {
+      "numero": 10,
+      "titulo": "La doctrina de Dios: su existencia",
+      "html": "lecciones/leccion-10-doctrina-dios-existencia.html",
+      "actividades": [
+        "actividades/matching-argumentos-existencia.html"
+      ],
+      "pptx": "presentaciones/10-leccion-dios-existencia.pptx",
+      "evaluacion": "Parcial 2",
+      "evaluacion_final": "Examen Final"
+    },
+    {
+      "numero": 11,
+      "titulo": "La naturaleza de Dios: esencia y atributos",
+      "html": "lecciones/leccion-11-naturaleza-dios-atributos.html",
+      "actividades": [
+        "actividades/flashcards-atributos.html",
+        "actividades/mapa-mental-atributos.html"
+      ],
+      "pptx": "presentaciones/11-leccion-dios-atributos.pptx",
+      "evaluacion": "Parcial 2",
+      "evaluacion_final": "Examen Final"
+    },
+    {
+      "numero": 12,
+      "titulo": "La Santísima Trinidad",
+      "html": "lecciones/leccion-12-santisima-trinidad.html",
+      "actividades": [
+        "actividades/escudo-trinidad-interactivo.html",
+        "actividades/comparador-herejias.html"
+      ],
+      "pptx": "presentaciones/12-leccion-trinidad.pptx",
+      "evaluacion": "Parcial 2",
+      "evaluacion_final": "Examen Final"
+    }
+  ]
+}

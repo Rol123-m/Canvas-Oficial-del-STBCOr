@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MANIFEST — Recursos didácticos de Teología Sistemática I</title>
+<meta name="author" content="Curso Teología Sistematica I">
+<style>
+:root{--primario:#1a3a5c;--oscuro:#12283f;--sec:#c9a227;--sec-suave:#faf3dc;--fondo:#f8f9fa;--texto:#212529;--borde:#d7dde3;--ok:#2e7d32}
+*{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--texto);font-family:"Inter","Segoe UI",Arial,sans-serif;line-height:1.65}
+.hoja{max-width:1080px;margin:0 auto;padding:2rem 1.4rem 3rem}
+h1{font-family:Georgia,serif;color:var(--primario);font-size:1.7rem;margin:.1em 0}
+h2{font-family:Georgia,serif;color:var(--primario);margin-top:2rem;border-bottom:3px solid var(--sec);padding-bottom:.25em}
+.meta{background:var(--sec-suave);border-left:6px solid var(--sec);border-radius:10px;padding:.9em 1.1em;font-size:.95rem}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:.85rem;margin:1rem 0}
+th,td{border:1px solid var(--borde);padding:.5em .7em;text-align:left;vertical-align:top}
+th{background:var(--primario);color:#fff;position:sticky;top:0}
+code{background:#eef2f6;border-radius:4px;padding:.08em .4em;font-size:.82em}
+pre{background:var(--oscuro);color:#e6ecf3;border-radius:10px;padding:1rem 1.2rem;overflow:auto;font-size:.85rem}
+pre code{background:none;color:inherit}
+ul{margin:.4em 0;padding-left:1.5em}li{margin:.3em 0}
+footer{margin-top:2.5rem;font-size:.8rem;color:#606a75;text-align:center}
+</style>
+</head>
+<body>
+<div class="hoja">
+<h1>MANIFEST — Recursos didácticos de Teología Sistemática I</h1>
+<div class="meta"><strong>Autor:</strong> Curso Teología Sistemática I · <strong>Año:</strong> 2026 · <strong>Licencia:</strong> uso educativo.<br>
+Destino: integración en un LMS existente (Moodle, WordPress/LMS, Google Classroom…). Sin landing, dashboard ni navegación global: cada recurso es autocontenido y la plataforma gestiona la navegación.</div>
+
+<h2>1. Contenido del paquete</h2>
+<ul>
+<li><strong>12 lecciones HTML</strong> con objetivo, tiempo, cajas didácticas, citas bíblicas, tooltips de glosario, cuestionario de 5 preguntas autocorregible y botón «Marcar como completada» (localStorage + evento <code>lesson:completed</code>).</li>
+<li><strong>13 actividades HTML autocontenidas</strong> (CSS y JS embebidos, listas para iframe).</li>
+<li><strong>16 presentaciones PPTX</strong> (12 lecciones + bienvenida + 3 repasos) con notas del presentador.</li>
+<li><strong>1 documento DOCX</strong> con los tres exámenes, claves, pautas, rúbricas y baremo.</li>
+<li><strong>JSON de datos</strong> (banco de preguntas, glosario de 45 términos, mapa de lecciones) y <strong>assets compartidos</strong>.</li>
+</ul>
+
+<h2>2. Árbol de carpetas</h2>
+<pre>Recursos_Teologia_Sistematica_I/
+├── MANIFEST.md
+├── MANIFEST.html
+├── assets/
+│   ├── css/
+│   │   ├── activity.css
+│   │   ├── base.css
+│   │   └── lesson.css
+│   ├── js/
+│   │   ├── progress.js
+│   │   ├── quiz-engine.js
+│   │   └── utils.js
+│   ├── img/
+│   │   ├── escudo-trinidad.svg
+│   │   └── favicon.svg
+│   ├── fonts/
+│   │   └── (vacío — las fuentes se cargan por CDN con fallback del sistema)
+├── datos/
+│   ├── glosario.json
+│   ├── mapa-lecciones.json
+│   └── preguntas-quiz.json
+├── examenes/
+│   └── Examenes_Teologia_Sistematica_I.docx
+├── lecciones/
+│   ├── leccion-01-introduccion-doctrina.html
+│   ├── leccion-02-importancia-estudio-doctrinal.html
+│   ├── leccion-03-revelacion-general-especial.html
+│   ├── leccion-04-inspiracion.html
+│   ├── leccion-05-doctrinas-fundamentales-no-fundamentales.html
+│   ├── leccion-06-escrituras-fuente-norma-fe.html
+│   ├── leccion-07-objeciones-inspiracion-parte1.html
+│   ├── leccion-08-objeciones-inspiracion-parte2.html
+│   ├── leccion-09-rechazamiento-autoridad-escrituras.html
+│   ├── leccion-10-doctrina-dios-existencia.html
+│   ├── leccion-11-naturaleza-dios-atributos.html
+│   └── leccion-12-santisima-trinidad.html
+├── actividades/
+│   ├── arbol-decision-fundamental.html
+│   ├── buscador-pasajes-biblicos.html
+│   ├── comparador-herejias.html
+│   ├── drag-drop-ordenes-doctrinales.html
+│   ├── escudo-trinidad-interactivo.html
+│   ├── estudio-caso-inspiracion.html
+│   ├── fill-blanks-inspiracion.html
+│   ├── flashcards-atributos.html
+│   ├── linea-tiempo-revelacion.html
+│   ├── mapa-mental-atributos.html
+│   ├── matching-argumentos-existencia.html
+│   ├── quiz-opcion-multiple.html
+│   └── verdadero-falso-feedback.html
+├── presentaciones/
+│   ├── 00-bienvenida-syllabus.pptx
+│   ├── 01-leccion-introduccion.pptx
+│   ├── 02-leccion-importancia.pptx
+│   ├── 03-leccion-revelacion.pptx
+│   ├── 04-leccion-inspiracion.pptx
+│   ├── 05-leccion-fundamentales.pptx
+│   ├── 06-leccion-escrituras-norma.pptx
+│   ├── 07-leccion-objeciones-parte1.pptx
+│   ├── 08-leccion-objeciones-parte2.pptx
+│   ├── 09-leccion-rechazamiento-autoridad.pptx
+│   ├── 10-leccion-dios-existencia.pptx
+│   ├── 11-leccion-dios-atributos.pptx
+│   ├── 12-leccion-trinidad.pptx
+│   ├── repaso-final.pptx
+│   ├── repaso-parcial-1.pptx
+│   └── repaso-parcial-2.pptx</pre>
+
+<h2>3. Tabla completa de archivos</h2>
+<table>
+<thead><tr><th>Ruta</th><th>Tipo</th><th>Descripción</th><th>Lección</th><th>Cómo integrar</th></tr></thead>
+<tbody>
+<tr><td><code>actividades/arbol-decision-fundamental.html</code></td><td>Actividad HTML</td><td>Árbol de decisión: ¿es doctrina fundamental? con resultado y ejemplos.</td><td>Lección 5</td><td>iframe (autocontenida; sin dependencias de assets)</td></tr>
+<tr><td><code>actividades/buscador-pasajes-biblicos.html</code></td><td>Actividad HTML</td><td>Buscador de los pasajes bíblicos del curso; filtros por libro y tema; enlace a BibleGateway.</td><td>Lección 1-12</td><td>iframe (autocontenida; sin dependencias de assets)</td></tr>
+<tr><td><code>actividades/comparador-herejias.html</code></td><td>Actividad HTML</td><td>Tabla dinámica: modalismo, triteísmo, arrianismo y parcialismo vs. ortodoxia; filtros.</td><td>Lección 12</td><td>iframe (autocontenida; sin dependencias de assets)</td></tr>
+<tr><td><code>actividades/drag-drop-ordenes-doctrinales.html</code></td><td>Actividad HTML</td><td>Arrastrar 12 doctrinas a los tres órdenes doctrinales; ratón y táctil (pointer events).</td><td>Lección 5</td><td>iframe (autocontenida; sin dependencias de assets)</td></tr>
+<tr><td><code>actividades/escudo-trinidad-interactivo.html</code></td><td>Actividad HTML</td><td>Escudo de la Trinidad por zonas: qué afirma cada zona y qué herejía evita; resumen del Credo de Atanasio.</td><td>Lección 12</td><td>iframe (autocontenida; sin dependencias de assets)</td></tr>
+<tr><td><code>actividades/estudio-caso-inspiracion.html</code></td><td>Actividad HTML</td><td>Caso «un amigo niega la inspiración»; respuesta con rúbrica de autoevaluación; guarda borrador.</td><td>Lección 4, 7-9</td><td>iframe (autocontenida; sin dependencias de assets)</td></tr>
+<tr><td><code>actividades/fill-blanks-inspiracion.html</code></td><td>Actividad HTML</td><td>Texto con 10 espacios sobre la inspiración; validación sin acentos ni mayúsculas; pistas.</td><td>Lección 4</td><td>iframe (autocontenida; sin dependencias de assets)</td></tr>
+<tr><td><code>actividades/flashcards-atributos.html</code></td><td>Actividad HTML</td><td>Tarjetas volteables (3D) con 22 atributos de Dios; conteo de aciertos y fallos; mezcla.</td><td>Lección 11</td><td>iframe (autocontenida; sin dependencias de assets)</td></tr>
+<tr><td><code>actividades/linea-tiempo-revelacion.html</code></td><td>Actividad HTML</td><td>Línea de tiempo interactiva: creación → Moisés → profetas → Cristo → apóstoles → canon → preservación.</td><td>Lección 3</td><td>iframe (autocontenida; sin dependencias de assets)</td></tr>
+<tr><td><code>actividades/mapa-mental-atributos.html</code></td><td>Actividad HTML</td><td>Mapa mental colapsable de perfecciones naturales y morales, con buscador.</td><td>Lección 11</td><td>iframe (autocontenida; sin dependencias de assets)</td></tr>
+<tr><td><code>actividades/matching-argumentos-existencia.html</code></td><td>Actividad HTML</td><td>Emparejar los 6 argumentos de la existencia de Dios con su definición.</td><td>Lección 10</td><td>iframe (autocontenida; sin dependencias de assets)</td></tr>
+<tr><td><code>actividades/quiz-opcion-multiple.html</code></td><td>Actividad HTML</td><td>Quiz de 10 preguntas al azar de un banco de 32; barra de progreso y puntuación final.</td><td>Lección 1-12</td><td>iframe (autocontenida; sin dependencias de assets)</td></tr>
+<tr><td><code>actividades/verdadero-falso-feedback.html</code></td><td>Actividad HTML</td><td>15 afirmaciones V/F con explicación inmediata y puntuación final.</td><td>Lección 1-12</td><td>iframe (autocontenida; sin dependencias de assets)</td></tr>
+<tr><td><code>assets/css/activity.css</code></td><td>CSS compartido</td><td>Lenguaje visual de las actividades (referencia para actividades personalizadas; las 13 actividades incluidas llevan el CSS embebido).</td><td>Transversal</td><td>Opcional</td></tr>
+<tr><td><code>assets/css/base.css</code></td><td>CSS compartido</td><td>Reset, variables de la paleta y tipografía del curso (Merriweather + Inter).</td><td>Transversal</td><td>Subida junto con las lecciones (ruta relativa ../assets/)</td></tr>
+<tr><td><code>assets/css/lesson.css</code></td><td>CSS compartido</td><td>Estilos de las páginas de lección: encabezado, cajas didácticas, cuestionario y pie.</td><td>Transversal</td><td>Subida junto con las lecciones</td></tr>
+<tr><td><code>assets/img/escudo-trinidad.svg</code></td><td>Imagen SVG</td><td>Escudo de la Santísima Trinidad (Padre, Hijo, Espíritu Santo y Dios).</td><td>Lección 12</td><td>Subida de archivos / img</td></tr>
+<tr><td><code>assets/img/favicon.svg</code></td><td>Imagen SVG</td><td>Favicon del curso (también embebido como data-URI en cada HTML).</td><td>Transversal</td><td>Opcional</td></tr>
+<tr><td><code>assets/js/progress.js</code></td><td>JS compartido</td><td>Guarda el progreso (ts1:leccion-N:completed) y dispara el evento lesson:completed.</td><td>Transversal</td><td>Subida junto con las lecciones</td></tr>
+<tr><td><code>assets/js/quiz-engine.js</code></td><td>JS compartido</td><td>Motor reutilizable de quizzes autocorregibles con retroalimentación inmediata.</td><td>Transversal</td><td>Subida junto con las lecciones</td></tr>
+<tr><td><code>assets/js/utils.js</code></td><td>JS compartido</td><td>Helpers: normalize (sin acentos), shuffle, escapeHtml y acceso seguro a localStorage.</td><td>Transversal</td><td>Subida junto con las lecciones</td></tr>
+<tr><td><code>datos/glosario.json</code></td><td>Datos JSON</td><td>Glosario de 45 términos con definición y lección de origen.</td><td>Transversal</td><td>Enlace o consumo por fetch (opcional)</td></tr>
+<tr><td><code>datos/mapa-lecciones.json</code></td><td>Datos JSON</td><td>Relación lección ↔ actividades ↔ PPTX ↔ examen.</td><td>Transversal</td><td>Enlace o consumo por fetch (opcional)</td></tr>
+<tr><td><code>datos/preguntas-quiz.json</code></td><td>Datos JSON</td><td>Banco de 32 preguntas de opción múltiple de todo el curso.</td><td>Transversal</td><td>Enlace o consumo por fetch (opcional)</td></tr>
+<tr><td><code>examenes/Examenes_Teologia_Sistematica_I.docx</code></td><td>Documento Word</td><td>Parcial 1, Parcial 2 y Examen Final con claves, pautas, rúbricas y baremo (secciones PARA EL DOCENTE).</td><td>Transversal</td><td>Subida directa al LMS o descarga e impresión</td></tr>
+<tr><td><code>lecciones/leccion-01-introduccion-doctrina.html</code></td><td>Lección HTML</td><td>Lección 1: Introducción: ¿Qué es la doctrina?. Con objetivo, tiempo estimado, cajas didácticas, citas bíblicas, tooltips de glosario y cuestionario autocorregible de 5 preguntas.</td><td>Lección 1</td><td>iframe (allow-scripts allow-same-origin allow-downloads; allowfullscreen)</td></tr>
+<tr><td><code>lecciones/leccion-02-importancia-estudio-doctrinal.html</code></td><td>Lección HTML</td><td>Lección 2: La importancia del estudio de las doctrinas bíblicas. Con objetivo, tiempo estimado, cajas didácticas, citas bíblicas, tooltips de glosario y cuestionario autocorregible de 5 preguntas.</td><td>Lección 2</td><td>iframe (allow-scripts allow-same-origin allow-downloads; allowfullscreen)</td></tr>
+<tr><td><code>lecciones/leccion-03-revelacion-general-especial.html</code></td><td>Lección HTML</td><td>Lección 3: El hecho de la revelación: general y especial. Con objetivo, tiempo estimado, cajas didácticas, citas bíblicas, tooltips de glosario y cuestionario autocorregible de 5 preguntas.</td><td>Lección 3</td><td>iframe (allow-scripts allow-same-origin allow-downloads; allowfullscreen)</td></tr>
+<tr><td><code>lecciones/leccion-04-inspiracion.html</code></td><td>Lección HTML</td><td>Lección 4: La inspiración de las Escrituras. Con objetivo, tiempo estimado, cajas didácticas, citas bíblicas, tooltips de glosario y cuestionario autocorregible de 5 preguntas.</td><td>Lección 4</td><td>iframe (allow-scripts allow-same-origin allow-downloads; allowfullscreen)</td></tr>
+<tr><td><code>lecciones/leccion-05-doctrinas-fundamentales-no-fundamentales.html</code></td><td>Lección HTML</td><td>Lección 5: Doctrinas fundamentales y no fundamentales. Con objetivo, tiempo estimado, cajas didácticas, citas bíblicas, tooltips de glosario y cuestionario autocorregible de 5 preguntas.</td><td>Lección 5</td><td>iframe (allow-scripts allow-same-origin allow-downloads; allowfullscreen)</td></tr>
+<tr><td><code>lecciones/leccion-06-escrituras-fuente-norma-fe.html</code></td><td>Lección HTML</td><td>Lección 6: Las Sagradas Escrituras: única fuente y norma de la fe. Con objetivo, tiempo estimado, cajas didácticas, citas bíblicas, tooltips de glosario y cuestionario autocorregible de 5 preguntas.</td><td>Lección 6</td><td>iframe (allow-scripts allow-same-origin allow-downloads; allowfullscreen)</td></tr>
+<tr><td><code>lecciones/leccion-07-objeciones-inspiracion-parte1.html</code></td><td>Lección HTML</td><td>Lección 7: Objeciones a la doctrina de la inspiración (Parte 1). Con objetivo, tiempo estimado, cajas didácticas, citas bíblicas, tooltips de glosario y cuestionario autocorregible de 5 preguntas.</td><td>Lección 7</td><td>iframe (allow-scripts allow-same-origin allow-downloads; allowfullscreen)</td></tr>
+<tr><td><code>lecciones/leccion-08-objeciones-inspiracion-parte2.html</code></td><td>Lección HTML</td><td>Lección 8: Objeciones a la doctrina de la inspiración (Parte 2). Con objetivo, tiempo estimado, cajas didácticas, citas bíblicas, tooltips de glosario y cuestionario autocorregible de 5 preguntas.</td><td>Lección 8</td><td>iframe (allow-scripts allow-same-origin allow-downloads; allowfullscreen)</td></tr>
+<tr><td><code>lecciones/leccion-09-rechazamiento-autoridad-escrituras.html</code></td><td>Lección HTML</td><td>Lección 9: El rechazamiento de la inspiración y la autoridad divina de las Escrituras. Con objetivo, tiempo estimado, cajas didácticas, citas bíblicas, tooltips de glosario y cuestionario autocorregible de 5 preguntas.</td><td>Lección 9</td><td>iframe (allow-scripts allow-same-origin allow-downloads; allowfullscreen)</td></tr>
+<tr><td><code>lecciones/leccion-10-doctrina-dios-existencia.html</code></td><td>Lección HTML</td><td>Lección 10: La doctrina de Dios: su existencia. Con objetivo, tiempo estimado, cajas didácticas, citas bíblicas, tooltips de glosario y cuestionario autocorregible de 5 preguntas.</td><td>Lección 10</td><td>iframe (allow-scripts allow-same-origin allow-downloads; allowfullscreen)</td></tr>
+<tr><td><code>lecciones/leccion-11-naturaleza-dios-atributos.html</code></td><td>Lección HTML</td><td>Lección 11: La naturaleza de Dios: esencia y atributos. Con objetivo, tiempo estimado, cajas didácticas, citas bíblicas, tooltips de glosario y cuestionario autocorregible de 5 preguntas.</td><td>Lección 11</td><td>iframe (allow-scripts allow-same-origin allow-downloads; allowfullscreen)</td></tr>
+<tr><td><code>lecciones/leccion-12-santisima-trinidad.html</code></td><td>Lección HTML</td><td>Lección 12: La Santísima Trinidad. Con objetivo, tiempo estimado, cajas didácticas, citas bíblicas, tooltips de glosario y cuestionario autocorregible de 5 preguntas.</td><td>Lección 12</td><td>iframe (allow-scripts allow-same-origin allow-downloads; allowfullscreen)</td></tr>
+<tr><td><code>presentaciones/00-bienvenida-syllabus.pptx</code></td><td>Presentación PPTX</td><td>Programa del curso, metodología, evaluación y recursos del paquete. Notas del presentador incluidas.</td><td>Transversal</td><td>Subida directa al LMS — Presentación inicial del curso</td></tr>
+<tr><td><code>presentaciones/01-leccion-introduccion.pptx</code></td><td>Presentación PPTX</td><td>Objetivos, significado de doctrina, emocionalismo, recorrido del curso. 10-15 diapositivas con notas del presentador.</td><td>Lección 1</td><td>Subida directa al LMS (módulo de archivos o presentación)</td></tr>
+<tr><td><code>presentaciones/02-leccion-importancia.pptx</code></td><td>Presentación PPTX</td><td>Las cinco razones para estudiar doctrina con sus textos. 10-15 diapositivas con notas del presentador.</td><td>Lección 2</td><td>Subida directa al LMS (módulo de archivos o presentación)</td></tr>
+<tr><td><code>presentaciones/03-leccion-revelacion.pptx</code></td><td>Presentación PPTX</td><td>Definición de revelación, canales general/especial y propósitos. 10-15 diapositivas con notas del presentador.</td><td>Lección 3</td><td>Subida directa al LMS (módulo de archivos o presentación)</td></tr>
+<tr><td><code>presentaciones/04-leccion-inspiracion.pptx</code></td><td>Presentación PPTX</td><td>Teópneustos, definición de Ryrie, inspiración vs. revelación. 10-15 diapositivas con notas del presentador.</td><td>Lección 4</td><td>Subida directa al LMS (módulo de archivos o presentación)</td></tr>
+<tr><td><code>presentaciones/05-leccion-fundamentales.pptx</code></td><td>Presentación PPTX</td><td>Fundamentales/no fundamentales y los tres órdenes doctrinales. 10-15 diapositivas con notas del presentador.</td><td>Lección 5</td><td>Subida directa al LMS (módulo de archivos o presentación)</td></tr>
+<tr><td><code>presentaciones/06-leccion-escrituras-norma.pptx</code></td><td>Presentación PPTX</td><td>Formación y cierre del canon; única fuente y norma de la fe. 10-15 diapositivas con notas del presentador.</td><td>Lección 6</td><td>Subida directa al LMS (módulo de archivos o presentación)</td></tr>
+<tr><td><code>presentaciones/07-leccion-objeciones-parte1.pptx</code></td><td>Presentación PPTX</td><td>Objeciones a-d contra la inspiración y sus respuestas. 10-15 diapositivas con notas del presentador.</td><td>Lección 7</td><td>Subida directa al LMS (módulo de archivos o presentación)</td></tr>
+<tr><td><code>presentaciones/08-leccion-objeciones-parte2.pptx</code></td><td>Presentación PPTX</td><td>Objeciones e-h contra la inspiración y sus respuestas. 10-15 diapositivas con notas del presentador.</td><td>Lección 8</td><td>Subida directa al LMS (módulo de archivos o presentación)</td></tr>
+<tr><td><code>presentaciones/09-leccion-rechazamiento-autoridad.pptx</code></td><td>Presentación PPTX</td><td>Consecuencias del rechazo y autoridad divina de las Escrituras. 10-15 diapositivas con notas del presentador.</td><td>Lección 9</td><td>Subida directa al LMS (módulo de archivos o presentación)</td></tr>
+<tr><td><code>presentaciones/10-leccion-dios-existencia.pptx</code></td><td>Presentación PPTX</td><td>Teología, definiciones de Dios y los seis argumentos de existencia. 10-15 diapositivas con notas del presentador.</td><td>Lección 10</td><td>Subida directa al LMS (módulo de archivos o presentación)</td></tr>
+<tr><td><code>presentaciones/11-leccion-dios-atributos.pptx</code></td><td>Presentación PPTX</td><td>Esencia, espiritualidad, personalidad y perfecciones naturales y morales. 10-15 diapositivas con notas del presentador.</td><td>Lección 11</td><td>Subida directa al LMS (módulo de archivos o presentación)</td></tr>
+<tr><td><code>presentaciones/12-leccion-trinidad.pptx</code></td><td>Presentación PPTX</td><td>Trinidad: fundamentación bíblica, escudo, herejías y Credo de Atanasio. 10-15 diapositivas con notas del presentador.</td><td>Lección 12</td><td>Subida directa al LMS (módulo de archivos o presentación)</td></tr>
+<tr><td><code>presentaciones/repaso-final.pptx</code></td><td>Presentación PPTX</td><td>16 diapositivas integradoras antes del Examen Final. Notas del presentador incluidas.</td><td>Transversal</td><td>Subida directa al LMS — Sesión previa al Examen Final</td></tr>
+<tr><td><code>presentaciones/repaso-parcial-1.pptx</code></td><td>Presentación PPTX</td><td>18 diapositivas de preguntas y respuestas para el Parcial 1 (lecciones 1-9). Notas del presentador incluidas.</td><td>Transversal</td><td>Subida directa al LMS — Sesión previa al Parcial 1</td></tr>
+<tr><td><code>presentaciones/repaso-parcial-2.pptx</code></td><td>Presentación PPTX</td><td>18 diapositivas de preguntas y respuestas para el Parcial 2 (lecciones 10-12). Notas del presentador incluidas.</td><td>Transversal</td><td>Subida directa al LMS — Sesión previa al Parcial 2</td></tr>
+</tbody>
+</table>
+
+<h2>4. Mapa lección → actividades → PPTX → examen</h2>
+<table>
+<thead><tr><th>N.º</th><th>Lección</th><th>HTML</th><th>Actividades</th><th>PPTX</th><th>Evaluación</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Introducción: ¿Qué es la doctrina?</td><td><code>leccion-01-introduccion-doctrina.html</code></td><td> + quiz y V/F transversales</td><td><code>01-leccion-introduccion.pptx</code></td><td>Parcial 1 + Final</td></tr>
+<tr><td>2</td><td>La importancia del estudio de las doctrinas bíblicas</td><td><code>leccion-02-importancia-estudio-doctrinal.html</code></td><td> + quiz y V/F transversales</td><td><code>02-leccion-importancia.pptx</code></td><td>Parcial 1 + Final</td></tr>
+<tr><td>3</td><td>El hecho de la revelación: general y especial</td><td><code>leccion-03-revelacion-general-especial.html</code></td><td><code>linea-tiempo-revelacion.html</code> + quiz y V/F transversales</td><td><code>03-leccion-revelacion.pptx</code></td><td>Parcial 1 + Final</td></tr>
+<tr><td>4</td><td>La inspiración de las Escrituras</td><td><code>leccion-04-inspiracion.html</code></td><td><code>fill-blanks-inspiracion.html</code>, <code>estudio-caso-inspiracion.html</code> + quiz y V/F transversales</td><td><code>04-leccion-inspiracion.pptx</code></td><td>Parcial 1 + Final</td></tr>
+<tr><td>5</td><td>Doctrinas fundamentales y no fundamentales</td><td><code>leccion-05-doctrinas-fundamentales-no-fundamentales.html</code></td><td><code>drag-drop-ordenes-doctrinales.html</code>, <code>arbol-decision-fundamental.html</code> + quiz y V/F transversales</td><td><code>05-leccion-fundamentales.pptx</code></td><td>Parcial 1 + Final</td></tr>
+<tr><td>6</td><td>Las Sagradas Escrituras: única fuente y norma de la fe</td><td><code>leccion-06-escrituras-fuente-norma-fe.html</code></td><td> + quiz y V/F transversales</td><td><code>06-leccion-escrituras-norma.pptx</code></td><td>Parcial 1 + Final</td></tr>
+<tr><td>7</td><td>Objeciones a la doctrina de la inspiración (Parte 1)</td><td><code>leccion-07-objeciones-inspiracion-parte1.html</code></td><td><code>estudio-caso-inspiracion.html</code> + quiz y V/F transversales</td><td><code>07-leccion-objeciones-parte1.pptx</code></td><td>Parcial 1 + Final</td></tr>
+<tr><td>8</td><td>Objeciones a la doctrina de la inspiración (Parte 2)</td><td><code>leccion-08-objeciones-inspiracion-parte2.html</code></td><td><code>estudio-caso-inspiracion.html</code> + quiz y V/F transversales</td><td><code>08-leccion-objeciones-parte2.pptx</code></td><td>Parcial 1 + Final</td></tr>
+<tr><td>9</td><td>El rechazamiento de la inspiración y la autoridad divina de las Escrituras</td><td><code>leccion-09-rechazamiento-autoridad-escrituras.html</code></td><td> + quiz y V/F transversales</td><td><code>09-leccion-rechazamiento-autoridad.pptx</code></td><td>Parcial 1 + Final</td></tr>
+<tr><td>10</td><td>La doctrina de Dios: su existencia</td><td><code>leccion-10-doctrina-dios-existencia.html</code></td><td><code>matching-argumentos-existencia.html</code> + quiz y V/F transversales</td><td><code>10-leccion-dios-existencia.pptx</code></td><td>Parcial 2 + Final</td></tr>
+<tr><td>11</td><td>La naturaleza de Dios: esencia y atributos</td><td><code>leccion-11-naturaleza-dios-atributos.html</code></td><td><code>flashcards-atributos.html</code>, <code>mapa-mental-atributos.html</code> + quiz y V/F transversales</td><td><code>11-leccion-dios-atributos.pptx</code></td><td>Parcial 2 + Final</td></tr>
+<tr><td>12</td><td>La Santísima Trinidad</td><td><code>leccion-12-santisima-trinidad.html</code></td><td><code>escudo-trinidad-interactivo.html</code>, <code>comparador-herejias.html</code> + quiz y V/F transversales</td><td><code>12-leccion-trinidad.pptx</code></td><td>Parcial 2 + Final</td></tr>
+</tbody>
+</table>
+
+<h2>5. Integración en la plataforma</h2>
+<h3 style="color:var(--primario)">5.1 Incrustar lecciones y actividades (iframe)</h3>
+<pre><code>&lt;iframe
+  src="/recursos/lecciones/leccion-01-introduccion-doctrina.html"
+  title="Lección 1 — Introducción: ¿Qué es la doctrina?"
+  style="width:100%;height:1200px;border:0"
+  sandbox="allow-scripts allow-same-origin allow-downloads"
+  allowfullscreen&gt;&lt;/iframe&gt;</code></pre>
+<ul>
+<li>Suba la carpeta completa para conservar las rutas relativas a <code>assets/</code> (las actividades no dependen de ella).</li>
+<li>Cada lección lleva <code>&lt;meta name="recurso-pptx" content="/presentaciones/…"&gt;</code> con el PPTX asociado.</li>
+<li>Diseño responsive (480/768/1024 px) y accesible (WCAG AA).</li>
+</ul>
+<h3 style="color:var(--primario)">5.2 Subir PPTX y DOCX</h3>
+<ul>
+<li><strong>PPTX:</strong> suba cada archivo como recurso del módulo correspondiente (Archivo en Moodle, biblioteca de medios en WordPress, material adjunto en Classroom).</li>
+<li><strong>DOCX:</strong> suba el documento y distribuya a los estudiantes solo las páginas de examen; las secciones «PARA EL DOCENTE» (claves, pautas, rúbricas, baremo) no se reparten.</li>
+</ul>
+<h3 style="color:var(--primario)">5.3 Escuchar el evento <code>lesson:completed</code></h3>
+<pre><code>&lt;script&gt;
+  window.addEventListener('lesson:completed', function (e) {
+    // e.detail.id = número de lección completada (1-12)
+    console.log('Lección completada:', e.detail.id, e.detail.completedAt);
+    // Envíe el progreso a su backend o LMS si lo desea
+  });
+&lt;/script&gt;</code></pre>
+
+<h2>6. Requisitos</h2>
+<ul>
+<li>Navegador moderno; sin backend. Funciona con <code>file://</code> y en iframes.</li>
+<li><code>localStorage</code> opcional: si está bloqueado, el contenido sigue funcionando.</li>
+<li>Fuentes por CDN opcionales (Merriweather/Inter) con alternativas del sistema.</li>
+<li>Enlaces externos (BibleGateway, RVR1960) se abren en pestaña nueva.</li>
+</ul>
+
+<h2>7. Notas técnicas</h2>
+<ul>
+<li>HTML5 semántico, CSS3 (variables, flexbox/grid), JavaScript ES6 vanilla; sin frameworks.</li>
+<li>Accesibilidad: contraste AA, foco visible, <code>aria-label</code>, <code>aria-live</code>, navegación por teclado.</li>
+<li>Nombres kebab-case sin acentos; el ZIP conserva la estructura; metadatos de autor «Curso Teología Sistematica I», 2026.</li>
+</ul>
+
+<h2>8. Créditos y licencia</h2>
+<p>Contenido elaborado a partir del documento del curso «Teología Sistemática I» (uso educativo). Citas bíblicas en Reina-Valera (enlaces a RVR1960 en BibleGateway). Puede adaptar y redistribuir dentro de su institución manteniendo este crédito.</p>
+
+<footer>Curso Teología Sistematica I — MANIFEST · © 2026</footer>
+</div>
+</body>
+</html>

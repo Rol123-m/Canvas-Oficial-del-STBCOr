@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arrastra y suelta: los tres órdenes doctrinales</title>
+<meta name="author" content="Curso Teología Sistematica I">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231a3a5c'/%3E%3C/svg%3E">
+<style>
+:root{--primario:#1a3a5c;--oscuro:#12283f;--suave:#e8eef5;--sec:#c9a227;--ok:#2e7d32;--ok-suave:#e6f2e7;--mal:#b02a37;--mal-suave:#fbe9eb;--texto:#212529;--fondo:#f8f9fa;--borde:#d7dde3}
+*{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--texto);font-family:"Inter","Segoe UI",Arial,sans-serif;line-height:1.6}
+.app{max-width:1000px;margin:0 auto;padding:1.4rem 1rem 2.5rem}
+h1{font-family:"Merriweather",Georgia,serif;color:var(--primario);font-size:1.4rem;margin:.2em 0 .4em}
+.instrucciones{background:var(--suave);border-left:6px solid var(--primario);border-radius:10px;padding:.8em 1em;margin-bottom:1.2rem;font-size:.95rem}
+.banco{background:#fff;border:2px dashed var(--primario);border-radius:12px;padding:1rem;min-height:90px;display:flex;flex-wrap:wrap;gap:.5rem;align-content:flex-start}
+.banco h2,.zona h2{font-size:1rem;color:var(--primario);margin:.1em 0 .5em;font-family:"Merriweather",Georgia,serif}
+.zona{background:#fff;border:2px dashed var(--primario);border-radius:12px;padding:.9rem;min-height:230px}
+.zona.sobre{background:var(--suave);border-style:solid}
+.tablero{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:1rem}
+.ficha{background:#fff;border:1px solid var(--borde);border-left:5px solid var(--sec);border-radius:8px;padding:.5em .8em;margin:.4em 0;cursor:grab;user-select:none;font-size:.93rem;touch-action:none}
+.ficha.drag{opacity:.45}
+.ficha.ok{border-left-color:var(--ok);background:var(--ok-suave)}
+.ficha.mal{border-left-color:var(--mal);background:var(--mal-suave)}
+.ficha .num{display:inline-block;background:var(--primario);color:#fff;border-radius:6px;font-size:.72rem;padding:.05em .45em;margin-right:.4em;font-weight:700}
+.barra{display:flex;gap:.6rem;justify-content:center;margin:1.2rem 0}
+button{background:var(--primario);color:#fff;border:none;border-radius:8px;padding:.55em 1.2em;font-weight:600;cursor:pointer;font-size:.95rem}
+button:hover{background:var(--oscuro)}button:focus-visible{outline:3px solid var(--sec);outline-offset:2px}
+.resultado{text-align:center;font-weight:700;color:var(--primario);background:#fff;border:2px dashed var(--sec);border-radius:12px;padding:1rem;margin-top:1rem}
+footer{margin-top:2rem;font-size:.8rem;color:#495057;text-align:center}
+@media(max-width:768px){.tablero{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="app">
+<h1>¿De qué orden es cada doctrina?</h1>
+<p class="instrucciones">Arrastra cada una de las <strong>12 doctrinas</strong> a la columna del orden que le corresponde (1er, 2º o 3er orden de importancia doctrinal — lección 5). Funciona con ratón o con el dedo. Al soltar, la ficha se marca en verde si aciertas y en rojo si no. Puedes seguir moviendo las fichas incorrectas.</p>
+<div class="banco" id="banco" data-zona="0" aria-label="Banco de doctrinas sin clasificar"><h2>Doctrinas por clasificar</h2></div>
+<div class="tablero">
+  <div class="zona" id="zona1" data-zona="1"><h2>1er orden — esenciales al evangelio</h2></div>
+  <div class="zona" id="zona2" data-zona="2"><h2>2º orden — orden de la vida de la iglesia</h2></div>
+  <div class="zona" id="zona3" data-zona="3"><h2>3er orden — diálogo pacífico</h2></div>
+</div>
+<div class="barra"><button id="btnVerificar" type="button">Verificar y puntuar</button><button id="btnReiniciar" type="button" style="background:#495057">Reiniciar actividad</button></div>
+<div class="resultado" id="resultado" role="status" aria-live="polite" hidden></div>
+<footer>Curso Teología Sistematica I — Actividad de la lección 5 · © 2026</footer>
+</main>
+<script>
+"use strict";
+var DOCTRINAS=[
+ {n:"La divinidad de Jesucristo",o:1},
+ {n:"La humanidad de Jesucristo",o:1},
+ {n:"La salvación por medio de Cristo",o:1},
+ {n:"La doctrina de la Trinidad",o:1},
+ {n:"El bautismo de niños",o:2},
+ {n:"El rol de la mujer como pastora principal",o:2},
+ {n:"El modo y los sujetos del bautismo",o:2},
+ {n:"El gobierno y organización de la iglesia local",o:2},
+ {n:"El reinado milenario de Cristo",o:3},
+ {n:"La secuencia de los eventos del regreso de Cristo",o:3},
+ {n:"El Anticristo y el Armagedón",o:3},
+ {n:"El ministerio de los ángeles",o:3}
+];
+var respuesta={}; // id ficha -> zona (0 banco, 1..3)
+function el(id){return document.getElementById(id);}
+function crearFichas(){
+ DOCTRINAS.forEach(function(d,idx){
+  var f=document.createElement("div");f.className="ficha";f.id="f"+idx;
+  f.setAttribute("tabindex","0");f.setAttribute("aria-label",d.n);
+  f.innerHTML="<span class='num'>"+(idx+1)+"</span>"+d.n;
+  el("banco").appendChild(f);respuesta[idx]=0;
+ });
+}
+function contenedor(ficha){
+ return ficha.parentElement;
+}
+/* Soporte puntero (ratón + táctil) */
+var drag=null;
+document.addEventListener("pointerdown",function(e){
+ var f=e.target.closest(".ficha");if(!f)return;
+ drag=f;f.classList.add("drag");e.preventDefault();
+});
+document.addEventListener("pointermove",function(e){
+ if(!drag)return;
+ drag.style.position="fixed";drag.style.zIndex="1000";
+ drag.style.left=(e.clientX-40)+"px";drag.style.top=(e.clientY-20)+"px";drag.style.width="240px";
+ document.querySelectorAll(".zona, .banco").forEach(function(z){
+   var r=z.getBoundingClientRect();
+   if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)z.classList.add("sobre");
+   else z.classList.remove("sobre");
+ });
+});
+document.addEventListener("pointerup",function(e){
+ if(!drag)return;
+ var destino=null;
+ document.querySelectorAll(".zona, .banco").forEach(function(z){
+   var r=z.getBoundingClientRect();
+   if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)destino=z;
+   z.classList.remove("sobre");
+ });
+ if(destino){
+   var zona=Number(destino.dataset.zona);
+   var idx=Number(drag.id.slice(1));
+   respuesta[idx]=zona;
+   destino.appendChild(drag);
+   // retroalimentación inmediata de validez al soltar
+   var correcto=DOCTRINAS[idx].o===zona;
+   drag.classList.remove("ok","mal");
+   drag.classList.add(correcto?"ok":"mal");
+ }
+ drag.style.position="";drag.style.zIndex="";drag.style.width="";
+ drag.classList.remove("drag");drag=null;
+});
+/* Alternativa accesible con teclado: seleccionar ficha y luego zona */
+var seleccionada=null;
+document.addEventListener("keydown",function(e){
+ var f=e.target.closest(".ficha");
+ if(f){seleccionada=f;}
+ if(seleccionada&&["1","2","3","0"].indexOf(e.key)>=0){
+   var idx=Number(seleccionada.id.slice(1));
+   var zona=Number(e.key);
+   respuesta[idx]=zona;
+   el(zona===0?"banco":"zona"+zona).appendChild(seleccionada);
+   seleccionada.classList.remove("ok","mal");
+   seleccionada.classList.add(DOCTRINAS[idx].o===zona?"ok":"mal");
+   seleccionada.focus();
+ }
+});
+el("btnVerificar").addEventListener("click",function(){
+ var bien=0;
+ DOCTRINAS.forEach(function(d,idx){
+   var f=el("f"+idx);
+   f.classList.remove("ok","mal");
+   if(respuesta[idx]===d.o){bien++;f.classList.add("ok");}
+   else f.classList.add("mal");
+ });
+ var r=el("resultado");r.hidden=false;
+ r.textContent="Resultado: "+bien+" de 12 doctrinas bien ubicadas. "+(bien>=10?"¡Excelente manejo de los tres órdenes!":bien>=6?"Vas bien: revisa las fichas en rojo.":"Repasa la lección 5 y vuelve a intentarlo.");
+ try{localStorage.setItem("ts1:actividad:drag-drop-ordenes-doctrinales",JSON.stringify({aciertos:bien,total:12,fecha:new Date().toISOString()}));}catch(e){}
+});
+el("btnReiniciar").addEventListener("click",function(){
+ el("resultado").hidden=true;
+ ["banco","zona1","zona2","zona3"].forEach(function(z,zi){
+   el(z).querySelectorAll(".ficha").forEach(function(f){f.remove();});
+ });
+ crearFichas();respuesta={};
+ DOCTRINAS.forEach(function(_,idx){respuesta[idx]=0;});
+});
+crearFichas();
+</script>
+</body>
+</html>

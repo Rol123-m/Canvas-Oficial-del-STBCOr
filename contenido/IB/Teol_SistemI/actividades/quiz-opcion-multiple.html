@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz de opción múltiple: todo el curso</title>
+<meta name="author" content="Curso Teología Sistematica I">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231a3a5c'/%3E%3C/svg%3E">
+<style>
+:root{--primario:#1a3a5c;--oscuro:#12283f;--suave:#e8eef5;--sec:#c9a227;--ok:#2e7d32;--ok-suave:#e6f2e7;--mal:#b02a37;--mal-suave:#fbe9eb;--texto:#212529;--fondo:#f8f9fa;--borde:#d7dde3}
+*{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--texto);font-family:"Inter","Segoe UI",Arial,sans-serif;line-height:1.6}
+.app{max-width:760px;margin:0 auto;padding:1.4rem 1rem 2.5rem}
+h1{font-family:"Merriweather",Georgia,serif;color:var(--primario);font-size:1.4rem;margin:.2em 0 .4em}
+.instrucciones{background:var(--suave);border-left:6px solid var(--primario);border-radius:10px;padding:.8em 1em;margin-bottom:1.2rem;font-size:.95rem}
+.progreso{height:12px;background:var(--borde);border-radius:999px;overflow:hidden;margin:1rem 0}
+.progreso>div{height:100%;background:linear-gradient(90deg,var(--primario),var(--sec));width:0;transition:width .25s}
+.tarjeta{background:#fff;border:1px solid var(--borde);border-radius:12px;padding:1.1rem 1.3rem;margin-bottom:1rem}
+.tarjeta h2{color:var(--primario);font-size:1.02rem;margin:0 0 .7em;font-family:"Merriweather",Georgia,serif}
+.op{display:block;margin:.35em 0;padding:.5em .8em;border-radius:8px;border:1px solid var(--borde);cursor:pointer;font-size:.95rem}
+.op:hover{background:var(--suave)}
+.op input{margin-right:.55em}
+.op.correcta{background:var(--ok-suave);border-color:var(--ok);font-weight:600}
+.op.incorrecta{background:var(--mal-suave);border-color:var(--mal)}
+.fb{margin-top:.6em;font-size:.9rem;padding:.5em .8em;border-radius:8px}
+.fb.ok{background:var(--ok-suave);color:#1b5e20}.fb.mal{background:var(--mal-suave);color:#7f1d29}
+.barra{display:flex;gap:.6rem;justify-content:center;margin:1rem 0}
+button{background:var(--primario);color:#fff;border:none;border-radius:8px;padding:.55em 1.2em;font-weight:600;cursor:pointer;font-size:.95rem}
+button:hover{background:var(--oscuro)}
+button:focus-visible{outline:3px solid var(--sec);outline-offset:2px}
+.resultado{text-align:center;font-weight:700;color:var(--primario);background:#fff;border:2px dashed var(--sec);border-radius:12px;padding:1.2rem;margin-top:1rem}
+footer{margin-top:2rem;font-size:.8rem;color:#495057;text-align:center}
+</style>
+</head>
+<body>
+<main class="app">
+<h1>Quiz de opción múltiple</h1>
+<p class="instrucciones">El sistema seleccionará <strong>10 preguntas al azar</strong> de un banco de 32 que cubre todo el curso (lecciones 1 a 12). Cada respuesta recibe retroalimentación inmediata. Al terminar verás tu puntuación y podrás reintentar con otras preguntas.</p>
+<div class="progreso" aria-hidden="true"><div id="barraProgreso"></div></div>
+<div id="juego"></div>
+<div class="resultado" id="resultado" role="status" aria-live="polite" hidden></div>
+<div class="barra"><button id="btnReiniciar" type="button">Reiniciar actividad</button></div>
+<footer>Curso Teología Sistematica I — Evaluación de repaso · © 2026</footer>
+</main>
+<script>
+"use strict";
+var BANCO=[
+{q:"El término \"doctrina\" significa…",ops:["Enseñanza, lo que se enseña","Solo mandamientos morales","Un rito de la iglesia","Una norma jurídica"],c:0,f:"Doctrina = enseñanza, lo que se enseña."},
+{q:"¿Qué conduce un cristianismo basado solo en sentimientos?",ops:["Al emocionalismo desenfrenado y a herejías","A una fe más sólida","A la madurez espiritual","A una mejor hermenéutica"],c:0,f:"El sentimentalismo desenfrenado arrastra a los mayores errores y herejías."},
+{q:"Una razón para estudiar doctrina es defender la fe, según…",ops:["1 Tim. 3:15 y Judas 3","Salmo 23","Juan 11:35","Romanos 13"],c:0,f:"El documento cita 1 Tim. 3:15; Judas 3 como defensa de la fe."},
+{q:"Las tres implicaciones de la revelación niegan…",ops:["El ateísmo y el agnosticismo, y abren relación personal con Dios","La ciencia y la razón","La ley y el evangelio","El pecado y la gracia"],c:0,f:"Dios existe (niega el ateísmo), puede ser conocido (niega el agnosticismo) y se comunica con nosotros."},
+{q:"¿Cuáles son los tres canales de la revelación general?",ops:["Historia, conciencia y creación","Visión, sueño y éxtasis","Ley, profetas y salmos","Bautismo, cena y oración"],c:0,f:"Hch. 7:24-28; Dn. 2:19 (historia), Ec. 3:11; Ro. 2:15-16 (conciencia), Sal. 19:1; Ro. 1:18-21 (creación)."},
+{q:"La revelación especial llega por medio de…",ops:["La Palabra Encarnada y la Palabra Escrita","La naturaleza y la historia","La conciencia y la razón","Los sueños y las señales"],c:0,f:"Cristo (He. 1:1-3; Jn. 1:14) y la Biblia (2 Tim. 3:16)."},
+{q:"El propósito de la revelación incluye…",ops:["Dar vida eterna por la fe en Cristo y promover el crecimiento cristiano","Prohibir la investigación","Elevar la cultura humana sin Cristo","Reemplazar la oración"],c:0,f:"Vida eterna (Jn. 17:2; 1 Tim. 2:4), crecimiento (2 Ped. 3:18), advertencia del juicio y adoración verdadera."},
+{q:"Teópneustos significa…",ops:["\"Inspirado de Dios\": Theos (Dios) y pneo (respirar)","\"Escrito en piedra\"","\"Palabra doble\"","\"Enseñanza secreta\""],c:0,f:"Del griego Theos + pneo; en latín inspirare, \"respirar en\"."},
+{q:"Según Ryrie, la inspiración es…",ops:["La supervisión de Dios para que los autores escribieran sin error en los originales","El dictado mecánico","La traducción autorizada","La memorización del texto"],c:0,f:"Supervisión que garantizó un mensaje sin error en las palabras de los escritos originales."},
+{q:"La relación entre revelación e inspiración es:",ops:["La inspiración es el medio; la revelación, el objetivo","La revelación es el medio; la inspiración, el objetivo","Son sinónimos","No se relacionan"],c:0,f:"Dios quiso revelarse (objetivo) y usó la inspiración (medio) para preservarlo por escrito."},
+{q:"Una doctrina no fundamental se define como…",ops:["\"Parte de la doctrina cristiana que uno puede desconocer u omitir y ser salvo\"","Una doctrina falsa","Una doctrina prohibida","Un dogma de primer orden"],c:0,f:"Fortalece la fe que ya existe; ejemplos: Ángeles, Anticristo, Milenio, Armagedón."},
+{q:"Según Quenstedt, las doctrinas fundamentales son las que…",ops:["Su negación implica la pérdida de la fe y la salvación","Se enseñan solo a los ministros","Tratan del calendario litúrgico","Dependen de cada cultura"],c:0,f:"Son el fundamento mismo de la fe cristiana."},
+{q:"El rol de la mujer como pastora principal y el bautismo de niños son doctrinas de…",ops:["Segundo orden","Primer orden","Tercer orden","Ningún orden"],c:0,f:"Son de segundo orden: esenciales para ordenar la vida de la iglesia, no para el evangelio."},
+{q:"La prueba triple de Vicente de Lérins exige que una doctrina de primer orden…",ops:["Haya sido creída en todas partes, siempre y por todos","Tenga tres versículos de apoyo","Sea aceptada por un concilio moderno","Esté en el catecismo"],c:0,f:"Creída en todas partes, siempre y por todos los cristianos."},
+{q:"¿Qué exigía Dt. 4:2 respecto a la palabra escrita?",ops:["No añadir nada ni quitar nada","Leerla una vez al año","Memorizarla en hebreo","Traducirla al latín"],c:0,f:"El pueblo debía atenerse estrictamente a la palabra escrita."},
+{q:"El canon está completo, por lo tanto la iglesia…",ops:["No ha de pedir otras revelaciones nuevas","Debe recibir apóstoles nuevos","Puede añadir libros a su gusto","Debe esperar un tercer testamento"],c:0,f:"Jn. 17:20; Ef. 2:20; He. 1:1-2: el canon está completo."},
+{q:"Pablo firmó sus epístolas para…",ops:["Distinguirlas de epístolas espurias","Darles valor comercial","Cumplir el derecho romano","Evitar el plagio literario"],c:0,f:"2 Ts. 3:17: para distinguirlas de cartas falsas con nombre apostólico."},
+{q:"Las variantes textuales aparecen…",ops:["Solo en las copias, por errores de los copistas","En los originales inspirados","Solo en el libro de Apocalipsis","En todas las doctrinas"],c:0,f:"Y los hallazgos como Qumran mostraron que son mínimas y no afectan la doctrina."},
+{q:"¿Qué demostró el estudio comparativo de los manuscritos?",ops:["Que Dios cuidó la preservación y transmisión de su Palabra","Que el texto está irremediablemente corrompido","Que el AT fue escrito en el siglo V d.C.","Que las doctrinas dependen de las variantes"],c:0,f:"Pureza original e integridad textual; ni una doctrina ha sufrido menoscabo."},
+{q:"Dios usó a los santos escritores de manera…",ops:["Dinámica y consciente, empleando su estilo y cultura","Mecánica y pasiva","Ignorante y confusa","Accidental"],c:0,f:"El Espíritu utilizó también sus dones y talentos naturales (Gá. 1:17-24; Lc. 1:1ss)."},
+{q:"Gracia Universal y Elección Particular parecen contradictorias; el teólogo cristiano…",ops:["No admite contradicción real sino revelación parcial","Descarta la Elección","Descarta la Gracia","Culpa a los copistas"],c:0,f:"1 Co. 13:9-12: revelación parcial que se perfeccionará en la gloria."},
+{q:"Las citas divergentes del AT en el NT…",ops:["Confirman la inspiración: el Autor cita sus palabras como le place","Refutan la inspiración","Prueban que el NT engañó al lector","Demuestran que los apóstoles eran ignorantes"],c:0,f:"Gá. 4:21-31: el Espíritu citó según la ocasión; prerrogativa del autor."},
+{q:"El NT fue escrito en griego koiné porque…",ops:["El Espíritu quiso que la masa humilde entendiera los escritos","Era la lengua de la aristocracia","No había otro idioma","Roma lo exigía por ley"],c:0,f:"Col. 4:16; 1 Tes. 5:27; 1 Co. 1:26-28: lengua popular y universal del Imperio."},
+{q:"Según Lutero, en 1 Co. 7:12 Pablo distingue entre…",ops:["Mandamiento (palabras del Señor) y consejo (palabras de Pablo)","Verdad y error","Ley y evangelio","Bautismo y cena"],c:0,f:"Respaldado por 1 Co. 7:25; ambas afirmaciones son inspiradas."},
+{q:"La objeción de que la inspiración \"produce resultados perniciosos\" procede de…",ops:["La aversión racionalista a limitarse al Canon","La ignorancia de los cristianos","Los errores de las traducciones","El exceso de milagros"],c:0,f:"Es el rechazo al mandato de limitarse a la Verdad Divina establecida en el Canon."},
+{q:"Consecuencia del rechazo de la inspiración: renunciar a la fe, porque…",ops:["La fe viene solo de oír la Palabra (Ro. 10:17)","La fe nace de la naturaleza","La fe se hereda de los padres","La fe se compra con obras"],c:0,f:"Junto con la oración, la victoria sobre la muerte, la edificación de la iglesia y la comunión con Dios."},
+{q:"Los atributos característicos de la Biblia como palabra de Dios son…",ops:["Autoridad, eficacia y perspicuidad","Elegancia, brevedad y humor","Antigüedad, rareza y costo","Repeticion, silencio y misterio"],c:0,f:"La autoridad es absoluta: deriva del Dios vivo, no de la iglesia ni de los escritores."},
+{q:"Los argumentos de la razón producen…",ops:["Una fe humana, no la fe salvadora","Fe divina infalible","Certeza absoluta","Salvación por obras"],c:0,f:"Son útiles para refutar y fortalecer, pero jamás producen arrepentimiento ni fe genuina."},
+{q:"La función normativa de las Escrituras es…",ops:["Directiva y correctiva","Recreativa y opcional","Solo histórica","Solo litúrgica"],c:0,f:"Dirige el pensamiento hacia la verdad y corrige el error como única regla infalible."},
+{q:"La teología es…",ops:["El estudio de Dios y de las cosas divinas","El estudio de las religiones comparadas","Una especulación filosófica","Un arte decorativo del templo"],c:0,f:"Ryrie: pensar acerca de Dios y expresar esos pensamientos de alguna manera."},
+{q:"El argumento cosmológico infiere a Dios de…",ops:["La necesidad de una causa adecuada y primera del universo","El orden de los astros","La conciencia moral","Las vidas transformadas"],c:0,f:"El universo es un efecto; su causa debe ser eterna, inteligente y externa (Gn. 1:1)."},
+{q:"El argumento que parte de la conciencia como ley moral que señala a un Legislador es el…",ops:["Moral","Teleológico","Ontológico","Cosmológico"],c:0,f:"Ro. 1:19-32; 2:14-16: la conciencia y la culpa señalan al Legislador y Juez."}
+];
+var seleccion=[],i=0,ok=0;
+function el(id){return document.getElementById(id);}
+function mezclar(a){var c=a.slice();for(var j=c.length-1;j>0;j--){var k=Math.floor(Math.random()*(j+1));var t=c[j];c[j]=c[k];c[k]=t;}return c;}
+function iniciar(){
+ seleccion=mezclar(BANCO).slice(0,10);i=0;ok=0;
+ el("resultado").hidden=true;el("resultado").textContent="";
+ el("barraProgreso").style.width="0";
+ pintar();
+}
+function pintar(){
+ var q=seleccion[i];
+ el("juego").innerHTML="";
+ var t=document.createElement("div");t.className="tarjeta";
+ var h=document.createElement("h2");h.textContent=(i+1)+". "+q.q;t.appendChild(h);
+ var ops=mezclar(q.ops.map(function(o,idx){return {t:o,i:idx};}));
+ ops.forEach(function(op){
+   var l=document.createElement("label");l.className="op";
+   var r=document.createElement("input");r.type="radio";r.name="q"+i;r.value=op.i;
+   l.appendChild(r);l.appendChild(document.createTextNode(op.t));
+   r.addEventListener("change",function(){responder(op,l,t,q);});
+   t.appendChild(l);
+ });
+ var fb=document.createElement("div");fb.className="fb";fb.hidden=true;t.appendChild(fb);
+ el("juego").appendChild(t);
+ el("barraProgreso").style.width=(i/10*100)+"%";
+}
+function responder(op,etiqueta,tarjeta,q){
+ if(tarjeta.dataset.hecho)return;tarjeta.dataset.hecho="1";
+ var bien=op.i===q.c;if(bien)ok++;
+ tarjeta.querySelectorAll(".op").forEach(function(l){
+   var inp=l.querySelector("input");inp.disabled=true;
+   if(Number(inp.value)===q.c)l.classList.add("correcta");
+   else if(inp.checked)l.classList.add("incorrecta");
+ });
+ var fb=tarjeta.querySelector(".fb");fb.hidden=false;
+ fb.className="fb "+(bien?"ok":"mal");
+ fb.textContent=(bien?"Correcto. ":"Incorrecto. ")+q.f;
+ i++;
+ el("barraProgreso").style.width=(i/10*100)+"%";
+ if(i>=10)finalizar();else setTimeout(pintar,900);
+}
+function finalizar(){
+ var pct=Math.round(ok*10);
+ var msg=pct>=80?"¡Excelente! Dominas el curso.":pct>=60?"Buen trabajo: repasa las preguntas falladas.":"Te recomendamos releer las lecciones señaladas en rojo.";
+ var r=el("resultado");r.hidden=false;r.textContent="Puntuación final: "+ok+" de 10 ("+pct+"%). "+msg;
+ guardar();
+}
+function guardar(){
+ try{localStorage.setItem("ts1:actividad:quiz-opcion-multiple",JSON.stringify({aciertos:ok,total:10,fecha:new Date().toISOString()}));}catch(e){}
+}
+el("btnReiniciar").addEventListener("click",iniciar);
+iniciar();
+</script>
+</body>
+</html>

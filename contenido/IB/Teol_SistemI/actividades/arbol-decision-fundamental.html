@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Árbol de decisión: ¿es una doctrina fundamental?</title>
+<meta name="author" content="Curso Teología Sistematica I">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231a3a5c'/%3E%3C/svg%3E">
+<style>
+:root{--primario:#1a3a5c;--oscuro:#12283f;--suave:#e8eef5;--sec:#c9a227;--sec-suave:#faf3dc;--ok:#2e7d32;--ok-suave:#e6f2e7;--texto:#212529;--fondo:#f8f9fa;--borde:#d7dde3}
+*{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--texto);font-family:"Inter","Segoe UI",Arial,sans-serif;line-height:1.6}
+.app{max-width:760px;margin:0 auto;padding:1.4rem 1rem 2.5rem}
+h1{font-family:"Merriweather",Georgia,serif;color:var(--primario);font-size:1.4rem;margin:.2em 0 .4em}
+.instrucciones{background:var(--suave);border-left:6px solid var(--primario);border-radius:10px;padding:.8em 1em;margin-bottom:1.2rem;font-size:.95rem}
+.ruta{font-size:.85rem;color:#495057;margin-bottom:1rem}
+.ruta span{background:var(--suave);border-radius:999px;padding:.2em .7em;margin-right:.4em;display:inline-block;margin-bottom:.3em}
+.tarjeta{background:#fff;border:2px solid var(--primario);border-radius:14px;padding:1.3rem 1.5rem}
+.tarjeta h2{font-family:"Merriweather",Georgia,serif;color:var(--primario);font-size:1.1rem;margin:.1em 0 .9em}
+.tarjeta .pregunta{font-size:1.05rem;font-weight:600;color:var(--texto);margin-bottom:1em}
+.btns{display:flex;gap:.8rem;flex-wrap:wrap}
+button{border:none;border-radius:8px;padding:.6em 1.5em;font-weight:700;cursor:pointer;font-size:.95rem}
+.si{background:var(--ok);color:#fff}.no{background:#b02a37;color:#fff}
+.reiniciar{background:var(--primario);color:#fff}
+button:hover{filter:brightness(.9)}button:focus-visible{outline:3px solid var(--sec);outline-offset:2px}
+.resultado{border-top:8px solid var(--sec)}
+.resultado .tag{display:inline-block;background:var(--sec-suave);border:1px solid var(--sec);border-radius:999px;font-size:.8rem;font-weight:700;padding:.25em .9em;color:#7a5c07;margin-bottom:.6em}
+.resultado p{font-size:.97rem}
+.resultado .ej{background:var(--ok-suave);border-left:5px solid var(--ok);border-radius:8px;padding:.7em .9em;font-size:.92rem;margin-top:.8em}
+footer{margin-top:2rem;font-size:.8rem;color:#495057;text-align:center}
+</style>
+</head>
+<body>
+<main class="app">
+<h1>¿Es una doctrina fundamental?</h1>
+<p class="instrucciones">Piensa en cualquier doctrina bíblica y recorre el árbol de decisión de la lección 5: sus preguntas provienen de las definiciones de Quenstedt, de los tres órdenes doctrinales de Adam Hardwood y de la prueba triple de Vicente de Lérins. Al llegar al final obtendrás la clasificación y ejemplos.</p>
+<div class="ruta" id="ruta" aria-label="Ruta recorrida"></div>
+<div class="tarjeta" id="tarjeta"></div>
+<footer>Curso Teología Sistematica I — Actividad de la lección 5 · © 2026</footer>
+</main>
+<script>
+"use strict";
+var ARBOL={
+ inicio:{tipo:"pregunta",p:"¿La negación de esta doctrina implicaría la pérdida de la fe y la salvación, porque es el fundamento mismo de la fe cristiana?",si:"prueba",no:"ordenIglesia"},
+ prueba:{tipo:"pregunta",p:"¿Es esencial para el mensaje del evangelio y cumple la prueba triple de Vicente de Lérins (creída en todas partes, siempre y por todos los cristianos)?",si:"r1er",no:"r1erCuidado"},
+ ordenIglesia:{tipo:"pregunta",p:"¿Es esencial para ordenar la vida de la iglesia, aunque no sea esencial para el evangelio?",si:"r2do",no:"r3er"},
+ r1er:{tipo:"resultado",tag:"Doctrina FUNDAMENTAL — 1er orden",titulo:"Es fundamental y de primer orden",
+  p:"Es esencial para el evangelio y debe ser creída para identificarse como cristiano. Su negación implica fundamentalmente la pérdida de la fe y la salvación (Quenstedt): es el fundamento mismo de la fe cristiana. No debe negociarse jamás.",
+  ej:"Ejemplos del curso: la humanidad y divinidad de Cristo, la salvación por medio de Cristo."},
+ r1erCuidado:{tipo:"resultado",tag:"Probablemente FUNDAMENTAL — 1er orden",titulo:"Verifica con cuidado",
+  p:"Si su negación perdería la fe y la salvación, la doctrina es fundamental. Revisa si cumple plenamente la prueba triple (creída en todas partes, siempre y por todos): puede que la hayas formulado con imprecisión o que sea una consecuencia derivada de otra doctrina de primer orden. Vuelve a evaluarla frente a las Escrituras.",
+  ej:"Consejo: pregunta primero qué enseñan las Escrituras (la única fuente y norma), luego aplica la prueba triple."},
+ r2do:{tipo:"resultado",tag:"Doctrina NO FUNDAMENTAL — 2º orden",titulo:"Es de segundo orden",
+  p:"Es esencial para ordenar la vida de la iglesia, pero no para el evangelio. Los cristianos genuinos pueden discrepar en estos asuntos: aún pueden referirse unos a otros como cristianos y cooperar en esfuerzos ministeriales, aunque sus diferencias dificultan servir juntos en la misma iglesia local o denominación.",
+  ej:"Ejemplos del curso: el rol de la mujer como pastora principal y el bautismo de niños."},
+ r3er:{tipo:"resultado",tag:"Doctrina NO FUNDAMENTAL — 3er orden",titulo:"Es de tercer orden",
+  p:"No es esencial ni para el mensaje del evangelio ni para el orden de la iglesia: está abierta al diálogo pacífico. Las diferencias en estos asuntos no deberían separar a los creyentes ni provocar desunión en una congregación o ministerio.",
+  ej:"Ejemplos del curso: la visión del reinado milenario de Cristo, la naturaleza precisa y la secuencia de los eventos del regreso de Cristo; también doctrinas como los Ángeles, el Anticristo o el Armagedón (consuelo, amonestación e instrucción)."}
+};
+var actual="inicio",camino=[];
+function el(id){return document.getElementById(id);}
+function pintar(){
+ el("ruta").innerHTML=camino.map(function(c){return "<span>"+c+"</span>";}).join("");
+ var n=ARBOL[actual];
+ var t=el("tarjeta");
+ if(n.tipo==="pregunta"){
+  t.classList.remove("resultado");
+  t.innerHTML="<h2>Pregunta</h2><p class='pregunta'>"+n.p+"</p><div class='btns'><button class='si' type='button' data-r='si'>Sí</button><button class='no' type='button' data-r='no'>No</button></div>";
+  t.querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click",function(){
+      var r=b.getAttribute("data-r");
+      camino.push(r==="si"?"Sí":"No");
+      actual=n[r];pintar();
+    });
+  });
+ }else{
+  t.classList.add("resultado");
+  t.innerHTML="<span class='tag'>"+n.tag+"</span><h2>"+n.titulo+"</h2><p>"+n.p+"</p><div class='ej'>"+n.ej+"</div><div class='btns' style='margin-top:1.1rem'><button class='reiniciar' type='button' id='btnOtro'>Evaluar otra doctrina</button></div>";
+  el("btnOtro").addEventListener("click",reiniciar);
+ }
+}
+function reiniciar(){actual="inicio";camino=[];pintar();}
+pintar();
+</script>
+</body>
+</html>

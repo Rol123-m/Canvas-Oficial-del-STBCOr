@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Escudo de la Trinidad interactivo</title>
+<meta name="author" content="Curso Teología Sistematica I">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231a3a5c'/%3E%3C/svg%3E">
+<style>
+:root{--primario:#1a3a5c;--oscuro:#12283f;--suave:#e8eef5;--sec:#c9a227;--sec-suave:#faf3dc;--ok:#2e7d32;--texto:#212529;--fondo:#f8f9fa;--borde:#d7dde3;--herejia:#8a1538}
+*{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--texto);font-family:"Inter","Segoe UI",Arial,sans-serif;line-height:1.6}
+.app{max-width:1020px;margin:0 auto;padding:1.4rem 1rem 2.5rem}
+h1{font-family:"Merriweather",Georgia,serif;color:var(--primario);font-size:1.4rem;margin:.2em 0 .4em}
+.instrucciones{background:var(--suave);border-left:6px solid var(--primario);border-radius:10px;padding:.8em 1em;margin-bottom:1.2rem;font-size:.95rem}
+.layout{display:grid;grid-template-columns:1.2fr 1fr;gap:1.4rem;align-items:start}
+.zona-svg{background:#fff;border:1px solid var(--borde);border-radius:14px;padding:1rem}
+svg{width:100%;height:auto}
+.zona-clicable{cursor:pointer;transition:.15s}
+.zona-clicable:hover .area{stroke:var(--sec);stroke-width:6}
+.zona-clicable:focus{outline:none}
+.zona-clicable:focus .area{stroke:var(--sec);stroke-width:6}
+.zona-clicable.activa .area{stroke:var(--sec);stroke-width:8}
+.panel{background:#fff;border:2px solid var(--primario);border-radius:14px;padding:1.2rem 1.4rem;min-height:340px}
+.panel h2{color:var(--primario);font-family:"Merriweather",Georgia,serif;margin:.1em 0 .5em;font-size:1.15rem}
+.panel .tag{display:inline-block;background:var(--sec-suave);border:1px solid var(--sec);color:#7a5c07;font-weight:700;font-size:.8rem;border-radius:999px;padding:.25em .8em;margin-bottom:.7em}
+.panel .herejia{background:#f7e7ec;border-left:5px solid var(--herejia);border-radius:8px;padding:.7em .9em;font-size:.92rem;margin-top:.8em}
+.panel .herejia strong{color:var(--herejia)}
+.credo{margin-top:1.4rem;background:var(--sec-suave);border:2px dashed var(--sec);border-radius:14px;padding:1.1rem 1.3rem;font-size:.95rem}
+.credo h2{font-family:"Merriweather",Georgia,serif;color:var(--primario);font-size:1.05rem;margin:.1em 0 .5em}
+.credo ul{margin:.3em 0 0;padding-left:1.4em}
+.credo li{margin-bottom:.4em}
+.barra{display:flex;gap:.6rem;justify-content:center;margin:1.2rem 0}
+button{background:var(--primario);color:#fff;border:none;border-radius:8px;padding:.55em 1.2em;font-weight:600;cursor:pointer;font-size:.95rem}
+button:hover{background:var(--oscuro)}button:focus-visible{outline:3px solid var(--sec);outline-offset:2px}
+footer{margin-top:2rem;font-size:.8rem;color:#495057;text-align:center}
+@media(max-width:820px){.layout{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="app">
+<h1>El Escudo de la Trinidad, zona por zona</h1>
+<p class="instrucciones">Haz clic (o recorre con la tecla Tab y pulsa Enter) sobre las zonas del escudo: las <strong>personas</strong>, el centro <strong>Dios</strong>, las líneas <strong style="color:#2e7d32">"es"</strong> y las líneas <strong style="color:#b02a37">"no es"</strong>. El panel muestra qué afirma cada zona y qué herejía evita (lección 12).</p>
+<div class="layout">
+  <div class="zona-svg">
+    <svg viewBox="0 0 400 460" role="group" aria-label="Escudo de la Trinidad interactivo">
+      <path class="area" d="M200 12 L382 62 C382 240 320 392 200 446 C80 392 18 240 18 62 Z" fill="#f8f9fa" stroke="#c9a227" stroke-width="5"/>
+      <g class="zona-clicable" tabindex="0" data-z="est-pf"><line class="area" x1="200" y1="130" x2="200" y2="182" stroke="#2e7d32" stroke-width="4"/><text x="208" y="160" font-size="13" font-style="italic" fill="#8a6d1d" font-family="Arial">es</text></g>
+      <g class="zona-clicable" tabindex="0" data-z="est-ph"><line class="area" x1="155" y1="272" x2="172" y2="228" stroke="#2e7d32" stroke-width="4"/><text x="140" y="245" font-size="13" font-style="italic" fill="#8a6d1d" font-family="Arial">es</text></g>
+      <g class="zona-clicable" tabindex="0" data-z="est-hs"><line class="area" x1="245" y1="272" x2="228" y2="228" stroke="#2e7d32" stroke-width="4"/><text x="252" y="245" font-size="13" font-style="italic" fill="#8a6d1d" font-family="Arial">es</text></g>
+      <g class="zona-clicable" tabindex="0" data-z="noest-pf"><line class="area" x1="140" y1="120" x2="92" y2="236" stroke="#b02a37" stroke-width="4"/><text x="96" y="180" font-size="13" font-style="italic" fill="#8a6d1d" font-family="Arial">no es</text></g>
+      <g class="zona-clicable" tabindex="0" data-z="noest-hs"><line class="area" x1="260" y1="120" x2="308" y2="236" stroke="#b02a37" stroke-width="4"/><text x="272" y="180" font-size="13" font-style="italic" fill="#8a6d1d" font-family="Arial">no es</text></g>
+      <g class="zona-clicable" tabindex="0" data-z="noest-ph"><line class="area" x1="140" y1="342" x2="260" y2="342" stroke="#b02a37" stroke-width="4"/><text x="186" y="336" font-size="13" font-style="italic" fill="#8a6d1d" font-family="Arial">no es</text></g>
+      <g class="zona-clicable" tabindex="0" data-z="dios"><circle class="area" cx="200" cy="212" r="40" fill="#fff" stroke="#1a3a5c" stroke-width="4"/><text x="200" y="218" text-anchor="middle" font-family="Georgia, serif" font-size="18" font-weight="700" fill="#1a3a5c">Dios</text></g>
+      <g class="zona-clicable" tabindex="0" data-z="padre"><circle class="area" cx="200" cy="88" r="44" fill="#fff" stroke="#1a3a5c" stroke-width="4"/><text x="200" y="94" text-anchor="middle" font-family="Georgia, serif" font-size="16" font-weight="700" fill="#1a3a5c">Padre</text></g>
+      <g class="zona-clicable" tabindex="0" data-z="hijo"><circle class="area" cx="88" cy="286" r="44" fill="#fff" stroke="#1a3a5c" stroke-width="4"/><text x="88" y="292" text-anchor="middle" font-family="Georgia, serif" font-size="16" font-weight="700" fill="#1a3a5c">Hijo</text></g>
+      <g class="zona-clicable" tabindex="0" data-z="espiritu"><circle class="area" cx="312" cy="286" r="44" fill="#fff" stroke="#1a3a5c" stroke-width="4"/><text x="312" y="282" text-anchor="middle" font-family="Georgia, serif" font-size="13" font-weight="700" fill="#1a3a5c">Espíritu</text><text x="312" y="298" text-anchor="middle" font-family="Georgia, serif" font-size="13" font-weight="700" fill="#1a3a5c">Santo</text></g>
+    </svg>
+  </div>
+  <aside class="panel" id="panel" aria-live="polite">
+    <span class="tag">Escudo de la Trinidad</span>
+    <h2 id="pTitulo">Haz clic en una zona del escudo</h2>
+    <p id="pAfirma">Cada zona del escudo afirma una verdad sobre el Dios trino: <strong>el Padre es Dios, el Hijo es Dios y el Espíritu Santo es Dios. Pero el Padre NO es el Hijo, el Hijo NO es el Espíritu y el Espíritu NO es el Padre.</strong></p>
+    <div class="herejia" id="pHerejia"><strong>Herejía evitada:</strong> el escudo completo es la "plataforma" de la fe: todo lo que está fuera de ella conduce al fango de la herejía.</div>
+  </aside>
+</div>
+<div class="credo">
+  <h2>Resumen del Credo de Atanasio</h2>
+  <ul>
+    <li>Adoramos <strong>un solo Dios en la Trinidad</strong> y a la Trinidad en la unidad, <strong>sin mezclar las personas ni dividir la esencia</strong>.</li>
+    <li>Cada persona es <strong>increada, inconmensurable, eterna y todopoderosa</strong>: "El Padre es Dios, el Hijo es Dios, el Espíritu Santo es Dios. Pero no hay tres dioses; hay un solo Dios".</li>
+    <li>Nada en la Trinidad es <strong>anterior ni posterior, mayor ni menor</strong>: las tres personas son coeternas e iguales entre sí.</li>
+    <li>El Hijo, <strong>completamente Dios y completamente hombre</strong>, no es dos sino uno: no por fusión de esencia, sino por la unidad de su Persona.</li>
+    <li>El Credo <strong>no explica</strong> la Trinidad: la <strong>describe</strong>, dándonos el vocabulario de lo que podemos (o no) decir de Dios.</li>
+  </ul>
+</div>
+<div class="barra"><button id="btnReiniciar" type="button" style="background:#495057">Reiniciar actividad</button></div>
+<footer>Curso Teología Sistematica I — Actividad de la lección 12 · © 2026</footer>
+</main>
+<script>
+"use strict";
+var ZONAS={
+ "dios":{t:"Dios (centro)",tag:"Un solo Dios",afirma:"El centro declara que hay <strong>un solo Dios</strong> (Dt. 6:4; 1 Co. 8:4, 6). Las tres personas comparten una misma esencia divina: una divinidad, no tres.",h:"Triteísmo — la herejía de los \"tres dioses\". El Credo Atanasiano: \"Así, el Padre es Dios, el Hijo es Dios, el Espíritu Santo es Dios. Pero no hay tres dioses; hay un solo Dios\"."},
+ "padre":{t:"El Padre",tag:"Primera persona",afirma:"El Padre es <strong>plenamente Dios</strong>: increado, eterno, todopoderoso. No fue hecho ni creado ni engendrado por nadie.",h:"Arrianismo — niega la plena deidad del Hijo y del Espíritu al jerarquizar la divinidad. El escudo afirma la igualdad de naturaleza de las tres personas (Mt. 28:19; Col. 2:9)."},
+ "hijo":{t:"El Hijo",tag:"Segunda persona",afirma:"El Hijo es <strong>plenamente Dios</strong>: engendrado únicamente por el Padre, increado y eterno. Toda la plenitud de la deidad mora en Él (Col. 2:9).",h:"Arrianismo — presentaba al Hijo como criatura inferior. El Credo lo confiesa \"completamente Dios\", igual al Padre en cuanto a divinidad."},
+ "espiritu":{t:"El Espíritu Santo",tag:"Tercera persona",afirma:"El Espíritu Santo es <strong>plenamente Dios</strong>: no fue hecho ni creado ni engendrado; procede del Padre y del Hijo, y es digno de adoración (2 Co. 13:14).",h:"Arrianismo — subordinaba también al Espíritu. En el N.T., mentir al Espíritu es mentir a Dios (Hch. 5:3-4), y las tres personas comparten el mismo nombre en Mt. 28:19."},
+ "est-pf":{t:"Línea \"es\": Padre—Dios",tag:"Deidad plena del Padre",afirma:"La línea verde \"es\" afirma: <strong>el Padre es Dios</strong> en el sentido completo y sin reservas.",h:"Arrianismo — que haría del Padre el único Dios verdadero, dejando al Hijo y al Espíritu como criaturas o fuerzas."},
+ "est-ph":{t:"Línea \"es\": Hijo—Dios",tag:"Deidad plena del Hijo",afirma:"La línea verde \"es\" afirma: <strong>el Hijo es Dios</strong>. Cuando el Hijo encarnó, padeció y murió, él solo lo hizo: es el Dios completo.",h:"Arrianismo — que negaba que el Hijo sea Dios de la misma manera que el Padre. \"Sin división\": cada persona tiene toda la esencia."},
+ "est-hs":{t:"Línea \"es\": Espíritu—Dios",tag:"Deidad plena del Espíritu",afirma:"La línea verde \"es\" afirma: <strong>el Espíritu Santo es Dios</strong>, con todos los atributos divinos (sin multiplicación de esencias).",h:"Arrianismo — que reducía al Espíritu a una fuerza impersonal o a un ángel. La Biblia lo presenta como Señor y dador de vida."},
+ "noest-pf":{t:"Línea \"no es\": Padre—Hijo",tag:"Distinción de personas",afirma:"La línea roja \"no es\" afirma: <strong>el Padre no es el Hijo</strong>. Son personas realmente distintas: el Padre envía, el Hijo es enviado.",h:"Modalismo — que enseñaba que Dios es una sola persona que se manifiesta con diferentes \"máscaras\" o modos. Pero el Padre bendice mientras el Espíritu desciende sobre el Hijo bautizado (Mt. 3:13-17), y Jesús ora al Padre (Mt. 26:39)."},
+ "noest-hs":{t:"Línea \"no es\": Hijo—Espíritu",tag:"Distinción de personas",afirma:"La línea roja \"no es\" afirma: <strong>el Hijo no es el Espíritu Santo</strong>. El Hijo promete enviar al Espíritu, \"otro Consolador\" (Jn. 14:16).",h:"Modalismo — que hacía de las tres personas simples modos de aparición de una sola persona. El pronombre \"él\" y la misión del Espíritu muestran su distinción (Jn. 14:26; 15:26)."},
+ "noest-ph":{t:"Línea \"no es\": Espíritu—Padre",tag:"Distinción de personas",afirma:"La línea roja \"no es\" afirma: <strong>el Espíritu no es el Padre</strong>. La distinción triple justifica los términos Padre, Hijo y Espíritu Santo.",h:"Modalismo — que confundía las personas. El Credo: adoramos a la Trinidad en la unidad \"sin mezclar sus personas\"."}
+};
+function el(id){return document.getElementById(id);}
+var zonas=document.querySelectorAll(".zona-clicable");
+function mostrar(z){
+ document.querySelectorAll(".zona-clicable").forEach(function(g){g.classList.remove("activa");});
+ var g=document.querySelector('[data-z="'+z+'"]');
+ if(g)g.classList.add("activa");
+ var d=ZONAS[z];if(!d)return;
+ el("pTitulo").textContent=d.t;
+ el("panel").querySelector(".tag").textContent=d.tag;
+ el("pAfirma").innerHTML=d.afirma;
+ el("pHerejia").innerHTML="<strong>Herejía evitada: "+d.h.split(" — ")[0]+".</strong> "+d.h.split(" — ").slice(1).join(" — ");
+}
+zonas.forEach(function(g){
+ var z=g.getAttribute("data-z");
+ g.setAttribute("role","button");
+ g.setAttribute("aria-label",ZONAS[z]?ZONAS[z].t:"");
+ g.addEventListener("click",function(){mostrar(z);});
+ g.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();mostrar(z);}});
+});
+el("btnReiniciar").addEventListener("click",function(){
+ document.querySelectorAll(".zona-clicable").forEach(function(g){g.classList.remove("activa");});
+ el("pTitulo").textContent="Haz clic en una zona del escudo";
+ el("panel").querySelector(".tag").textContent="Escudo de la Trinidad";
+ el("pAfirma").innerHTML="Cada zona del escudo afirma una verdad sobre el Dios trino: <strong>el Padre es Dios, el Hijo es Dios y el Espíritu Santo es Dios. Pero el Padre NO es el Hijo, el Hijo NO es el Espíritu y el Espíritu NO es el Padre.</strong>";
+ el("pHerejia").innerHTML="<strong>Herejía evitada:</strong> el escudo completo es la \"plataforma\" de la fe: todo lo que está fuera de ella conduce al fango de la herejía.";
+});
+</script>
+</body>
+</html>

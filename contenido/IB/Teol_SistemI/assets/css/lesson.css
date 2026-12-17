@@ -1,0 +1,211 @@
+/* ============================================================
+   lesson.css — Estilos de las páginas de lección
+   Curso: Teología Sistemática I (2026)
+   ============================================================ */
+
+article.lesson {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+  background: var(--blanco);
+}
+
+/* ---- Encabezado de la lección ---- */
+.lesson-header {
+  background: linear-gradient(135deg, var(--primario) 0%, var(--primario-oscuro) 100%);
+  color: var(--blanco);
+  border-radius: var(--radio);
+  padding: 1.6rem 1.8rem;
+  margin-bottom: 2rem;
+}
+.lesson-header .leccion-num {
+  display: inline-block;
+  background: var(--secundario);
+  color: var(--primario-oscuro);
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.3em 0.9em;
+  border-radius: 999px;
+  margin-bottom: 0.7em;
+}
+.lesson-header h1 {
+  color: var(--blanco);
+  margin: 0 0 0.8em;
+  font-size: 1.7rem;
+}
+.lesson-header .objetivo,
+.lesson-header .tiempo {
+  font-size: 0.95rem;
+  margin: 0.25em 0;
+  color: #e6ecf3;
+}
+.lesson-header .objetivo strong,
+.lesson-header .tiempo strong { color: var(--secundario); }
+
+/* ---- Cajas didácticas diferenciadas ---- */
+.box-definicion,
+.box-nota,
+.box-advertencia,
+.box-herejia,
+.box-clave {
+  margin: 1.3em 0;
+  padding: 1em 1.2em;
+  border-radius: var(--radio);
+  border-left-width: 6px;
+  border-left-style: solid;
+}
+.box-definicion {
+  background: var(--primario-suave);
+  border-left-color: var(--primario);
+}
+.box-nota {
+  background: var(--info-suave);
+  border-left-color: var(--info);
+}
+.box-advertencia {
+  background: var(--alerta-suave);
+  border-left-color: var(--alerta);
+}
+.box-herejia {
+  background: var(--herejia-suave);
+  border-left-color: var(--herejia);
+}
+.box-clave {
+  background: var(--acento-suave);
+  border-left-color: var(--acento);
+}
+.titulo-caja {
+  display: block;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.78rem;
+  margin-bottom: 0.45em;
+}
+.box-definicion .titulo-caja { color: var(--primario); }
+.box-nota .titulo-caja { color: var(--info); }
+.box-advertencia .titulo-caja { color: var(--alerta); }
+.box-herejia .titulo-caja { color: var(--herejia); }
+.box-clave .titulo-caja { color: var(--acento); }
+
+/* ---- Figuras / SVG ---- */
+.figura {
+  text-align: center;
+  margin: 1.5em 0 2em;
+}
+.figura svg { width: min(420px, 92%); height: auto; }
+.figura figcaption {
+  font-size: var(--tam-small);
+  color: var(--texto-suave);
+  margin-top: 0.6em;
+}
+
+/* ---- Cierre: cuestionario ---- */
+.lesson-quiz {
+  margin-top: 2.5rem;
+  border: 2px solid var(--primario);
+  border-radius: var(--radio);
+  padding: 1.4rem 1.5rem;
+  background: var(--primario-suave);
+}
+.lesson-quiz h2 { margin-top: 0; }
+
+.q-item {
+  background: var(--blanco);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 1rem 1.2rem;
+  margin-bottom: 1rem;
+}
+.q-item fieldset { border: none; margin: 0; padding: 0; }
+.q-item legend {
+  font-weight: 600;
+  color: var(--primario);
+  padding: 0;
+  margin-bottom: 0.7em;
+  font-size: 1rem;
+}
+.q-item .op {
+  display: block;
+  margin: 0.35em 0;
+  padding: 0.45em 0.7em;
+  border-radius: 8px;
+  border: 1px solid var(--borde);
+  cursor: pointer;
+  font-size: 0.95rem;
+  transition: background 0.12s ease;
+}
+.q-item .op:hover { background: var(--primario-suave); }
+.q-item .op input { margin-right: 0.55em; }
+.q-item .op.correcta { background: var(--acento-suave); border-color: var(--acento); font-weight: 600; }
+.q-item .op.incorrecta { background: var(--alerta-suave); border-color: var(--alerta); }
+.q-item .op[disabled] { cursor: default; }
+.q-feedback {
+  margin-top: 0.6em;
+  font-size: 0.9rem;
+  padding: 0.5em 0.8em;
+  border-radius: 8px;
+}
+.q-feedback.ok { background: var(--acento-suave); color: #1b5e20; }
+.q-feedback.mal { background: var(--alerta-suave); color: #7f1d29; }
+
+.quiz-resultado {
+  text-align: center;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--primario);
+  background: var(--blanco);
+  border: 2px dashed var(--secundario);
+  border-radius: var(--radio);
+  padding: 1rem;
+  margin-top: 1rem;
+}
+
+/* ---- Botón de lección completada ---- */
+.acciones-leccion {
+  margin-top: 2rem;
+  text-align: center;
+}
+.btn-completada {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  background: var(--acento);
+  color: var(--blanco);
+  border: none;
+  border-radius: 10px;
+  padding: 0.75em 1.5em;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-completada[aria-pressed="true"] { background: #4a9650; }
+.btn-completada[aria-pressed="true"]::before { content: "✔ "; }
+.estado-guardado {
+  display: block;
+  margin-top: 0.5em;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+/* ---- Pie ---- */
+.lesson-footer {
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--borde);
+  font-size: 0.82rem;
+  color: var(--texto-suave);
+  text-align: center;
+}
+
+/* ---- Recurso oculto para el integrador ---- */
+[data-recurso] { display: none; }
+
+/* ---- Responsive ---- */
+@media (max-width: 768px) {
+  article.lesson { padding: 1rem 0.9rem 2rem; }
+  .lesson-header { padding: 1.2rem 1.1rem; }
+  .lesson-header h1 { font-size: 1.35rem; }
+}

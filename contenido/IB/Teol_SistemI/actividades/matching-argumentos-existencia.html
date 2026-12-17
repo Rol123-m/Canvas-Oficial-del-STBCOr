@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Empareja los argumentos de la existencia de Dios</title>
+<meta name="author" content="Curso Teología Sistematica I">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231a3a5c'/%3E%3C/svg%3E">
+<style>
+:root{--primario:#1a3a5c;--oscuro:#12283f;--suave:#e8eef5;--sec:#c9a227;--ok:#2e7d32;--ok-suave:#e6f2e7;--mal:#b02a37;--mal-suave:#fbe9eb;--texto:#212529;--fondo:#f8f9fa;--borde:#d7dde3}
+*{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--texto);font-family:"Inter","Segoe UI",Arial,sans-serif;line-height:1.6}
+.app{max-width:920px;margin:0 auto;padding:1.4rem 1rem 2.5rem}
+h1{font-family:"Merriweather",Georgia,serif;color:var(--primario);font-size:1.4rem;margin:.2em 0 .4em}
+.instrucciones{background:var(--suave);border-left:6px solid var(--primario);border-radius:10px;padding:.8em 1em;margin-bottom:1.2rem;font-size:.95rem}
+.tablero{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+.col h2{font-size:1rem;color:var(--primario);margin:.1em 0 .6em;font-family:"Merriweather",Georgia,serif}
+.tarjeta{background:#fff;border:1px solid var(--borde);border-radius:10px;padding:.7em .9em;margin:.45em 0;cursor:pointer;font-size:.92rem;transition:transform .12s}
+.tarjeta:hover{transform:translateY(-2px);box-shadow:0 2px 8px rgba(18,40,63,.15)}
+.tarjeta .nom{font-weight:700;color:var(--primario)}
+.tarjeta.sel{outline:3px solid var(--sec)}
+.tarjeta.ok{border-left:6px solid var(--ok);background:var(--ok-suave)}
+.tarjeta.mal{border-left:6px solid var(--mal);background:var(--mal-suave)}
+.tarjeta[disabled]{cursor:default;opacity:.85}
+.barra{display:flex;gap:.6rem;justify-content:center;margin:1.2rem 0}
+button{background:var(--primario);color:#fff;border:none;border-radius:8px;padding:.55em 1.2em;font-weight:600;cursor:pointer;font-size:.95rem}
+button:hover{background:var(--oscuro)}button:focus-visible{outline:3px solid var(--sec);outline-offset:2px}
+.resultado{text-align:center;font-weight:700;color:var(--primario);background:#fff;border:2px dashed var(--sec);border-radius:12px;padding:1rem;margin-top:1rem}
+footer{margin-top:2rem;font-size:.8rem;color:#495057;text-align:center}
+@media(max-width:768px){.tablero{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="app">
+<h1>Empareja los argumentos con su definición</h1>
+<p class="instrucciones">Los <strong>6 argumentos</strong> que corroboran la existencia de Dios (lección 10) aparecen a la izquierda y sus definiciones a la derecha, mezcladas. Haz clic en un argumento y luego en su definición. Si el par es correcto, ambos se fijan en verde; si no, en rojo y puedes volver a intentarlo.</p>
+<div class="tablero">
+  <div class="col"><h2>Argumentos</h2><div id="colA"></div></div>
+  <div class="col"><h2>Definiciones</h2><div id="colB"></div></div>
+</div>
+<div class="barra"><button id="btnReiniciar" type="button" style="background:#495057">Reiniciar actividad</button></div>
+<div class="resultado" id="resultado" role="status" aria-live="polite" hidden></div>
+<footer>Curso Teología Sistematica I — Actividad de la lección 10 · © 2026</footer>
+</main>
+<script>
+"use strict";
+var PARES=[
+ {n:"Cosmológico",d:"Infiere la existencia de Dios de la necesidad de una causa adecuada y primera para el universo (Gn. 1:1)."},
+ {n:"Teleológico",d:"El orden, la complejidad y los fines del universo son evidencia de un diseñador inteligente."},
+ {n:"Ontológico",d:"El hombre tiene la idea de un ser absolutamente perfecto; la existencia es atributo de la perfección."},
+ {n:"Moral",d:"La conciencia, ley moral interna, señala a un Legislador y Juez (Ro. 1:19-32; 2:14-16)."},
+ {n:"Histórico",d:"El cumplimiento profético muestra la mano de Dios dirigiendo la historia hacia su propósito redentor."},
+ {n:"Religioso",d:"La experiencia personal y religiosa: vidas transformadas y milagros como hechos reales (2 Co. 5:17)."}
+];
+var selA=null,selB=null,bien=0,resuelto={};
+function el(id){return document.getElementById(id);}
+function mezclar(a){var c=a.slice();for(var j=c.length-1;j>0;j--){var k=Math.floor(Math.random()*(j+1));var t=c[j];c[j]=c[k];c[k]=t;}return c;}
+function construir(){
+ selA=null;selB=null;bien=0;resuelto={};
+ el("colA").innerHTML="";el("colB").innerHTML="";el("resultado").hidden=true;
+ var defsMezcladas=mezclar(PARES.map(function(p,i){return {d:p.d,id:i};}));
+ PARES.forEach(function(p,i){
+   var t=document.createElement("div");t.className="tarjeta";t.id="a"+i;t.tabIndex=0;
+   t.setAttribute("role","button");t.setAttribute("aria-label","Argumento: "+p.n);
+   t.innerHTML="<span class='nom'>"+p.n+"</span>";
+   t.addEventListener("click",function(){elegir(t,"a",i);});
+   t.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();elegir(t,"a",i);}});
+   el("colA").appendChild(t);
+ });
+ defsMezcladas.forEach(function(m){
+   var t=document.createElement("div");t.className="tarjeta";t.id="b"+m.id;t.tabIndex=0;
+   t.setAttribute("role","button");
+   t.textContent=m.d;
+   t.addEventListener("click",function(){elegir(t,"b",m.id);});
+   t.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();elegir(t,"b",m.id);}});
+   el("colB").appendChild(t);
+ });
+}
+function elegir(t,side,id){
+ if(t.classList.contains("ok"))return;
+ if(side==="a"){
+   if(selA)selA.classList.remove("sel");
+   selA=t;selA.classList.add("sel");selA.dataset.id=String(id);
+ }else{
+   if(!selA)return;
+   selB=t;
+   var acierto=Number(selA.dataset.id)===id;
+   if(acierto){
+     bien++;resuelto[id]=true;
+     selA.classList.remove("sel");selA.classList.add("ok");selA.setAttribute("disabled","");
+     selB.classList.add("ok");selB.setAttribute("disabled","");
+     selA=null;selB=null;
+     if(bien===6)finalizar();
+   }else{
+     selA.classList.remove("sel");selA.classList.add("mal");selB.classList.add("mal");
+     setTimeout(function(){selA.classList.remove("mal");selB.classList.remove("mal");selA=null;selB=null;},700);
+   }
+ }
+}
+function finalizar(){
+ var r=el("resultado");r.hidden=false;
+ r.textContent="¡Completado! Los 6 argumentos emparejados correctamente. Cosmológico y teleológico señalan al Creador; el ontológico, al ser perfecto; el moral, al Legislador; el histórico, al gobernante; y el religioso, al Redentor que transforma vidas.";
+ try{localStorage.setItem("ts1:actividad:matching-argumentos-existencia",JSON.stringify({aciertos:bien,total:6,fecha:new Date().toISOString()}));}catch(e){}
+}
+el("btnReiniciar").addEventListener("click",construir);
+construir();
+</script>
+</body>
+</html>

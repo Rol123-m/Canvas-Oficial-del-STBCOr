@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Verdadero o falso con explicación</title>
+<meta name="author" content="Curso Teología Sistematica I">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231a3a5c'/%3E%3C/svg%3E">
+<style>
+:root{--primario:#1a3a5c;--oscuro:#12283f;--suave:#e8eef5;--sec:#c9a227;--ok:#2e7d32;--ok-suave:#e6f2e7;--mal:#b02a37;--mal-suave:#fbe9eb;--texto:#212529;--fondo:#f8f9fa;--borde:#d7dde3}
+*{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--texto);font-family:"Inter","Segoe UI",Arial,sans-serif;line-height:1.6}
+.app{max-width:780px;margin:0 auto;padding:1.4rem 1rem 2.5rem}
+h1{font-family:"Merriweather",Georgia,serif;color:var(--primario);font-size:1.4rem;margin:.2em 0 .4em}
+.instrucciones{background:var(--suave);border-left:6px solid var(--primario);border-radius:10px;padding:.8em 1em;margin-bottom:1.2rem;font-size:.95rem}
+.progreso{height:12px;background:var(--borde);border-radius:999px;overflow:hidden;margin:1rem 0}
+.progreso>div{height:100%;background:linear-gradient(90deg,var(--primario),var(--sec));width:0;transition:width .25s}
+.tarjeta{background:#fff;border:1px solid var(--borde);border-radius:12px;padding:1.1rem 1.3rem;margin-bottom:1rem}
+.tarjeta h2{color:var(--primario);font-size:1rem;margin:0 0 .8em;font-family:"Merriweather",Georgia,serif;font-weight:600}
+.btns{display:flex;gap:.8rem;justify-content:center}
+button{border:none;border-radius:8px;padding:.55em 1.4em;font-weight:700;cursor:pointer;font-size:.95rem}
+.v{background:var(--ok);color:#fff}.f{background:var(--mal);color:#fff}
+button:hover{filter:brightness(.9)}button:focus-visible{outline:3px solid var(--sec);outline-offset:2px}
+.fb{margin-top:.8em;font-size:.92rem;padding:.6em .9em;border-radius:8px}
+.fb.ok{background:var(--ok-suave);color:#1b5e20}.fb.mal{background:var(--mal-suave);color:#7f1d29}
+.resultado{text-align:center;font-weight:700;color:var(--primario);background:#fff;border:2px dashed var(--sec);border-radius:12px;padding:1.2rem;margin-top:1rem}
+.barra{display:flex;gap:.6rem;justify-content:center;margin:1rem 0}
+.chico{background:var(--primario);color:#fff;font-size:.9rem}
+footer{margin-top:2rem;font-size:.8rem;color:#495057;text-align:center}
+</style>
+</head>
+<body>
+<main class="app">
+<h1>¿Verdadero o falso?</h1>
+<p class="instrucciones">Lee cada afirmación del curso y decide si es <strong>verdadera</strong> o <strong>falsa</strong>. Recibirás la explicación inmediatamente después de responder, sea correcta o incorrecta. Hay 15 afirmaciones de las lecciones 1 a 12.</p>
+<div class="progreso" aria-hidden="true"><div id="barraProgreso"></div></div>
+<div id="juego"></div>
+<div class="resultado" id="resultado" role="status" aria-live="polite" hidden></div>
+<div class="barra"><button id="btnReiniciar" class="chico" type="button">Reiniciar actividad</button></div>
+<footer>Curso Teología Sistematica I — Actividad general de repaso · © 2026</footer>
+</main>
+<script>
+"use strict";
+var AFIRMACIONES=[
+ {a:"La palabra \"doctrina\" significa \"enseñanza, lo que se enseña\".",v:true,e:"Es la definición con la que abre el curso; el diccionario añade: opinión que uno o varios autores sostienen y transmiten."},
+ {a:"El cristianismo debe basarse solamente en los sentimientos, excluyendo la razón.",v:false,e:"Eso llevaría a un sentimentalismo desenfrenado que nos arrastra a los mayores errores y herejías."},
+ {a:"La revelación general declara concisamente qué desea Dios del hombre.",v:false,e:"Eso lo hace la revelación especial; la general nos deja conocer al Creador, grande y majestuoso."},
+ {a:"La Palabra Encarnada es Jesucristo, y la Palabra Escrita es la Biblia.",v:true,e:"Así se presenta la revelación especial: He. 1:1-3; Jn. 1:14; 2 Tim. 3:16."},
+ {a:"Teópneustos significa \"enseñanza de los apóstoles\".",v:false,e:"Significa \"inspirado de Dios\": Theos (Dios) y pneo (respirar)."},
+ {a:"La inspiración es el medio y la revelación es el objetivo.",v:true,e:"Distinción esencial de la lección 4: Dios quiso revelarse y usó la inspiración para preservar su revelación por escrito."},
+ {a:"Dios dictó la Biblia a los autores humanos, como una máquina de escribir.",v:false,e:"No la dictó: los supervisó por medio de su Espíritu, librándoles del error (2 P. 1:21)."},
+ {a:"Las doctrinas no fundamentales son inútiles y deben desecharse.",v:false,e:"Son dadas para consuelo, amonestación e instrucción de los que ya creemos; no deben desecharse."},
+ {a:"La negación de una doctrina fundamental implica la pérdida de la fe y la salvación.",v:true,e:"Es la definición de Quenstedt de las doctrinas fundamentales."},
+ {a:"El canon de las Escrituras está completo y la iglesia no debe pedir revelaciones nuevas.",v:true,e:"Jn. 17:20; Ef. 2:20; He. 1:1-2: el canon del AT y del NT es el fundamento infalible."},
+ {a:"Las variantes en las copias afectan seriamente las doctrinas de salvación.",v:false,e:"Son mínimas y no afectan en forma seria y sustancial el significado; ni una doctrina ha sufrido menoscabo."},
+ {a:"El Nuevo Testamento fue escrito en griego koiné para ser entendido por la masa humilde.",v:true,e:"Era la lengua popular y universal del Imperio Romano (Col. 4:16; 1 Tes. 5:27)."},
+ {a:"La autoridad de las Escrituras deriva de la iglesia que las reverencia y enseña.",v:false,e:"Deriva del Dios vivo que inspiró a los santos hombres para escribirlas; por eso es absoluta."},
+ {a:"Los argumentos de la razón producen por sí solos una fe divina infalible.",v:false,e:"Producen meramente una fe humana; la conversión se efectúa únicamente por la Palabra (Ley y Evangelio)."},
+ {a:"En la Trinidad, cada persona tiene toda la esencia divina, completa e indivisa.",v:true,e:"\"Sin división\": la esencia no se reparte en tercios (Col. 2:9; Lutero: \"cada una es el Dios completo\")."}
+];
+var i=0,ok=0;
+function el(id){return document.getElementById(id);}
+function pintar(){
+ if(i>=AFIRMACIONES.length){finalizar();return;}
+ var a=AFIRMACIONES[i];
+ el("juego").innerHTML="";
+ var t=document.createElement("div");t.className="tarjeta";
+ var h=document.createElement("h2");h.textContent=(i+1)+". "+a.a;t.appendChild(h);
+ var bts=document.createElement("div");bts.className="btns";
+ var bv=document.createElement("button");bv.className="v";bv.textContent="Verdadero";
+ var bf=document.createElement("button");bf.className="f";bf.textContent="Falso";
+ bv.addEventListener("click",function(){responder(true,t,a);});
+ bf.addEventListener("click",function(){responder(false,t,a);});
+ bts.appendChild(bv);bts.appendChild(bf);t.appendChild(bts);
+ var fb=document.createElement("div");fb.className="fb";fb.hidden=true;t.appendChild(fb);
+ el("juego").appendChild(t);
+ el("barraProgreso").style.width=(i/AFIRMACIONES.length*100)+"%";
+}
+function responder(resp,tarjeta,a){
+ if(tarjeta.dataset.hecho)return;tarjeta.dataset.hecho="1";
+ var bien=resp===a.v;if(bien)ok++;
+ tarjeta.querySelectorAll("button").forEach(function(b){b.disabled=true;});
+ var fb=tarjeta.querySelector(".fb");fb.hidden=false;
+ fb.className="fb "+(bien?"ok":"mal");
+ fb.textContent=(bien?"Correcto. ":"Respuesta incorrecta. ")+(a.v?"La afirmación es VERDADERA: ":"La afirmación es FALSA: ")+a.e;
+ i++;
+ el("barraProgreso").style.width=(i/AFIRMACIONES.length*100)+"%";
+ setTimeout(pintar,1400);
+}
+function finalizar(){
+ var r=el("resultado");r.hidden=false;
+ r.textContent="Puntuación final: "+ok+" de 15 ("+Math.round(ok/15*100)+"%). "+(ok>=12?"¡Excelente conocimiento del curso!":ok>=8?"Buen trabajo: repasa las lecciones de tus errores.":"Te recomendamos volver sobre las lecciones 1 a 12.");
+ try{localStorage.setItem("ts1:actividad:verdadero-falso-feedback",JSON.stringify({aciertos:ok,total:15,fecha:new Date().toISOString()}));}catch(e){}
+}
+el("btnReiniciar").addEventListener("click",function(){i=0;ok=0;el("resultado").hidden=true;pintar();});
+pintar();
+</script>
+</body>
+</html>

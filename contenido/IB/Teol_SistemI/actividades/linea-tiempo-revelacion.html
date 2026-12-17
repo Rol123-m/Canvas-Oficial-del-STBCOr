@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Línea de tiempo: el camino de la revelación</title>
+<meta name="author" content="Curso Teología Sistematica I">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231a3a5c'/%3E%3C/svg%3E">
+<style>
+:root{--primario:#1a3a5c;--oscuro:#12283f;--suave:#e8eef5;--sec:#c9a227;--sec-suave:#faf3dc;--texto:#212529;--fondo:#f8f9fa;--borde:#d7dde3}
+*{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--texto);font-family:"Inter","Segoe UI",Arial,sans-serif;line-height:1.6}
+.app{max-width:860px;margin:0 auto;padding:1.4rem 1rem 2.5rem}
+h1{font-family:"Merriweather",Georgia,serif;color:var(--primario);font-size:1.4rem;margin:.2em 0 .4em}
+.instrucciones{background:var(--suave);border-left:6px solid var(--primario);border-radius:10px;padding:.8em 1em;margin-bottom:1.4rem;font-size:.95rem}
+.linea{position:relative;margin:0 0 1.5rem;padding-left:2.2rem}
+.linea::before{content:"";position:absolute;left:1rem;top:0;bottom:0;width:4px;background:linear-gradient(var(--primario),var(--sec));border-radius:999px}
+.hito{position:relative;margin-bottom:1.1rem}
+.hito button{position:relative;display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--borde);border-left:6px solid var(--sec);border-radius:10px;padding:.8em 1em;font:inherit;cursor:pointer;transition:.15s}
+.hito button:hover{background:var(--suave);transform:translateX(2px)}
+.hito button:focus-visible{outline:3px solid var(--sec);outline-offset:2px}
+.hito .punto{position:absolute;left:-1.65rem;top:1rem;width:16px;height:16px;border-radius:50%;background:var(--primario);border:3px solid var(--sec)}
+.hito .epoca{display:inline-block;background:var(--primario);color:#fff;border-radius:999px;font-size:.72rem;font-weight:700;padding:.15em .7em;margin-bottom:.3em;letter-spacing:.05em}
+.hito .titulo{font-weight:700;color:var(--primario);display:block;font-size:.98rem}
+.hito .mini{font-size:.85rem;color:#495057}
+.modal{position:fixed;inset:0;background:rgba(18,40,63,.55);display:none;align-items:center;justify-content:center;padding:1rem;z-index:60}
+.modal.abierta{display:flex}
+.modal .caja{background:#fff;border-radius:14px;max-width:560px;width:100%;max-height:80vh;overflow:auto;padding:1.4rem 1.6rem;border-top:8px solid var(--sec)}
+.modal h2{font-family:"Merriweather",Georgia,serif;color:var(--primario);margin:.1em 0 .5em;font-size:1.15rem}
+.modal .refs{background:var(--sec-suave);border-radius:8px;padding:.6em .9em;font-size:.9rem;margin-top:.8em}
+.modal .refs strong{color:var(--primario)}
+.modal .cerrar{margin-top:1rem;background:var(--primario);color:#fff;border:none;border-radius:8px;padding:.5em 1.2em;font-weight:700;cursor:pointer}
+.barra{display:flex;gap:.6rem;justify-content:center;margin:1.2rem 0}
+.chico{background:var(--primario);color:#fff;border:none;border-radius:8px;padding:.5em 1.2em;font-weight:600;cursor:pointer}
+footer{margin-top:2rem;font-size:.8rem;color:#495057;text-align:center}
+</style>
+</head>
+<body>
+<main class="app">
+<h1>Línea de tiempo de la revelación</h1>
+<p class="instrucciones">Sigue el camino de la revelación desde la creación hasta el canon completo y su preservación (lecciones 3 y 6). Haz clic en cada hito para abrir su ficha de información.</p>
+<div class="linea" id="linea"></div>
+<div class="barra"><button id="btnReiniciar" class="chico" type="button">Reiniciar actividad</button></div>
+<footer>Curso Teología Sistematica I — Actividad de las lecciones 3 y 6 · © 2026</footer>
+</main>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitulo">
+  <div class="caja">
+    <h2 id="mTitulo">—</h2>
+    <p id="mTexto">—</p>
+    <div class="refs" id="mRefs"></div>
+    <button class="cerrar" id="btnCerrar" type="button">Cerrar</button>
+  </div>
+</div>
+<script>
+"use strict";
+var HITOS=[
+ {epoca:"Eternidad pasada — Creación",t:"La revelación general comienza",mini:"Historia, conciencia y creación",txt:"Dios se revela de manera general por medio de la Historia, la Conciencia y la Creación. Esta revelación permite conocerlo como Creador, \"grande y majestuoso\", pero no declara concisamente qué desea Dios del hombre.",refs:"Gn. 1:1; Sal. 19:1; Ro. 1:18-21; Ec. 3:11; Ro. 2:15-16; Dn. 2:19"},
+ {epoca:"Siglo XV a.C. aprox.",t:"Moisés y la primera Palabra escrita",mini:"El Pentateuco y la exigencia de no añadir ni quitar",txt:"Dios ordena a sus profetas escribir su palabra: desde ese momento el pueblo debía atenerse estrictamente a la palabra escrita, sin añadir nada ni quitar nada. Nace la revelación especial en forma escrita.",refs:"Dt. 4:2; Dt. 12:32; Jos. 1:7; Jos. 23:6; Ex. 3:14"},
+ {epoca:"Siglos XI-V a.C.",t:"Los profetas y el canon fijo del AT",mini:"Un canon al que solo Dios podía añadir",txt:"Las Escrituras proféticas constituían un canon fijo para el pueblo de Dios del A.T.: solo Dios podía hacer adiciones. Los profetas no enseñaban doctrinas propias sino lo recibido de Dios.",refs:"Lc. 16:29; Is. 8:20; 2 P. 1:21"},
+ {epoca:"Siglo I d.C.",t:"Cristo: la Palabra Encarnada",mini:"La revelación especial en persona",txt:"Dios, que en otros tiempos habló por los profetas, en estos postreros días nos ha hablado por el Hijo. En Jesús conocemos al Padre en la totalidad de los atributos que un ser humano puede conocer, y sus propósitos con claridad.",refs:"He. 1:1-3; Jn. 1:14, 18; Jn. 14:8-9; Mt. 3:13-17"},
+ {epoca:"Siglo I d.C.",t:"Los apóstoles: testigos y escritores",mini:"Lo proclamado oralmente es lo escrito",txt:"Dios añade a las Escrituras existentes los escritos de los apóstoles y evangelistas. Los mismos apóstoles dirigen a la iglesia a sus santos escritos: lo que proclamaron oralmente es lo que escribieron. Pablo firma sus epístolas para distinguirlas de las espurias.",refs:"1 Jn. 1:3-4; 2 Ts. 2:15; 2 Ts. 3:17; Ef. 2:20; 1 P. 1:10-12"},
+ {epoca:"Siglo I d.C.",t:"El canon se completa",mini:"No se piden revelaciones nuevas",txt:"Con las revelaciones de Cristo y sus apóstoles, el canon de las Escrituras está completo. La iglesia cristiana no ha de pedir otras revelaciones nuevas: los escritos contienen todo lo necesario para la salvación.",refs:"Jn. 17:20; Jn. 20:30-31; Ef. 2:20; He. 1:1-2; Ap. 22:18-19"},
+ {epoca:"Todos los siglos",t:"Preservación de la Palabra",mini:"Variantes mínimas, doctrinas intactas",txt:"Dios ha conservado su Palabra: los hallazgos arqueológicos (como Qumran) muestran que las variantes de las copias son mínimas y no afectan la doctrina. \"La Escritura no puede ser quebrantada\".",refs:"Jn. 10:35; Mt. 24:35; Lc. 21:33; Jn. 8:31-32"}
+];
+function el(id){return document.getElementById(id);}
+function construir(){
+ el("linea").innerHTML="";
+ HITOS.forEach(function(h,i){
+  var d=document.createElement("div");d.className="hito";
+  d.innerHTML="<span class='punto'></span><button type='button' data-i='"+i+"'><span class='epoca'>"+h.epoca+"</span><span class='titulo'>"+h.t+"</span><span class='mini'>"+h.mini+"</span></button>";
+  d.querySelector("button").addEventListener("click",function(){abrir(i);});
+  el("linea").appendChild(d);
+ });
+}
+function abrir(i){
+ var h=HITOS[i];
+ el("mTitulo").textContent=h.t;
+ el("mTexto").textContent=h.txt;
+ el("mRefs").innerHTML="<strong>Textos:</strong> "+h.refs;
+ el("modal").classList.add("abierta");
+ el("btnCerrar").focus();
+}
+el("btnCerrar").addEventListener("click",function(){el("modal").classList.remove("abierta");});
+el("modal").addEventListener("click",function(e){if(e.target===el("modal"))el("modal").classList.remove("abierta");});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")el("modal").classList.remove("abierta");});
+el("btnReiniciar").addEventListener("click",construir);
+construir();
+</script>
+</body>
+</html>
