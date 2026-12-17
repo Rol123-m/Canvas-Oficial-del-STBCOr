@@ -827,3 +827,22 @@ dialog{width:min(560px,calc(100vw - 20px));max-width:calc(100vw - 20px);max-heig
 .study-exit-actions{display:flex;flex-wrap:wrap;gap:.65rem;margin-top:1rem}
 .study-exit-actions .btn{min-height:46px;justify-content:center}
 @media(max-width:560px){.study-exit-actions{display:grid;grid-template-columns:1fr}.study-exit-actions .btn{width:100%;min-height:49px}}
+
+/* Teología Sistemática I · recursos IB en lista compacta */
+.ib-resource-list{display:flex;flex-direction:column;gap:.65rem}
+.ib-resource-row{display:flex;align-items:center;gap:.9rem;min-width:0;padding:.9rem 1rem;border:1px solid var(--line);border-radius:13px;background:#fff;box-shadow:0 2px 7px rgba(17,54,87,.045)}
+.ib-resource-icon{width:42px;height:42px;flex:none;border-radius:11px;background:var(--navy-l);color:var(--navy);display:grid;place-items:center;font-size:1.05rem}
+.ib-resource-copy{flex:1;min-width:0}
+.ib-resource-copy h3{margin:0 0 .22rem;font-size:.94rem;line-height:1.35}
+.ib-resource-copy p{margin:0;color:var(--mut);font-size:.82rem;line-height:1.45}
+.ib-resource-actions{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;justify-content:flex-end}
+.ib-resource-actions .study-page-action{margin:0;padding:0;border:0;gap:.4rem}
+.ib-resource-actions .study-page-action .tag{display:none}
+.ib-resource-actions .btn{white-space:nowrap}
+@media(max-width:680px){
+ .ib-resource-row{align-items:flex-start;flex-wrap:wrap;padding:.8rem}
+ .ib-resource-copy{flex:1 1 calc(100% - 58px)}
+ .ib-resource-actions{width:100%;padding-left:52px;justify-content:flex-start}
+ .ib-resource-actions .study-page-action{width:100%;align-items:flex-start}
+ .ib-resource-actions .study-page-action .btn{width:auto}
+}
