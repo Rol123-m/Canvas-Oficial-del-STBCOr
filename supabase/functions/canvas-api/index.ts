@@ -1215,10 +1215,13 @@ async function handle(action: string, p: any, u: any) {
         const manual=items.filter(x=>x.kind==="manual");
         const grades=manual.length?await rows("subject_grade_scores",q=>q.in("item_id",manual.map(x=>x.id)).eq("student_username",username)):[];
         const examItems=items.filter(x=>x.kind==="exam"&&x.exam_id);
-        const attempts=examItems.length?await rows("exam_attempts",q=>q.eq("student_username",username).in("exam_id",examItems.map(x=>x.exam_id)).eq("review_status","graded")):[];
+        const allExams=items.some(x=>x.kind==="exam_group")?await rows("exams",q=>q.eq("subject_id",s.id)):[];
+        const examIds=[...new Set([...examItems.map(x=>x.exam_id),...allExams.map(x=>x.id)])];
+        const attempts=examIds.length?await rows("exam_attempts",q=>q.eq("student_username",username).in("exam_id",examIds).eq("review_status","graded")):[];
         let earned=0,weight=0;const evaluations=[];
         for(const it of items){weight+=Number(it.weight_points||0);let score:any=null;
           if(it.kind==="manual"){const g=grades.find(x=>x.item_id===it.id);if(g)score=Number(g.score);}
+          else if(it.kind==="exam_group"){const best=new Map<string,number>();for(const a of attempts){const n=Number(a.reviewed_score!==null?a.reviewed_score:a.score),t=Number(a.total||0);if(t<=0)continue;const pct=n/t*100;if(!best.has(a.exam_id)||pct>best.get(a.exam_id)!)best.set(a.exam_id,pct);}if(best.size)score=[...best.values()].reduce((s,x)=>s+x,0)/best.size;}
           else {const arr=attempts.filter(x=>x.exam_id===it.exam_id);for(const a of arr){const n=Number(a.reviewed_score!==null?a.reviewed_score:a.score),t=Number(a.total||0);if(t>0&&(score===null||n/t*100>score))score=n/t*100;}}
           const points=score===null?0:score/Number(it.max_score)*Number(it.weight_points||0);earned+=points;
           evaluations.push({titulo:it.title,nota:score===null?null:Math.round(score*100)/100,puntos:Math.round(points*100)/100,peso:Number(it.weight_points||0)});
