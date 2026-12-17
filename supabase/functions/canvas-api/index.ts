@@ -1230,7 +1230,8 @@ async function handle(action: string, p: any, u: any) {
         const final=await one("subject_grade_final_records",q=>q.eq("subject_id",s.id).eq("student_username",username));
         result.push({asignatura:s.name,asigId:s.id,estado:"Cursada",evaluaciones,notaCurso:Math.round(earned*100)/100,notaCursoRegistrada:final?.course_final_score??null,pesoConfigurado:weight,notaExamenFinal:final?.final_exam_score??null,convocatoria:final?.convocatoria??null,fechaExamen:final?.exam_date??null});
       }
-      if(!result.length)fail("No tienes acceso al expediente de este estudiante o no hay asignaturas cursadas disponibles.");\n      return {estudiante:{nombre:student.full_name,usuario:student.username,grupo:student.group_name||"",programa:student.program_code},asignaturas:result};
+      if(!result.length)fail("No tienes acceso al expediente de este estudiante o no hay asignaturas cursadas disponibles.");
+      return {estudiante:{nombre:student.full_name,usuario:student.username,grupo:student.group_name||"",programa:student.program_code},asignaturas:result};
     }
     case "getProgreso": {
       if (u.role === "estudiante") {
