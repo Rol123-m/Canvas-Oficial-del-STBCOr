@@ -1751,14 +1751,19 @@ function exportFinalExamActa(){
    if(call===2){rows[r][10]=s.firma||'';if(dt){rows[r][11]=dt.getDate();rows[r][12]=dt.getMonth()+1;rows[r][13]=dt.getFullYear();}rows[r][14]=s.notaExamenFinal;}
    if(call===3){rows[r][15]=s.firma||'';if(dt){rows[r][16]=dt.getDate();rows[r][17]=dt.getMonth()+1;rows[r][18]=dt.getFullYear();}rows[r][19]=s.notaExamenFinal;}
  });
- rows[2][12]=new Date().getFullYear();rows[3][1]=asig()?.nombre||'';
+ rows[2][14]=new Date().getFullYear();rows[3][1]=asig()?.nombre||'';
  rows[24][4]='Nombre y Apellidos del Profesor: '+(S.sesion.nombre||'');rows[24][10]='Nombre y Apellidos del Profesor: '+(S.sesion.nombre||'');rows[24][15]='Nombre y Apellidos del Profesor: '+(S.sesion.nombre||'');rows[26][4]='Firma';rows[26][10]='Firma';rows[26][15]='Firma';
  const ws=XLSX.utils.aoa_to_sheet(rows);
  ws['!merges']=[
- {s:{r:1,c:0},e:{r:1,c:4}},{s:{r:1,c:5},e:{r:1,c:10}},{s:{r:2,c:11},e:{r:2,c:16}},{s:{r:2,c:17},e:{r:2,c:21}},
- {s:{r:3,c:0},e:{r:3,c:10}},{s:{r:3,c:11},e:{r:3,c:21}},
+ {s:{r:1,c:0},e:{r:1,c:4}},{s:{r:1,c:5},e:{r:1,c:14}},{s:{r:1,c:15},e:{r:1,c:19}},
+ {s:{r:2,c:0},e:{r:2,c:6}},{s:{r:2,c:7},e:{r:2,c:10}},{s:{r:2,c:11},e:{r:2,c:13}},{s:{r:2,c:14},e:{r:2,c:15}},{s:{r:2,c:16},e:{r:2,c:19}},
+ {s:{r:3,c:0},e:{r:3,c:10}},{s:{r:3,c:11},e:{r:3,c:19}},
+ {s:{r:4,c:0},e:{r:6,c:0}},{s:{r:4,c:1},e:{r:6,c:1}},{s:{r:4,c:2},e:{r:6,c:2}},{s:{r:4,c:3},e:{r:6,c:3}},
  {s:{r:4,c:4},e:{r:4,c:9}},{s:{r:4,c:10},e:{r:4,c:14}},{s:{r:4,c:15},e:{r:4,c:19}},
- {s:{r:5,c:4},e:{r:5,c:4}},{s:{r:5,c:5},e:{r:5,c:7}},{s:{r:5,c:8},e:{r:5,c:9}},{s:{r:5,c:10},e:{r:5,c:10}},{s:{r:5,c:11},e:{r:5,c:13}},{s:{r:5,c:15},e:{r:5,c:15}},{s:{r:5,c:16},e:{r:5,c:18}}
+ {s:{r:5,c:5},e:{r:5,c:7}},{s:{r:5,c:8},e:{r:5,c:9}},{s:{r:5,c:11},e:{r:5,c:13}},{s:{r:5,c:16},e:{r:5,c:18}},
+ {s:{r:24,c:4},e:{r:24,c:9}},{s:{r:24,c:10},e:{r:24,c:14}},{s:{r:24,c:15},e:{r:24,c:19}},
+ {s:{r:25,c:4},e:{r:25,c:9}},{s:{r:25,c:10},e:{r:25,c:14}},{s:{r:25,c:15},e:{r:25,c:19}},
+ {s:{r:26,c:4},e:{r:26,c:9}},{s:{r:26,c:10},e:{r:26,c:14}},{s:{r:26,c:15},e:{r:26,c:19}}
  ];
  
  const border={top:{style:"thin",color:{rgb:"9AA8B5"}},bottom:{style:"thin",color:{rgb:"9AA8B5"}},left:{style:"thin",color:{rgb:"9AA8B5"}},right:{style:"thin",color:{rgb:"9AA8B5"}}};
