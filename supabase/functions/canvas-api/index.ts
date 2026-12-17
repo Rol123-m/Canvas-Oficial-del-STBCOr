@@ -1147,6 +1147,7 @@ async function handle(action: string, p: any, u: any) {
       if(mode==="direct"&&(Math.abs(max-weight)>0.001)) fail("En una evaluación directa, la escala y el peso deben ser iguales.");
       let examId=null;
       if(kind==="exam"){examId=clean(v.examenId);const ex=await one("exams",q=>q.eq("id",examId).eq("subject_id",sid));if(!ex)fail("El examen seleccionado no pertenece a esta asignatura.");}
+      if(kind==="exam_group"&&!(await rows("exams",q=>q.eq("subject_id",sid))).length)fail("Esta asignatura todavía no tiene exámenes.");
       const existing=clean(v.id);
       const others=await rows("subject_grade_items",q=>q.eq("subject_id",sid).eq("active",true));
       const total=others.filter(x=>x.id!==existing).reduce((s,x)=>s+Number(x.weight_points||0),0)+weight;
