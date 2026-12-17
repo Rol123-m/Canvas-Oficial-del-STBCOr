@@ -1766,19 +1766,16 @@ function exportFinalExamActa(){
  {s:{r:26,c:4},e:{r:26,c:9}},{s:{r:26,c:10},e:{r:26,c:14}},{s:{r:26,c:15},e:{r:26,c:19}}
  ];
  
- const border={top:{style:"thin",color:{rgb:"9AA8B5"}},bottom:{style:"thin",color:{rgb:"9AA8B5"}},left:{style:"thin",color:{rgb:"9AA8B5"}},right:{style:"thin",color:{rgb:"9AA8B5"}}};
+ const border={top:{style:"thin",color:{rgb:"000000"}},bottom:{style:"thin",color:{rgb:"000000"}},left:{style:"thin",color:{rgb:"000000"}},right:{style:"thin",color:{rgb:"000000"}}};
  const setStyle=(r1,c1,r2,c2,style)=>{for(let r=r1;r<=r2;r++)for(let col=c1;col<=c2;col++){const cell=ws[XLSX.utils.encode_cell({r,c:col})];if(cell)cell.s={...(cell.s||{}),...style};}};
- setStyle(1,0,1,10,{font:{bold:true,color:{rgb:"173653"},sz:13},alignment:{vertical:"center"}});
- setStyle(1,5,1,10,{font:{bold:true,color:{rgb:"173653"},sz:14},alignment:{horizontal:"center",vertical:"center"}});
- setStyle(4,0,6,19,{font:{bold:true,color:{rgb:"FFFFFF"},sz:9},fill:{fgColor:{rgb:"153653"}},alignment:{horizontal:"center",vertical:"center",wrapText:true},border});
- setStyle(7,0,25,19,{font:{sz:9,color:{rgb:"203040"}},alignment:{vertical:"center",horizontal:"center"},border});
- setStyle(7,1,25,3,{alignment:{vertical:"center",horizontal:"left"},border});
- setStyle(2,0,3,21,{font:{bold:true,color:{rgb:"203040"},sz:10},alignment:{vertical:"center"},border});
- setStyle(24,4,26,19,{font:{bold:true,sz:9,color:{rgb:"203040"}},alignment:{vertical:"center"},border});
- for(let r=7;r<=25;r++){if(r%2===0)setStyle(r,0,r,19,{fill:{fgColor:{rgb:"F2F5F8"}}});}
-
- ws['!cols']=[{wch:5},{wch:17},{wch:17},{wch:22},{wch:12},{wch:5},{wch:5},{wch:7},{wch:10},{wch:10},{wch:12},{wch:5},{wch:5},{wch:7},{wch:10},{wch:12},{wch:5},{wch:5},{wch:7},{wch:10},{wch:3},{wch:3}];
- ws['!rows']=rows.map((_,i)=>({hpt:i===1?28:i===4?30:i===5?26:21}));
+ const normal={font:{name:"Arial",sz:10,color:{rgb:"000000"}},fill:{fgColor:{rgb:"FFFFFF"}},alignment:{vertical:"center"},border};
+ setStyle(1,0,3,19,normal);
+ setStyle(1,0,1,4,{font:{name:"Arial",sz:10,color:{rgb:"000000"}},alignment:{horizontal:"left",vertical:"center"},border});
+ setStyle(1,5,1,14,{font:{name:"Arial",sz:10,color:{rgb:"000000"}},alignment:{horizontal:"center",vertical:"center"},border});
+ setStyle(4,0,6,19,{font:{name:"Arial",sz:10,color:{rgb:"000000"}},alignment:{horizontal:"center",vertical:"bottom",wrapText:true},border});
+ setStyle(7,0,23,19,{font:{name:"Arial",sz:10,color:{rgb:"000000"}},alignment:{vertical:"bottom",horizontal:"center"},border});
+ setStyle(7,1,23,3,{alignment:{vertical:"bottom",horizontal:"left"},border});
+ setStyle(24,4,26,19,{font:{name:"Arial",sz:10,color:{rgb:"000000"}},alignment:{vertical:"bottom",horizontal:"left"},border});
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Acta examen final');
  XLSX.writeFile(wb,'Acta_Examen_Final_'+(asig()?.nombre||'asignatura').replace(/[^a-z0-9]+/gi,'_')+'.xlsx');
 }
