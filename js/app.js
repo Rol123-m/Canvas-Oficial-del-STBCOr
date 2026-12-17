@@ -1748,8 +1748,8 @@ function exportFinalExamActa(){
  g.students.forEach((s,i)=>{if(i>16)return;const r=7+i,n=splitName(s.nombre);rows[r][0]=i+1;rows[r][1]=n.first;rows[r][2]=n.second;rows[r][3]=n.given;
    const dt=s.fechaExamen?new Date(s.fechaExamen+'T12:00:00'):null,call=Number(s.convocatoria||1);
    if(call===1){rows[r][4]=s.firma||'';if(dt){rows[r][5]=dt.getDate();rows[r][6]=dt.getMonth()+1;rows[r][7]=dt.getFullYear();}rows[r][8]=s.notaExamenFinal;rows[r][9]=s.notaCursoRegistrada??s.notaCurso;}
-   if(call===2){rows[r][10]=s.firma||'';if(dt){rows[r][11]=dt.getDate();rows[r][12]=dt.getMonth()+1;rows[r][13]=dt.getFullYear();}rows[r][14]=s.notaExamenFinal;}
-   if(call===3){rows[r][15]=s.firma||'';if(dt){rows[r][16]=dt.getDate();rows[r][17]=dt.getMonth()+1;rows[r][18]=dt.getFullYear();}rows[r][19]=s.notaExamenFinal;}
+   if(call===2){rows[r][10]=s.firma||'';if(dt){rows[r][11]=dt.getDate();rows[r][12]=dt.getMonth()+1;rows[r][13]=dt.getFullYear();}rows[r][14]=s.notaCursoRegistrada??s.notaCurso;}
+   if(call===3){rows[r][15]=s.firma||'';if(dt){rows[r][16]=dt.getDate();rows[r][17]=dt.getMonth()+1;rows[r][18]=dt.getFullYear();}rows[r][19]=s.notaCursoRegistrada??s.notaCurso;}
  });
  rows[2][14]=new Date().getFullYear();rows[3][1]=asig()?.nombre||'';
  rows[24][4]='Nombre y Apellidos del Profesor: '+(S.sesion.nombre||'');rows[24][10]='Nombre y Apellidos del Profesor: '+(S.sesion.nombre||'');rows[24][15]='Nombre y Apellidos del Profesor: '+(S.sesion.nombre||'');rows[26][4]='Firma';rows[26][10]='Firma';rows[26][15]='Firma';
