@@ -28,8 +28,10 @@ button:hover{background:var(--oscuro)}button:focus-visible{outline:3px solid var
 footer{margin-top:2rem;font-size:.8rem;color:#495057;text-align:center}
 @media(max-width:768px){.tablero{grid-template-columns:1fr}}
 </style>
+<style id="stbcor-branding">.stbcor-brand{max-width:1180px;margin:0 auto;padding:14px clamp(14px,3vw,30px);display:flex;align-items:center;gap:14px;border-bottom:1px solid #d9e0e8;background:linear-gradient(110deg,#102b46,#1a3a5c);color:#fff;box-shadow:0 5px 18px rgba(16,43,70,.12)}.stbcor-brand img{width:54px;height:54px;object-fit:contain;border-radius:50%;background:#fff;padding:4px;flex:none}.stbcor-brand div{display:flex;flex-direction:column;gap:2px;min-width:0}.stbcor-brand strong{font:700 .94rem/1.25 Georgia,serif}.stbcor-brand span{font-size:.76rem;color:#dbe5ef}.stbcor-brand .brand-course{margin-left:auto;border:1px solid rgba(220,190,105,.65);border-radius:999px;padding:6px 12px;color:#f4dfa0;white-space:nowrap}.stbcor-brand-footer{max-width:1180px;margin:24px auto 0;padding:18px clamp(14px,3vw,30px);display:flex;align-items:center;justify-content:center;gap:10px;border-top:1px solid #d9e0e8;color:#526173;text-align:center;font-size:.78rem}.stbcor-brand-footer img{width:30px;height:30px;object-fit:contain}@media(max-width:560px){.stbcor-brand{gap:10px;padding:12px}.stbcor-brand img{width:44px;height:44px}.stbcor-brand strong{font-size:.82rem}.stbcor-brand .brand-course{display:none}.stbcor-brand-footer{flex-direction:column}}</style>
 </head>
 <body>
+<header class="stbcor-brand" aria-label="Identidad institucional"><img src="../../../../assets/logo.png" alt="Logo del STBCOr"><div><strong>Seminario Teológico Bautista de Cuba Oriental</strong><span>STBCOr · Formación bíblica y teológica</span></div><span class="brand-course">Teología Sistemática I</span></header>
 <main class="app">
 <h1>Empareja los argumentos con su definición</h1>
 <p class="instrucciones">Los <strong>6 argumentos</strong> que corroboran la existencia de Dios (lección 10) aparecen a la izquierda y sus definiciones a la derecha, mezcladas. Haz clic en un argumento y luego en su definición. Si el par es correcto, ambos se fijan en verde; si no, en rojo y puedes volver a intentarlo.</p>
@@ -51,11 +53,11 @@ var PARES=[
  {n:"Histórico",d:"El cumplimiento profético muestra la mano de Dios dirigiendo la historia hacia su propósito redentor."},
  {n:"Religioso",d:"La experiencia personal y religiosa: vidas transformadas y milagros como hechos reales (2 Co. 5:17)."}
 ];
-var selA=null,selB=null,bien=0,resuelto={};
+var selA=null,selB=null,bien=0,resuelto={},bloqueado=false;
 function el(id){return document.getElementById(id);}
 function mezclar(a){var c=a.slice();for(var j=c.length-1;j>0;j--){var k=Math.floor(Math.random()*(j+1));var t=c[j];c[j]=c[k];c[k]=t;}return c;}
 function construir(){
- selA=null;selB=null;bien=0;resuelto={};
+ selA=null;selB=null;bien=0;resuelto={};bloqueado=false;
  el("colA").innerHTML="";el("colB").innerHTML="";el("resultado").hidden=true;
  var defsMezcladas=mezclar(PARES.map(function(p,i){return {d:p.d,id:i};}));
  PARES.forEach(function(p,i){
@@ -76,7 +78,7 @@ function construir(){
  });
 }
 function elegir(t,side,id){
- if(t.classList.contains("ok"))return;
+ if(bloqueado||t.classList.contains("ok"))return;
  if(side==="a"){
    if(selA)selA.classList.remove("sel");
    selA=t;selA.classList.add("sel");selA.dataset.id=String(id);
@@ -91,8 +93,9 @@ function elegir(t,side,id){
      selA=null;selB=null;
      if(bien===6)finalizar();
    }else{
-     selA.classList.remove("sel");selA.classList.add("mal");selB.classList.add("mal");
-     setTimeout(function(){selA.classList.remove("mal");selB.classList.remove("mal");selA=null;selB=null;},700);
+     var intentoA=selA,intentoB=selB;
+     intentoA.classList.remove("sel");intentoA.classList.add("mal");intentoB.classList.add("mal");bloqueado=true;
+     setTimeout(function(){intentoA.classList.remove("mal");intentoB.classList.remove("mal");selA=null;selB=null;bloqueado=false;},700);
    }
  }
 }
@@ -104,5 +107,6 @@ function finalizar(){
 el("btnReiniciar").addEventListener("click",construir);
 construir();
 </script>
+<footer class="stbcor-brand-footer"><img src="../../../../assets/logo.png" alt=""><span>Seminario Teológico Bautista de Cuba Oriental · STBCOr · Recursos académicos de Teología Sistemática I</span></footer>
 </body>
 </html>
