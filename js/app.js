@@ -37,7 +37,7 @@ let S = {
   asigs: [], asigId: null, programas: [], programaActivo: 'pastoral', gruposIB: [], ibGroup: null, catalogoIB: [], ibProgressGroups: [], progresoGroupId: '', ibStudentsGroups: [], studentsGroupId: '',
   pestanas: [], examenes: [], matriculados: [], anuncios: [], progreso: [],
   estudiantes: [], profesores: [], cuentasPersonal: [], grupos: [], resumen: null,
-  misNotas: [], promedioGeneral: null, resIntentos: [], editQs: [], editExam: null, resExamen: null, reviewAttempt: null, ultimo: null,
+  misNotas: [], promedioGeneral: null, gradebook: null, transcript: null, resIntentos: [], editQs: [], editExam: null, resExamen: null, reviewAttempt: null, ultimo: null,
   anunciosTodas: [], chat: { abierto: false, mensajes: [] }, chatTimer: null
 };
 const rol = () => S.sesion?.rol;
@@ -202,7 +202,7 @@ async function boot() {
 }
 
 /* ---------- shell ---------- */
-const STAFF_NAV = [['resumen', 'fa-gauge-high', 'Resumen'], ['modulos', 'fa-layer-group', 'Módulos'], ['estudiantes', 'fa-user-graduate', 'Estudiantes'], ['examenes', 'fa-clipboard-check', 'Exámenes'], ['anuncios', 'fa-bullhorn', 'Anuncios'], ['foro', 'fa-comments', 'Foro'], ['progreso', 'fa-chart-line', 'Progreso'], ['ajustes', 'fa-gear', 'Ajustes']];
+const STAFF_NAV = [['resumen', 'fa-gauge-high', 'Resumen'], ['evaluaciones', 'fa-calculator', 'Evaluaciones'], ['modulos', 'fa-layer-group', 'Módulos'], ['estudiantes', 'fa-user-graduate', 'Estudiantes'], ['examenes', 'fa-clipboard-check', 'Exámenes'], ['anuncios', 'fa-bullhorn', 'Anuncios'], ['foro', 'fa-comments', 'Foro'], ['progreso', 'fa-chart-line', 'Progreso'], ['ajustes', 'fa-gear', 'Ajustes']];
 function navItems() {
   if (esEst()) return [['mis', 'fa-graduation-cap', 'Mis asignaturas'], ['modulos', 'fa-layer-group', 'Módulos'], ['examenes', 'fa-clipboard-check', 'Exámenes'], ['anuncios', 'fa-bullhorn', 'Anuncios'], ['foro', 'fa-comments', 'Foro'], ['progreso', 'fa-chart-line', 'Mi progreso']];
   if (esDir() && S.programaActivo === 'ib') return [['ib', 'fa-building-columns', 'Institutos Bíblicos'], ['asignaturas', 'fa-graduation-cap', 'Asignaturas IB'], ...STAFF_NAV];
@@ -218,7 +218,7 @@ function shell() {
   $('#app').innerHTML = `<header class="top"><a class="brand" href="#/${staffSide ? 'resumen' : 'mis'}"><img src="${C.logo}" alt=""><span><b>${esc(C.app)}</b><small>${esc(C.school)}</small></span></a><span class="sp"></span>${sel}${progSel}
     <div class="who"><span>${esc(s.nombre)}<small>${labelRol(s.rol)}${esEst() ? ' · ' + esc(s.grupo || '') : ''}</small></span><div class="av">${esc(inicial(s.nombre))}</div></div>
     <button class="icn" id="out" title="Salir" aria-label="Cerrar sesión"><i class="fas fa-right-from-bracket"></i></button></header>
-  <div class="layout"><aside class="side">${staffSide ? `${(esDir() && S.programaActivo === 'ib') ? navLink(['ib','fa-building-columns','Institutos Bíblicos']) : ''}<a href="#/asignaturas" data-r="asignaturas"><i class="fas fa-graduation-cap"></i>${esDir() ? (S.programaActivo === 'ib' ? 'Asignaturas IB' : 'Todas las asignaturas') : 'Mis asignaturas'}</a>${esDir() ? `<h5>Administración</h5>${S.programaActivo === 'ib' ? '' : navLink(['direccion','fa-sitemap','Panel de control'])}${esTecnologia() ? navLink(['cuentas','fa-user-shield','Gestión de cuentas']) + navLink(['aprobaciones','fa-shield-halved','Autorizaciones']) : ''}${S.programaActivo === 'ib' ? '' : navLink(['base','fa-users','Estudiantes (base)'])}` : ''}<h5>Asignatura</h5>${S.asigId ? STAFF_NAV.map(navLink).join('') : '<div class="mini">Selecciona o crea una asignatura para gestionarla.</div>'}<span class="grow"></span>` : `${navItems().map(navLink).join('')}<h5>Módulos</h5>${modulos.map(m => `<a href="#/modulo/${m.id}" data-r="modulo/${m.id}"><i class="fas ${esc(m.icono || 'fa-book')}"></i><span>${esc(m.titulo)}</span></a>`).join('')}<span class="grow"></span>`}
+  <div class="layout"><aside class="side">${staffSide ? `${(esDir() && S.programaActivo === 'ib') ? navLink(['ib','fa-building-columns','Institutos Bíblicos']) : ''}<a href="#/asignaturas" data-r="asignaturas"><i class="fas fa-graduation-cap"></i>${esDir() ? (S.programaActivo === 'ib' ? 'Asignaturas IB' : 'Todas las asignaturas') : 'Mis asignaturas'}</a>${esDir() ? `<h5>Administración</h5>${S.programaActivo === 'ib' ? '' : navLink(['direccion','fa-sitemap','Panel de control'])}${esTecnologia() ? navLink(['cuentas','fa-user-shield','Gestión de cuentas']) + navLink(['aprobaciones','fa-shield-halved','Autorizaciones']) : ''}${S.programaActivo === 'ib' ? '' : navLink(['base','fa-users','Estudiantes (base)'])}${navLink(['certificacion','fa-file-certificate','Certificación de notas'])}` : navLink(['certificacion','fa-file-certificate','Certificación de notas'])}<h5>Asignatura</h5>${S.asigId ? STAFF_NAV.map(navLink).join('') : '<div class="mini">Selecciona o crea una asignatura para gestionarla.</div>'}<span class="grow"></span>` : `${navItems().map(navLink).join('')}<h5>Módulos</h5>${modulos.map(m => `<a href="#/modulo/${m.id}" data-r="modulo/${m.id}"><i class="fas ${esc(m.icono || 'fa-book')}"></i><span>${esc(m.titulo)}</span></a>`).join('')}<span class="grow"></span>`}
   <div class="mini">© ${esc(C.course)} · ${esc(C.school)}</div></aside><main id="view"></main></div>
   <nav class="bnav">${bnavLinks()}</nav>`;
   $('#out').onclick = () => { API.logout(); if (approvalsPoll) { clearInterval(approvalsPoll); approvalsPoll = null; } localStorage.removeItem(KEYS); S.sesion = null; S.asigId = null; location.hash = ''; boot(); };
@@ -228,7 +228,7 @@ function shell() {
 function bnavLinks() {
   const L = esEst()
     ? [['mis', 'fa-graduation-cap', 'Asignaturas'], ['modulos', 'fa-layer-group', 'Módulos'], ['examenes', 'fa-clipboard-check', 'Exámenes'], ['progreso', 'fa-chart-line', 'Progreso']]
-    : [['resumen', 'fa-gauge-high', 'Resumen'], ['examenes', 'fa-clipboard-check', 'Exámenes'], ['modulos', 'fa-layer-group', 'Módulos'], ['estudiantes', 'fa-user-graduate', 'Alumnos']];
+    : [['resumen', 'fa-gauge-high', 'Resumen'], ['evaluaciones', 'fa-calculator', 'Evaluaciones'], ['examenes', 'fa-clipboard-check', 'Exámenes'], ['modulos', 'fa-layer-group', 'Módulos'], ['estudiantes', 'fa-user-graduate', 'Alumnos']];
   return L.map(navLink).join('') + `<a href="#/mas" data-act="mas"><i class="fas fa-ellipsis"></i>Más</a>`;
 }
 
@@ -245,7 +245,7 @@ async function route() {
   if (esEst() && r === 'asignaturas') r = 'mis';
   if (esStaff() && r === 'mis') r = 'asignaturas';
   if (!ROUTES.includes(r) || r === 'mas') return nav(esStaff() ? 'resumen' : 'mis');
-  const soloStaff = ['resumen', 'estudiantes', 'examen-editar', 'resultados', 'revision', 'ajustes', 'asignaturas'];
+  const soloStaff = ['resumen', 'evaluaciones', 'certificacion', 'estudiantes', 'examen-editar', 'resultados', 'revision', 'ajustes', 'asignaturas'];
   if (soloStaff.includes(r) && !esStaff()) return nav('mis');
   const soloDireccion = ['direccion', 'base', 'aprobaciones', 'cuentas'];
   if (soloDireccion.includes(r) && !esDir()) return nav(esStaff() ? 'resumen' : 'mis');
@@ -269,11 +269,12 @@ async function route() {
       if (esIBDirector() && S.ibStudentsGroups.length === 1) S.studentsGroupId = S.ibStudentsGroups[0].id;
       else if (S.studentsGroupId && !S.ibStudentsGroups.some(g => g.id === S.studentsGroupId)) S.studentsGroupId = '';
     }
-    if (['panel', 'modulos', 'modulo', 'examenes', 'examen', 'examen-editar', 'resultados', 'anuncios', 'foro', 'progreso', 'resumen', 'estudiantes', 'ajustes'].includes(r)) await loadAsigData();
+    if (['panel', 'modulos', 'modulo', 'examenes', 'examen', 'examen-editar', 'resultados', 'anuncios', 'foro', 'progreso', 'resumen', 'estudiantes', 'ajustes', 'evaluaciones'].includes(r)) await loadAsigData();
     if (r === 'mis') { S.anunciosTodas = await Promise.all(S.asigs.map(async asg => ({ asig, anuncios: await API.call('getAnuncios', { asigId: asg.id }) }))); if (esEst()) S.promedioGeneral = await API.call('getMiPromedio'); }
     if (r === 'panel' && esEst()) S.promedioGeneral = await API.call('getMiPromedio');
     if (r === 'foro') S.chat = await API.call('getForo', { asigId: S.asigId, threadId: a || '' });
     if (esEst() && ['panel', 'examenes', 'progreso', 'modulos', 'examen'].includes(r)) S.misNotas = await API.call('getMisNotas', { usuario: S.sesion.usuario, clave: S.sesion.clave, asigId: S.asigId });
+    if (r === 'evaluaciones') S.gradebook = await API.call('getGradebook', { asigId: S.asigId, programCode: S.programaActivo, groupId: S.programaActivo === 'ib' ? (S.studentsGroupId || '') : '' });
     if (r === 'resultados') S.resIntentos = await API.call('getIntentos', { auth: authCod(), examenId: a });
     if (r === 'revision') S.reviewAttempt = await API.call('getIntentoDetalle', { auth: authCod(), intentoId: a });
     if (r === 'progreso' && esStaff()) S.intentosAsig = await API.call('getIntentosAsig', { auth: authCod(), asigId: S.asigId, programCode: S.programaActivo, groupId: S.programaActivo === 'ib' ? S.progresoGroupId : '' });
@@ -284,6 +285,7 @@ async function route() {
     if (r === 'base') S.estudiantes = await API.call('getEstudiantes', { auth: authCod(), programCode: S.programaActivo });
     if (r === 'ib') S.gruposIB = await API.call('getIBGroups', { auth: authCod() });
     if (r === 'ib-grupo') { S.ibGroup = await API.call('getIBGroupDetails', { auth: authCod(), groupId: a }); S.catalogoIB = await API.call('getIBSubjectCatalog', { auth: authCod() }); S.profesores = await API.call('getProfesores', { auth: authCod() }); }
+    if (r === 'certificacion') { S.transcript = null; }
     if (r === 'cuentas') S.cuentasPersonal = await API.call('getStaffAccounts');
     if (r === 'anuncios') localStorage.setItem(KEYSEEN, JSON.stringify(S.anuncios.map(x => x.id)));
     shell();
@@ -292,7 +294,7 @@ async function route() {
     $('#view').innerHTML = VIEW[r] ? VIEW[r](a) : VIEW[esStaff() ? 'resumen' : 'inicio']();
     BIND[r] && BIND[r](a);
     if (r === 'progreso' && S.programaActivo === 'ib') { const sel = $('#ibprogressgroup'); if (sel) sel.onchange = async () => { S.progresoGroupId = sel.value; await route(); }; }
-    if (r === 'estudiantes' && S.programaActivo === 'ib') { const sel = $('#ibstudentsgroup'); if (sel) sel.onchange = async () => { S.studentsGroupId = sel.value; await route(); }; }
+    if ((r === 'estudiantes' || r === 'evaluaciones') && S.programaActivo === 'ib') { const sel = $('#ibstudentsgroup'); if (sel) sel.onchange = async () => { S.studentsGroupId = sel.value; await route(); }; }
     if (r === 'modulo') cargarRecursosHtml();
     window.scrollTo(0, 0);
   } catch (ex) { const v = $('#view'); if (v) v.innerHTML = `<div class="notice"><i class="fas fa-triangle-exclamation"></i> ${esc(ex.message)}</div>`; }
@@ -521,6 +523,32 @@ VIEW.modulo = id => {
   <div class="card" style="margin-bottom:1.1rem">${cuerpo}</div>
   ${esEst() ? `<div class="module-progress-summary"><strong>${doneCount} de ${unitCount} partes completadas</strong><span class="tag ${done ? 'done' : 'prog'}">${done ? 'Módulo completado' : 'Completa todas las partes para finalizar'}</span></div>` : ''}`;
 };
+
+VIEW.evaluaciones = () => {
+  const g=S.gradebook||{items:[],students:[],promedioGrupo:0,pesoConfigurado:0};
+  const items=g.items||[], students=g.students||[];
+  const itemHeads=items.map(it=>'<th class="grade-col"><span>'+esc(it.titulo)+'</span><small>'+it.peso+' pts · '+(it.tipo==='exam'?'Examen':'Manual')+'</small></th>').join('');
+  const rows=students.map(st=>{
+    const cells=items.map(it=>{
+      const v=st.grades?.[it.id];
+      if(it.tipo==='exam')return '<td class="grade-cell">'+(v?'<b>'+Number(v.rawScore).toFixed(1)+'/'+Number(v.rawTotal).toFixed(1)+'</b><small>'+Number(v.score).toFixed(1)+'%</small>':'<span class="muted">—</span>')+'</td>';
+      return '<td class="grade-cell"><input class="grade-input" type="number" min="0" max="'+it.maximo+'" step="0.01" value="'+(v?Number(v.score):'')+'" placeholder="—" data-grade-item="'+esc(it.id)+'" data-grade-user="'+esc(st.usuario)+'" aria-label="Nota de '+esc(st.nombre)+' en '+esc(it.titulo)+'"><small>/ '+it.maximo+'</small></td>';
+    }).join('');
+    return '<tr><td class="student-grade-name"><b>'+esc(st.nombre)+'</b><small>'+esc(st.usuario)+' · '+esc(st.grupo||'')+'</small></td>'+cells+'<td class="grade-total"><b>'+Number(st.acumulado).toFixed(2)+'</b><small>/ 100 pts</small></td><td><button class="btn sec sm" data-act="finalgrade" data-user="'+esc(st.usuario)+'">Nota de examen final</button><small class="grade-final">'+(st.notaExamenFinal==null?'Sin registrar':Number(st.notaExamenFinal).toFixed(2)+'/100')+'</small></td></tr>';
+  }).join('');
+  const exams=S.examenes.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.titulo)+'</option>').join('');
+  const groupSelect=S.programaActivo==='ib'&&S.ibStudentsGroups?.length?'<div class="fld"><label>Grupo</label><select id="ibstudentsgroup"><option value="">Todos los grupos asignados</option>'+S.ibStudentsGroups.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===S.studentsGroupId?'selected':'')+'>'+esc(x.nombre)+'</option>').join('')+'</select></div>':'';
+  return '<div class="ph"><span class="tag navy">Libro de calificaciones</span><h2>Evaluaciones · '+esc(asig()?.nombre||'')+'</h2><p>Registra las calificaciones de cada estudiante. Las notas de los exámenes se incorporan automáticamente; las demás se introducen manualmente.</p></div>'+
+  '<div class="grid g3 grade-stats"><div class="card stat"><i class="fas fa-users"></i><div><b>'+students.length+'</b><span>Estudiantes matriculados</span></div></div><div class="card stat"><i class="fas fa-chart-line"></i><div><b>'+Number(g.promedioGrupo||0).toFixed(2)+'</b><span>Promedio acumulado del grupo</span></div></div><div class="card stat"><i class="fas fa-scale-balanced"></i><div><b>'+Number(g.pesoConfigurado||0).toFixed(2)+' / 100</b><span>Ponderación configurada</span></div></div></div>'+
+  '<div class="card grade-config"><div class="rowtools"><div><h3>Clave de evaluación</h3><p class="muted">Ejemplo: nota 100 × 0,25 = 25 puntos. Una apreciación directa de 15 puntos se registra sobre 15.</p></div><button class="btn" data-act="gradeitemnew"><i class="fas fa-plus"></i> Añadir evaluación</button></div>'+
+  '<div class="grade-items">'+items.map(it=>'<div class="grade-item"><div><b>'+esc(it.titulo)+'</b><small>'+(it.tipo==='exam'?'Examen automático':'Evaluación manual')+' · escala '+it.maximo+' · peso '+it.peso+' pts'+(it.modo==='direct'?' · directa':' · ponderada')+'</small></div><div>'+(it.tipo==='manual'?'<button class="ibtn" data-act="gradeitemedit" data-id="'+esc(it.id)+'" title="Editar"><i class="fas fa-pen"></i></button>':'')+'<button class="ibtn" data-act="gradeitemdelete" data-id="'+esc(it.id)+'" title="Quitar del promedio"><i class="fas fa-xmark"></i></button></div></div>').join('')||'<p class="muted">Todavía no hay evaluaciones. Añade una evaluación manual o configura el peso de los exámenes.</p>'+'</div></div>'+
+  '<div class="rowtools grade-export"><div>'+groupSelect+'</div><div class="export-actions"><button class="btn sec" data-act="gradepdf"><i class="fas fa-file-pdf"></i> PDF · Resumen</button><button class="btn sec" data-act="gradexlsx"><i class="fas fa-file-excel"></i> Excel · Evaluaciones</button><button class="btn gold" data-act="gradeacta"><i class="fas fa-file-excel"></i> Excel · Acta examen final</button></div></div>'+
+  '<div class="card tw grade-table-wrap"><table class="grade-table"><thead><tr><th>Estudiante</th>'+itemHeads+'<th>Acumulado</th><th>Examen final / registro</th></tr></thead><tbody>'+ (rows||'<tr><td colspan="'+(items.length+3)+'" class="empty">No hay estudiantes matriculados en esta asignatura.</td></tr>')+'</tbody></table></div>'+
+  '<p class="hint">El acumulado suma los puntos ponderados obtenidos. Las evaluaciones sin nota no aportan puntos todavía. La suma de los pesos no puede superar 100.</p>';
+};
+VIEW.certificacion = () => '<div class="ph"><span class="tag navy">Secretaría académica</span><h2>Certificación de notas</h2><p>Consulta el historial de un estudiante en las asignaturas matriculadas y cursadas. El certificado reúne evaluaciones, promedio del curso y nota de examen final cuando estén registradas.</p></div><div class="card"><form id="transcriptSearch" class="rowtools"><div class="fld" style="flex:1;min-width:220px"><label for="transcriptUser">Usuario del estudiante</label><input id="transcriptUser" required placeholder="Ej. estudiante.apellido"></div><button class="btn" type="submit"><i class="fas fa-search"></i> Consultar expediente</button></form></div>'+
+(S.transcript?'<div class="card transcript-card"><div class="rowtools"><div><h3>'+esc(S.transcript.estudiante.nombre)+'</h3><p class="muted">'+esc(S.transcript.estudiante.usuario)+' · '+esc(S.transcript.estudiante.grupo||'')+' · '+esc(S.transcript.estudiante.programa)+'</p></div><button class="btn sec" data-act="transcriptpdf"><i class="fas fa-file-pdf"></i> Imprimir / PDF</button></div>'+S.transcript.asignaturas.map(a=>'<section class="transcript-subject"><h4>'+esc(a.asignatura)+'</h4><p>Promedio del curso: <b>'+Number(a.notaCurso).toFixed(2)+'/100</b> · Examen final: <b>'+(a.notaExamenFinal==null?'Sin registrar':Number(a.notaExamenFinal).toFixed(2)+'/100')+'</b></p><div class="table-scroll"><table><thead><tr><th>Evaluación</th><th>Nota</th><th>Puntos aportados</th><th>Peso</th></tr></thead><tbody>'+a.evaluaciones.map(e=>'<tr><td>'+esc(e.titulo)+'</td><td>'+(e.nota==null?'—':Number(e.nota).toFixed(2))+'</td><td>'+Number(e.puntos).toFixed(2)+'</td><td>'+Number(e.peso).toFixed(2)+'</td></tr>').join('')+'</tbody></table></div></section>').join('')+'</div>':'');
+
 VIEW.examenes = () => {
   if (esStaff()) return VIEW.gestionExamenes();
   return `<div class="ph"><h2>Exámenes</h2><p>Las condiciones de cada evaluación se muestran antes de comenzar. Los intentos y el tiempo se validan en el servidor.</p></div>
@@ -1628,6 +1656,20 @@ BIND.base = () => {
   const filt = () => { const s = norm(q?.value || ''), gr = g?.value || ''; $$('#btab tbody tr').forEach(tr => tr.style.display = (!s || tr.dataset.b.includes(s)) && (!gr || tr.dataset.g === gr) ? '' : 'none'); };
   q && (q.oninput = filt); g && (g.onchange = filt);
 };
+
+BIND.evaluaciones = () => {
+  $('[data-grade-item]').forEach(inp=>inp.onchange=async()=>{
+    const val=inp.value;
+    if(val===''||!Number.isFinite(Number(val)))return;
+    inp.disabled=true;
+    try{await API.call('saveGradeScore',{itemId:inp.dataset.gradeItem,usuario:inp.dataset.gradeUser,nota:Number(val),programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});toast('Calificación guardada.');S.gradebook=await API.call('getGradebook',{asigId:S.asigId,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});await route();}
+    catch(e){toast(e.message);inp.disabled=false;}
+  });
+};
+BIND.certificacion = () => {
+ const f=$('#transcriptSearch');if(f)f.onsubmit=async e=>{e.preventDefault();const user=$('#transcriptUser').value.trim();try{S.transcript=await API.call('getStudentTranscript',{usuario:user,programCode:S.programaActivo});await route();}catch(ex){toast(ex.message);}};
+};
+
 BIND.estudiantes = () => { /* acciones por delegación global */ };
 BIND.resultados = () => { /* idem */ };
 BIND.revision = () => {
@@ -1636,6 +1678,10 @@ BIND.revision = () => {
 };
 
 BIND.resumen = () => { /* idem */ };
+
+
+/* Libro de evaluaciones y certificación */
+.grade-stats{margin-bottom:1rem}.grade-config{margin-bottom:1rem}.grade-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.6rem;margin-top:.8rem}.grade-item{display:flex;align-items:center;justify-content:space-between;gap:.5rem;border:1px solid var(--line);border-radius:12px;padding:.7rem .85rem;background:#fbfcfe}.grade-item small,.student-grade-name small,.grade-cell small,.grade-final{display:block;color:var(--mut);font-size:.76rem;margin-top:.2rem}.grade-export{align-items:end}.export-actions{display:flex;gap:.5rem;flex-wrap:wrap}.grade-table-wrap{overflow:auto}.grade-table{min-width:900px}.grade-col{min-width:125px;max-width:180px}.grade-col span{display:block;max-width:160px}.grade-col small{display:block;color:#d7e3ed;font-weight:500}.student-grade-name{min-width:190px}.grade-cell{text-align:center;min-width:115px}.grade-input{width:75px;max-width:100%;padding:.55rem;border:1px solid var(--line);border-radius:8px;text-align:center;font-weight:700;color:var(--navy)}.grade-total{text-align:center;background:#f1f6fa}.grade-total b{font-size:1.05rem;color:var(--navy)}.transcript-card{margin-top:1rem}.transcript-subject{padding:1rem 0;border-top:1px solid var(--line)}.transcript-subject h4{margin:.1rem 0 .45rem}.table-scroll{overflow:auto}@media(max-width:700px){.export-actions{width:100%}.export-actions .btn{flex:1 1 100%}.grade-export{align-items:stretch}.grade-export>div:empty{display:none}.grade-table{min-width:780px}.grade-items{grid-template-columns:1fr}}
 
 /* ---------- arranque ---------- */
 boot();
