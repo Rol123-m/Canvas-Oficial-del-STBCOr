@@ -1460,6 +1460,39 @@ document.addEventListener('click', async e => {
   const reroute = async () => { await loadAsigData(); route(); };
   try {
 
+    if (a === 'gradeitemnew' || a === 'gradeitemedit') {
+      const current=(S.gradebook?.items||[]).find(x=>x.id===id);
+      const exams=S.examenes||[];
+      const d=dialog(current?'Editar evaluación':'Añadir evaluación',
+      '<form id="gradeItemForm"><div class="fld"><label>Nombre de la evaluación</label><input id="giTitle" required maxlength="120" value="'+esc(current?.titulo||'')+'" placeholder="Ej. Participación en clase"></div>'+
+      '<div class="fld"><label>Origen</label><select id="giKind"><option value="manual" '+(current?.tipo!=='exam'?'selected':'')+'>Nota manual del profesor</option><option value="exam" '+(current?.tipo==='exam'?'selected':'')+'>Examen de la pestaña Exámenes (automático)</option></select></div>'+
+      '<div class="fld" id="giExamWrap"><label>Examen asociado</label><select id="giExam">'+exams.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===current?.examenId?'selected':'')+'>'+esc(x.titulo)+'</option>').join('')+'</select></div>'+
+      '<div class="grid g2"><div class="fld"><label>Escala máxima</label><input id="giMax" type="number" min=".01" max="10000" step=".01" value="'+(current?.maximo??100)+'" required></div><div class="fld"><label>Peso en el curso (puntos de 100)</label><input id="giWeight" type="number" min="0" max="100" step=".01" value="'+(current?.peso??0)+'" required></div></div>'+
+      '<div class="fld"><label>Conversión</label><select id="giMode"><option value="weighted" '+(current?.modo!=='direct'?'selected':'')+'>Ponderada (nota / escala × peso)</option><option value="direct" '+(current?.modo==='direct'?'selected':'')+'>Directa (la nota ya son puntos del curso)</option></select></div>'+
+      '<div class="notice" id="giPreview">Ejemplo: una nota de 100 con peso 25 aporta 25 puntos al curso.</div><div class="err" id="giErr"></div><button class="btn" type="submit">Guardar evaluación</button></form>');
+      const update=()=>{const kind=$('#giKind').value;$('#giExamWrap').style.display=kind==='exam'?'':'none';$('#giMax').disabled=kind==='exam';if(kind==='exam')$('#giMax').value=100;$('#giPreview').textContent=$('#giMode').value==='direct'?'La nota introducida se suma directamente como puntos del curso.':'La conversión será: nota obtenida ÷ '+$('#giMax').value+' × '+$('#giWeight').value+' = puntos aportados.';};
+      ['giKind','giMax','giWeight','giMode'].forEach(x=>$('#'+x).addEventListener('change',update));update();
+      $('#gradeItemForm').onsubmit=async ev=>{ev.preventDefault();const btn=$('#gradeItemForm button[type=submit]');btn.disabled=true;try{
+        await API.call('saveGradeItem',{asigId:S.asigId,item:{id:current?.id||'',asigId:S.asigId,titulo:$('#giTitle').value.trim(),tipo:$('#giKind').value,examenId:$('#giExam').value,maximo:$('#giKind').value==='exam'?100:Number($('#giMax').value),peso:Number($('#giWeight').value),modo:$('#giMode').value}});
+        d.close();S.gradebook=await API.call('getGradebook',{asigId:S.asigId,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});await route();toast('Evaluación guardada.');
+      }catch(ex){$('#giErr').textContent=ex.message;btn.disabled=false;}};
+      return;
+    }
+    if (a === 'gradeitemdelete') {
+      if(!confirm('¿Quitar esta evaluación del promedio? Los registros de notas manuales asociados se eliminarán.'))return;
+      await API.call('deleteGradeItem',{id});S.gradebook=await API.call('getGradebook',{asigId:S.asigId,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});await route();toast('Evaluación retirada del promedio.');return;
+    }
+    if (a === 'finalgrade') {
+      const st=S.gradebook?.students.find(x=>x.usuario===t.dataset.user);if(!st)return;
+      const d=dialog('Registrar examen final · '+esc(st.nombre),'<form id="finalGradeForm"><div class="fld"><label>Nota del examen final (0–100)</label><input id="fgScore" type="number" min="0" max="100" step=".01" value="'+(st.notaExamenFinal??'')+'" placeholder="Sin nota"></div><div class="fld"><label>Convocatoria</label><select id="fgCall">'+[1,2,3].map(n=>'<option value="'+n+'" '+(n===st.convocatoria?'selected':'')+'>'+n+(n===1?'ra':n===2?'da':'ra')+' convocatoria</option>').join('')+'</select></div><div class="fld"><label>Fecha del examen</label><input id="fgDate" type="date" value="'+esc(st.fechaExamen||'')+'"></div><div class="fld"><label>Firma / profesor responsable (opcional)</label><input id="fgSign" value="'+esc(st.firma||'')+'"></div><div class="fld"><label>Observaciones</label><textarea id="fgNotes" rows="2">'+esc(st.observaciones||'')+'</textarea></div><div class="err" id="fgErr"></div><button class="btn" type="submit">Guardar nota final</button></form>');
+      $('#finalGradeForm').onsubmit=async ev=>{ev.preventDefault();try{await API.call('saveFinalGradeRecord',{asigId:S.asigId,usuario:st.usuario,notaExamen:$('#fgScore').value===''?null:Number($('#fgScore').value),convocatoria:Number($('#fgCall').value),fecha:$('#fgDate').value,firma:$('#fgSign').value,observaciones:$('#fgNotes').value,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});d.close();S.gradebook=await API.call('getGradebook',{asigId:S.asigId,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});await route();toast('Nota final registrada.');}catch(ex){$('#fgErr').textContent=ex.message;}};
+      return;
+    }
+    if (a === 'gradepdf') { return exportGradePdf(); }
+    if (a === 'gradexlsx') { return exportGradeXlsx(); }
+    if (a === 'gradeacta') { return exportFinalExamActa(); }
+    if (a === 'transcriptpdf') { return exportTranscriptPdf(); }
+
     if (a === 'ibgroupnew') {
       const d = dialog('Crear Instituto Bíblico', '<form id="ibgf"><div class="fld"><label>Nombre del IB</label><div class="in"><input id="ibgn" required placeholder="Ej. IB de Holguín"></div></div><div class="fld"><label>Localidad</label><div class="in"><input id="ibgl" placeholder="Ej. Holguín"></div></div><div class="err" id="ibge"></div><button class="btn" type="submit">Crear IB</button></form>');
       $('#ibgf').onsubmit = async ev => { ev.preventDefault(); try { await API.call('createIBGroup', { nombre: $('#ibgn').value.trim(), ubicacion: $('#ibgl').value.trim() }); d.close(); S.gruposIB = await API.call('getIBGroups'); route(); toast('IB creado.'); } catch (ex) { $('#ibge').textContent = ex.message; } };
@@ -1682,6 +1715,56 @@ BIND.resumen = () => { /* idem */ };
 
 /* Libro de evaluaciones y certificación */
 .grade-stats{margin-bottom:1rem}.grade-config{margin-bottom:1rem}.grade-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.6rem;margin-top:.8rem}.grade-item{display:flex;align-items:center;justify-content:space-between;gap:.5rem;border:1px solid var(--line);border-radius:12px;padding:.7rem .85rem;background:#fbfcfe}.grade-item small,.student-grade-name small,.grade-cell small,.grade-final{display:block;color:var(--mut);font-size:.76rem;margin-top:.2rem}.grade-export{align-items:end}.export-actions{display:flex;gap:.5rem;flex-wrap:wrap}.grade-table-wrap{overflow:auto}.grade-table{min-width:900px}.grade-col{min-width:125px;max-width:180px}.grade-col span{display:block;max-width:160px}.grade-col small{display:block;color:#d7e3ed;font-weight:500}.student-grade-name{min-width:190px}.grade-cell{text-align:center;min-width:115px}.grade-input{width:75px;max-width:100%;padding:.55rem;border:1px solid var(--line);border-radius:8px;text-align:center;font-weight:700;color:var(--navy)}.grade-total{text-align:center;background:#f1f6fa}.grade-total b{font-size:1.05rem;color:var(--navy)}.transcript-card{margin-top:1rem}.transcript-subject{padding:1rem 0;border-top:1px solid var(--line)}.transcript-subject h4{margin:.1rem 0 .45rem}.table-scroll{overflow:auto}@media(max-width:700px){.export-actions{width:100%}.export-actions .btn{flex:1 1 100%}.grade-export{align-items:stretch}.grade-export>div:empty{display:none}.grade-table{min-width:780px}.grade-items{grid-template-columns:1fr}}
+
+
+function printDocument(title,body){
+ const w=window.open('','_blank');if(!w){toast('Permite las ventanas emergentes para generar el documento.');return;}
+ w.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{font:12px Arial,sans-serif;color:#1b2e3e;margin:0}header{display:flex;align-items:center;gap:12px;border-bottom:3px solid #c7a24a;padding-bottom:12px;margin-bottom:16px}header img{width:55px;height:55px;object-fit:contain}h1{font-size:21px;margin:0;color:#153653}h2{font-size:16px;color:#153653}p{margin:5px 0}table{width:100%;border-collapse:collapse;font-size:10px;margin:10px 0}th,td{border:1px solid #cbd5df;padding:5px;text-align:left}th{background:#153653;color:#fff}tr:nth-child(even){background:#f2f5f8}.muted{color:#607080}.sign{margin-top:35px;display:flex;justify-content:space-around}.sign div{border-top:1px solid #536474;padding:8px 25px;min-width:220px;text-align:center}@media print{button{display:none}}</style></head><body>'+body+'</body></html>');
+ w.document.close();w.focus();setTimeout(()=>w.print(),350);
+}
+function gradeReportHtml(){
+ const g=S.gradebook||{items:[],students:[]},items=g.items||[];
+ return '<header><img src="'+esc(C.logo)+'"><div><h1>Seminario Teológico Bautista de Cuba Oriental</h1><p>Registro general de evaluaciones · '+esc(asig()?.nombre||'')+'</p></div></header><h2>Resumen de calificaciones</h2><p class="muted">Fecha de emisión: '+new Date().toLocaleDateString('es')+' · Promedio del grupo: '+Number(g.promedioGrupo||0).toFixed(2)+'/100</p><table><thead><tr><th>Estudiante</th>'+items.map(x=>'<th>'+esc(x.titulo)+'<br><small>Peso '+x.peso+'</small></th>').join('')+'<th>Acumulado</th><th>Examen final</th></tr></thead><tbody>'+g.students.map(st=>'<tr><td>'+esc(st.nombre)+'<br><small>'+esc(st.usuario)+'</small></td>'+items.map(it=>{const v=st.grades?.[it.id];return '<td>'+(v?Number(v.score).toFixed(2)+'/'+it.maximo:'—')+'</td>';}).join('')+'<td><b>'+Number(st.acumulado).toFixed(2)+'/100</b></td><td>'+(st.notaExamenFinal==null?'—':Number(st.notaExamenFinal).toFixed(2)+'/100')+'</td></tr>').join('')+'</tbody></table><div class="sign"><div>Firma del profesor</div><div>Firma de Secretaría Académica</div></div>';
+}
+function exportGradePdf(){printDocument('Evaluaciones · '+(asig()?.nombre||''),gradeReportHtml());}
+function exportGradeXlsx(){
+ if(!window.XLSX){toast('No se pudo cargar el módulo de Excel. Recarga la página e inténtalo otra vez.');return;}
+ const g=S.gradebook||{items:[],students:[]},items=g.items||[];
+ const headers=['No.','Estudiante','Usuario','Grupo',...items.map(x=>x.titulo+' ('+x.peso+' pts)'), 'Acumulado / 100','Examen final / 100'];
+ const rows=g.students.map((st,i)=>[i+1,st.nombre,st.usuario,st.grupo,...items.map(it=>{const v=st.grades?.[it.id];return v?Number(v.score):null;}),Number(st.acumulado),st.notaExamenFinal]);
+ const ws=XLSX.utils.aoa_to_sheet([['Seminario Teológico Bautista de Cuba Oriental'],['Asignatura: '+(asig()?.nombre||'' )],['Promedio del grupo: '+Number(g.promedioGrupo||0).toFixed(2)],headers,...rows]);
+ ws['!cols']=[{wch:6},{wch:30},{wch:22},{wch:18},...items.map(()=>({wch:20})),{wch:18},{wch:18}];
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Evaluaciones');XLSX.writeFile(wb,'Evaluaciones_'+(asig()?.nombre||'asignatura').replace(/[^a-z0-9]+/gi,'_')+'.xlsx');
+}
+function exportFinalExamActa(){
+ if(!window.XLSX){toast('No se pudo cargar el módulo de Excel. Recarga la página e inténtalo otra vez.');return;}
+ const g=S.gradebook||{students:[]},rows=Array.from({length:27},()=>Array(22).fill(null));
+ rows[1][0]='Seminario Teológico Bautista de Cuba Oriental';rows[1][5]='ACTA DE COMPARECENCIA A EXAMEN FINAL';
+ rows[2][11]='Año:';rows[2][17]='Semestre:';rows[3][0]='Asignatura:';rows[3][11]='Tipo de Curso';
+ rows[4][0]='No';rows[4][1]='1er Apellido';rows[4][2]='2do Apellido';rows[4][3]='Nombres';rows[4][4]='1ra convocatoria u ordinaria';rows[4][10]='2da convocatoria';rows[4][15]='3ra Convoc. o extraord.';
+ rows[5][4]='Firma del';rows[5][5]='Fecha';rows[5][8]='Calificación';rows[5][10]='Firma del';rows[5][11]='Fecha';rows[5][14]='Nota';rows[5][15]='Firma del';rows[5][16]='Fecha';rows[5][19]='Nota';
+ rows[6][4]='Alumno';rows[6][5]='D';rows[6][6]='M';rows[6][7]='A';rows[6][8]='Exam.';rows[6][9]='Final';rows[6][10]='Alumno';rows[6][11]='D';rows[6][12]='M';rows[6][13]='A';rows[6][14]='Final';rows[6][15]='Alumno';rows[6][16]='D';rows[6][17]='M';rows[6][18]='A';rows[6][19]='Final';
+ const splitName=n=>{const a=String(n||'').trim().split(/\s+/);return {first:a.length>1?a[a.length-2]:'',second:a.length>2?a[a.length-1]:'',given:a.length>2?a.slice(0,-2).join(' '):a[0]||''};};
+ g.students.forEach((s,i)=>{if(i>18)return;const r=7+i,n=splitName(s.nombre);rows[r][0]=i+1;rows[r][1]=n.first;rows[r][2]=n.second;rows[r][3]=n.given;rows[r][8]=s.notaExamenFinal;rows[r][9]=s.notaCurso;rows[r][14]=s.convocatoria===2?s.notaExamenFinal:null;rows[r][19]=s.convocatoria===3?s.notaExamenFinal:null;});
+ rows[24][4]='Nombre y Apellidos del Profesor:';rows[24][10]='Nombre y Apellidos del Profesor:';rows[24][15]='Nombre y Apellidos del Profesor:';rows[26][4]='Firma';rows[26][10]='Firma';rows[26][15]='Firma';
+ const ws=XLSX.utils.aoa_to_sheet(rows);
+ ws['!merges']=[
+ {s:{r:1,c:0},e:{r:1,c:4}},{s:{r:1,c:5},e:{r:1,c:10}},{s:{r:2,c:11},e:{r:2,c:16}},{s:{r:2,c:17},e:{r:2,c:21}},
+ {s:{r:3,c:0},e:{r:3,c:10}},{s:{r:3,c:11},e:{r:3,c:21}},
+ {s:{r:4,c:4},e:{r:4,c:9}},{s:{r:4,c:10},e:{r:4,c:14}},{s:{r:4,c:15},e:{r:4,c:19}},
+ {s:{r:5,c:4},e:{r:5,c:4}},{s:{r:5,c:5},e:{r:5,c:7}},{s:{r:5,c:8},e:{r:5,c:9}},{s:{r:5,c:10},e:{r:5,c:10}},{s:{r:5,c:11},e:{r:5,c:13}},{s:{r:5,c:15},e:{r:5,c:15}},{s:{r:5,c:16},e:{r:5,c:18}}
+ ];
+ ws['!cols']=[{wch:5},{wch:17},{wch:17},{wch:22},{wch:12},{wch:5},{wch:5},{wch:7},{wch:10},{wch:10},{wch:12},{wch:5},{wch:5},{wch:7},{wch:10},{wch:12},{wch:5},{wch:5},{wch:7},{wch:10},{wch:3},{wch:3}];
+ ws['!rows']=rows.map((_,i)=>({hpt:i===1?28:i===4?30:i===5?26:21}));
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Acta examen final');
+ XLSX.writeFile(wb,'Acta_Examen_Final_'+(asig()?.nombre||'asignatura').replace(/[^a-z0-9]+/gi,'_')+'.xlsx');
+}
+function exportTranscriptPdf(){
+ if(!S.transcript)return;
+ const t=S.transcript;
+ const body='<header><img src="'+esc(C.logo)+'"><div><h1>Seminario Teológico Bautista de Cuba Oriental</h1><p>Certificación académica de calificaciones</p></div></header><h2>'+esc(t.estudiante.nombre)+'</h2><p>Usuario: '+esc(t.estudiante.usuario)+' · Grupo: '+esc(t.estudiante.grupo||'')+'</p>'+t.asignaturas.map(a=>'<h2>'+esc(a.asignatura)+'</h2><p>Promedio de curso: '+Number(a.notaCurso).toFixed(2)+'/100 · Examen final: '+(a.notaExamenFinal==null?'No registrado':Number(a.notaExamenFinal).toFixed(2)+'/100')+'</p><table><thead><tr><th>Evaluación</th><th>Nota</th><th>Puntos</th><th>Peso</th></tr></thead><tbody>'+a.evaluaciones.map(e=>'<tr><td>'+esc(e.titulo)+'</td><td>'+(e.nota==null?'—':Number(e.nota).toFixed(2))+'</td><td>'+Number(e.puntos).toFixed(2)+'</td><td>'+Number(e.peso).toFixed(2)+'</td></tr>').join('')+'</tbody></table>').join('')+'<div class="sign"><div>Secretaría Académica</div><div>Dirección</div></div>';
+ printDocument('Certificación de notas',body);
+}
 
 /* ---------- arranque ---------- */
 boot();
