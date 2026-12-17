@@ -352,7 +352,7 @@ async function buildGradebook(u: any, sid: string, programCode: string, groupId 
     const earned=items.reduce((sum,it)=>{const g=grades[it.id];return sum+(g?Math.max(0,Math.min(Number(it.max_score),g.score))/Number(it.max_score)*Number(it.weight_points):0);},0);
     const possible=items.reduce((sum,it)=>sum+Number(it.weight_points||0),0);
     const final=finals.find(x=>x.student_username===st.usuario)||null;
-    return {...st,grades,acumulado:Math.round(earned*100)/100,ponderacionConfigurada:Math.round(possible*100)/100,notaCurso:Math.round(earned*100)/100,notaExamenFinal:final?.final_exam_score==null?null:Number(final.final_exam_score),notaCursoRegistrada:final?.course_final_score==null?null:Number(final.course_final_score),finalizada:!!final?.finalized_at,convocatoria:final?.convocatoria||1,fechaExamen:final?.exam_date||"",firma:final?.exam_signature||"",observaciones:final?.notes||""};
+    return {...st,grades,acumulado:Math.round(earned*100)/100,ponderacionConfigurada:Math.round(possible*100)/100,notaCurso:Math.round(earned*100)/100,notaExamenFinal:final?.final_exam_score==null?null:Number(final.final_exam_score),examenFinalId:final?.final_exam_id||"",notaCursoRegistrada:final?.course_final_score==null?null:Number(final.course_final_score),finalizada:!!final?.finalized_at,convocatoria:final?.convocatoria||1,fechaExamen:final?.exam_date||"",firma:final?.exam_signature||"",observaciones:final?.notes||""};
   });
   const average=byStudent.length?Math.round(byStudent.reduce((s,x)=>s+x.acumulado,0)/byStudent.length*100)/100:0;
   return {asigId:sid,items:items.map(x=>({id:x.id,titulo:x.title,tipo:x.kind,examenId:x.exam_id,maximo:Number(x.max_score),peso:Number(x.weight_points),modo:x.formula_mode,orden:x.sort_order})),students:byStudent,promedioGrupo:average,pesoConfigurado:items.reduce((s,x)=>s+Number(x.weight_points||0),0)};
@@ -1181,14 +1181,22 @@ async function handle(action: string, p: any, u: any) {
       await subjectAccess(u,sid);
       const students=await gradebookStudentNames(u,sid,clean(p.programCode)||"pastoral",clean(p.groupId));
       if(!students.some(x=>x.usuario===username))fail("El estudiante no pertenece a esta asignatura/grupo.");
-      const score=p.notaExamen==null||p.notaExamen===""?null:Number(p.notaExamen);
+      const examId=clean(p.examenId)||null;
+      let score=p.notaExamen==null||p.notaExamen===""?null:Number(p.notaExamen);
+      if(examId){
+        const ex=await one("exams",q=>q.eq("id",examId).eq("subject_id",sid));if(!ex)fail("El examen seleccionado no pertenece a esta asignatura.");
+        const attempts=await rows("exam_attempts",q=>q.eq("exam_id",examId).eq("student_username",username).eq("review_status","graded").order("attempted_at",{ascending:false}));
+        let best:any=null;for(const a of attempts){const total=Number(a.total||0),n=Number(a.reviewed_score!==null?a.reviewed_score:a.score);if(total>0&&(!best||n/total>best.n/best.total))best={n,total};}
+        if(!best)fail("El estudiante todavía no tiene una calificación definitiva en ese examen.");
+        score=Math.round(best.n/best.total*10000)/100;
+      }
       const call=Number(p.convocatoria||1);
       if(score!==null&&(!Number.isFinite(score)||score<0||score>100))fail("La nota del examen final debe estar entre 0 y 100.");
       if(![1,2,3].includes(call))fail("Convocatoria no válida.");
       const book=await buildGradebook(u,sid,clean(p.programCode)||"pastoral",clean(p.groupId));
       const student=book.students.find(x=>x.usuario===username);
       const old=await one("subject_grade_final_records",q=>q.eq("subject_id",sid).eq("student_username",username));
-      const value={final_exam_score:score,course_final_score:student?.notaCurso??null,convocatoria:call,exam_date:clean(p.fecha)||null,exam_signature:clean(p.firma).slice(0,200),finalized_at:now(),finalized_by:u.username,notes:clean(p.observaciones).slice(0,1000)};
+      const value={final_exam_id:examId,final_exam_score:score,course_final_score:student?.notaCurso??null,convocatoria:call,exam_date:clean(p.fecha)||null,exam_signature:clean(p.firma).slice(0,200),finalized_at:now(),finalized_by:u.username,notes:clean(p.observaciones).slice(0,1000)};
       if(old)await patch("subject_grade_final_records",old.id,value);else await insert("subject_grade_final_records",{id:uid("gf"),subject_id:sid,student_username:username,...value});
       return {ok:true,notaCurso:student?.notaCurso??null};
     }
