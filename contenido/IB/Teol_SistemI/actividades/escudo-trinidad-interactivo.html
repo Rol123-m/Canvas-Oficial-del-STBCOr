@@ -35,8 +35,20 @@ button:hover{background:var(--oscuro)}button:focus-visible{outline:3px solid var
 footer{margin-top:2rem;font-size:.8rem;color:#495057;text-align:center}
 @media(max-width:820px){.layout{grid-template-columns:1fr}}
 </style>
+<style id="stbcor-branding">
+.stbcor-brand{max-width:1180px;margin:0 auto;padding:14px clamp(14px,3vw,30px);display:flex;align-items:center;gap:14px;border-bottom:1px solid #d9e0e8;background:linear-gradient(110deg,#102b46,#1a3a5c);color:#fff;box-shadow:0 5px 18px rgba(16,43,70,.12)}
+.stbcor-brand img{width:54px;height:54px;object-fit:contain;border-radius:50%;background:#fff;padding:4px;flex:none}
+.stbcor-brand div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.stbcor-brand strong{font:700 .94rem/1.25 Georgia,serif;letter-spacing:.01em}
+.stbcor-brand span{font-size:.76rem;color:#dbe5ef}
+.stbcor-brand .brand-course{margin-left:auto;border:1px solid rgba(220,190,105,.65);border-radius:999px;padding:6px 12px;color:#f4dfa0;white-space:nowrap}
+.stbcor-brand-footer{max-width:1180px;margin:24px auto 0;padding:18px clamp(14px,3vw,30px);display:flex;align-items:center;justify-content:center;gap:10px;border-top:1px solid #d9e0e8;color:#526173;text-align:center;font-size:.78rem}
+.stbcor-brand-footer img{width:30px;height:30px;object-fit:contain}
+@media(max-width:560px){.stbcor-brand{gap:10px;padding:12px}.stbcor-brand img{width:44px;height:44px}.stbcor-brand strong{font-size:.82rem}.stbcor-brand .brand-course{display:none}.stbcor-brand-footer{flex-direction:column}}
+</style>
 </head>
 <body>
+<header class="stbcor-brand" aria-label="Identidad institucional"><img src="../../../../assets/logo.png" alt="Logo del STBCOr"><div><strong>Seminario Teológico Bautista de Cuba Oriental</strong><span>STBCOr · Formación bíblica y teológica</span></div><span class="brand-course">Teología Sistemática I</span></header>
 <main class="app">
 <h1>El Escudo de la Trinidad, zona por zona</h1>
 <p class="instrucciones">Haz clic (o recorre con la tecla Tab y pulsa Enter) sobre las zonas del escudo: las <strong>personas</strong>, el centro <strong>Dios</strong>, las líneas <strong style="color:#2e7d32">"es"</strong> y las líneas <strong style="color:#b02a37">"no es"</strong>. El panel muestra qué afirma cada zona y qué herejía evita (lección 12).</p>
@@ -117,5 +129,6 @@ el("btnReiniciar").addEventListener("click",function(){
  el("pHerejia").innerHTML="<strong>Herejía evitada:</strong> el escudo completo es la \"plataforma\" de la fe: todo lo que está fuera de ella conduce al fango de la herejía.";
 });
 </script>
+<footer class="stbcor-brand-footer"><img src="../../../../assets/logo.png" alt=""><span>Seminario Teológico Bautista de Cuba Oriental · STBCOr · Recursos académicos de Teología Sistemática I</span></footer>
 </body>
 </html>
