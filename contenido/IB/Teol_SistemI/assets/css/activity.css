@@ -1,137 +1,29 @@
-/* ============================================================
-   activity.css — Lenguaje visual común para actividades y juegos
-   Curso: Teología Sistemática I (2026)
-
-   NOTA: Las actividades conservan sus estilos y scripts base
-   embebidos para funcionar dentro del LMS. Esta hoja compartida
-   añade el acabado visual institucional y se carga desde ../assets/css/
-   para mantener consistencia entre juegos y recursos interactivos.
-   ============================================================ */
-
-:root {
-  --act-fondo: #f8f9fa;
-  --act-primario: #1a3a5c;
-  --act-secundario: #c9a227;
-  --act-acento: #2e7d32;
-  --act-error: #b02a37;
-  --act-texto: #212529;
-}
-
-.act-app {
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 1.5rem 1.25rem 2.5rem;
-  background: var(--act-fondo);
-  color: var(--act-texto);
-  font-family: "Inter", "Segoe UI", Roboto, Arial, sans-serif;
-}
-.act-app h1 {
-  font-family: "Merriweather", Georgia, serif;
-  color: var(--act-primario);
-}
-.act-instrucciones {
-  background: #e8eef5;
-  border-left: 6px solid var(--act-primario);
-  border-radius: 10px;
-  padding: 0.9em 1.1em;
-  margin-bottom: 1.2rem;
-}
-.act-barra {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  justify-content: center;
-  margin: 1rem 0;
-}
-.act-barra button {
-  background: var(--act-primario);
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  padding: 0.55em 1.1em;
-  font-weight: 600;
-  cursor: pointer;
-}
-.act-barra button:hover { background: #12283f; }
-.act-puntuacion {
-  background: #fff;
-  border: 2px dashed var(--act-secundario);
-  border-radius: 10px;
-  text-align: center;
-  padding: 1rem;
-  font-weight: 700;
-  color: var(--act-primario);
-}
-.act-ok { color: var(--act-acento); font-weight: 700; }
-.act-mal { color: var(--act-error); font-weight: 700; }
-
-/* Tarjetas volteables (flashcards) */
-.act-card3d { perspective: 1000px; }
-.act-card-inner {
-  position: relative;
-  transition: transform 0.6s;
-  transform-style: preserve-3d;
-}
-.act-card3d.volteada .act-card-inner { transform: rotateY(180deg); }
-.act-cara, .act-reverso {
-  backface-visibility: hidden;
-  border-radius: 12px;
-  padding: 1.5rem;
-  min-height: 210px;
-}
-.act-reverso { transform: rotateY(180deg); }
-
-/* Zonas de arrastre */
-.act-zona {
-  border: 2px dashed var(--act-primario);
-  border-radius: 12px;
-  padding: 1rem;
-  min-height: 140px;
-  background: #fff;
-}
-.act-zona.sobre { background: #e8eef5; border-style: solid; }
-.act-ficha {
-  background: #fff;
-  border: 1px solid #d7dde3;
-  border-left: 5px solid var(--act-secundario);
-  border-radius: 8px;
-  padding: 0.5em 0.8em;
-  margin: 0.4em 0;
-  cursor: grab;
-  user-select: none;
-  font-size: 0.95rem;
-}
-.act-ficha.drag { opacity: 0.45; }
-
-/* Progreso */
-.act-progreso {
-  height: 12px;
-  background: #d7dde3;
-  border-radius: 999px;
-  overflow: hidden;
-  margin: 1rem 0;
-}
-.act-progreso > div {
-  height: 100%;
-  background: linear-gradient(90deg, var(--act-primario), var(--act-secundario));
-  width: 0;
-  transition: width 0.25s ease;
-}
-
-/* Acabado visual institucional compartido */
-body{background:radial-gradient(circle at 12% 0%,#e9eff6 0,transparent 32rem),#f5f7fa;color:#243244}
-.app{max-width:1040px;padding:clamp(1.1rem,3vw,2rem) clamp(.9rem,2.5vw,1.5rem) 2.5rem}
-.app h1{font-size:clamp(1.45rem,3vw,2rem);line-height:1.2;letter-spacing:-.025em;margin:0 0 .65em}
-.instrucciones{background:linear-gradient(115deg,#edf3f8,#f8f5e9);border:1px solid #d9e2ec;border-left:5px solid #c9a227;border-radius:12px;padding:1rem 1.15rem;box-shadow:0 5px 18px rgba(18,40,63,.045)}
-button,.btns button,.barra button{transition:transform .16s ease,box-shadow .16s ease,filter .16s ease}
-button:hover,.btns button:hover,.barra button:hover{transform:translateY(-1px);box-shadow:0 5px 14px rgba(18,40,63,.15)}
-button:active,.btns button:active,.barra button:active{transform:translateY(0)}
+/* Sistema visual institucional para juegos y recursos interactivos TS I */
+:root{--act-fondo:#f5f8fb;--act-primario:#153653;--act-secundario:#c7a24a;--act-acento:#28734a;--act-error:#a93642;--act-texto:#263545}
+body{min-height:100vh;background:radial-gradient(ellipse at 12% 0%,#e6eef5 0,transparent 34rem),#f1f5f8;color:var(--act-texto);font-family:'DM Sans','Segoe UI',Arial,sans-serif}
+.app,.act-app{width:min(100% - 32px,1040px);max-width:1040px;margin:34px auto 44px;padding:clamp(18px,3.6vw,42px);background:#fff;border:1px solid #e0e8ef;border-radius:22px;box-shadow:0 18px 55px rgba(16,43,67,.09)}
+.app h1,.act-app h1{font-family:'Libre Baskerville',Georgia,serif;color:var(--act-primario);font-size:clamp(1.55rem,3.4vw,2.25rem);line-height:1.28;letter-spacing:-.03em;margin:0 0 .75rem}
+.app h2,.act-app h2{font-family:'Libre Baskerville',Georgia,serif;color:var(--act-primario);line-height:1.35}
+.instrucciones,.act-instrucciones{background:linear-gradient(115deg,#edf3f8,#faf6e9);border:1px solid #dce5ed;border-left:5px solid var(--act-secundario);border-radius:13px;padding:1rem 1.2rem;margin:1rem 0 1.5rem;color:#3b4e60;line-height:1.65}
+.barra,.act-barra,.btns{display:flex;flex-wrap:wrap;gap:.7rem;justify-content:center;margin:1.25rem 0}
+button,.btns button,.barra button,.act-barra button{min-height:42px;background:linear-gradient(135deg,#153653,#245675);color:#fff;border:0;border-radius:11px;padding:.7em 1.15em;font-weight:700;cursor:pointer;box-shadow:0 5px 14px #1536531b;transition:transform .18s,box-shadow .18s,filter .18s}
+button:hover,.btns button:hover,.barra button:hover,.act-barra button:hover{transform:translateY(-2px);box-shadow:0 9px 20px #15365329;filter:brightness(1.06)}
 button:disabled{opacity:.48;cursor:not-allowed;transform:none;box-shadow:none}
-.tarjeta,.pasaje,.zona-svg,.panel,.caso,.preguntas,.texto,.mapa,.resultado,.resultado[role=status]{box-shadow:0 8px 24px rgba(18,40,63,.055)}
-.tarjeta{border-radius:13px}
-.resultado{border-radius:13px;line-height:1.55}
-input,select,textarea{max-width:100%}
-:focus-visible{outline:3px solid #c9a227!important;outline-offset:3px}
-footer{line-height:1.5}
-@media(max-width:640px){.app{padding:1rem .85rem 2rem}.tablero{grid-template-columns:1fr}.barra{gap:.5rem}.barra button{flex:1 1 auto}.tarjeta{padding:.85rem}.layout{grid-template-columns:1fr}.buscador{flex-direction:column}.buscador button{width:100%}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+button:focus-visible,:focus-visible{outline:3px solid #d1aa52!important;outline-offset:3px}
+.tarjeta,.panel,.caso,.preguntas,.texto,.mapa,.pasaje,.zona-svg{background:#fff;border:1px solid #e0e7ee;border-radius:16px;box-shadow:0 8px 25px rgba(18,48,72,.065);padding:clamp(14px,2.5vw,22px)}
+.tarjeta{margin:1rem 0}.tarjeta h2{margin-top:0}
+.op,.opcion,.respuesta,.item-opcion{border:1px solid #dce4eb;border-radius:11px;padding:.7em .9em;margin:.45em 0;cursor:pointer;transition:background .15s,border-color .15s}
+.op:hover,.opcion:hover,.respuesta:hover,.item-opcion:hover{background:#edf3f8;border-color:#aabed0}
+.op input,.opcion input{accent-color:#153653;margin-right:.55em}
+.op.correcta,.correcta{background:#e9f5ed;border-color:#4a9466}.op.incorrecta,.incorrecta{background:#fbecee;border-color:#c15b65}
+.fb,.feedback,.resultado{border-radius:13px;padding:1rem;line-height:1.6}.fb.ok,.feedback.ok,.act-ok{background:#eaf5ed;color:#205e39}.fb.mal,.feedback.mal,.act-mal{background:#fbecee;color:#842d39}
+.resultado{background:linear-gradient(120deg,#f6f9fc,#fff9e9);border:1px solid #e5d6ad;color:#173c58;font-weight:700;margin:1rem 0}
+.progreso,.act-progreso{height:11px;background:#e4eaf0;border-radius:999px;overflow:hidden;margin:1.2rem 0}.progreso>div,.act-progreso>div{height:100%;background:linear-gradient(90deg,#153653,#c7a24a);border-radius:999px;transition:width .3s}
+.act-puntuacion{background:#f7f9fb;border:1px dashed #c7a24a;border-radius:14px;padding:1rem;text-align:center;color:#153653;font-weight:800}
+.act-card3d{perspective:1000px}.act-card-inner{position:relative;transition:transform .55s;transform-style:preserve-3d}.act-card3d.volteada .act-card-inner{transform:rotateY(180deg)}.act-cara,.act-reverso{backface-visibility:hidden;border-radius:16px;padding:clamp(18px,4vw,32px);min-height:190px;background:linear-gradient(145deg,#f7f9fb,#eaf1f7);border:1px solid #dce5ed}.act-reverso{transform:rotateY(180deg)}
+.act-zona{border:2px dashed #9aafc1;border-radius:14px;padding:1rem;min-height:130px;background:#f8fafc}.act-zona.sobre{background:#edf4f9;border-color:#153653}.act-ficha{background:#fff;border:1px solid #dce4eb;border-left:4px solid #c7a24a;border-radius:10px;padding:.65em .85em;margin:.45em 0;cursor:grab;user-select:none}.act-ficha.drag{opacity:.45}
+input,select,textarea{max-width:100%;border-radius:8px}img,svg,canvas{max-width:100%}svg{height:auto}table{display:block;max-width:100%;overflow-x:auto}footer{line-height:1.6;color:#68798a}
+.stbcor-brand{width:100%;max-width:none;margin:0;padding:14px max(20px,calc((100vw - 1180px)/2));display:flex;align-items:center;gap:15px;background:linear-gradient(110deg,#0b2439,#153f60 72%,#1d4d6b);color:#fff;border:0;border-bottom:3px solid #c7a24a;box-shadow:0 8px 24px #0b243922}.stbcor-brand img{width:58px;height:58px;object-fit:contain;flex:none;border-radius:50%;background:#fff;padding:5px}.stbcor-brand div{display:flex;flex-direction:column;gap:3px;min-width:0}.stbcor-brand strong{font:700 .98rem/1.3 'Libre Baskerville',Georgia,serif;color:#fff}.stbcor-brand span{font-size:.77rem;color:#d7e4ef}.stbcor-brand .brand-course{margin-left:auto;border:1px solid #d9bd77;border-radius:999px;padding:7px 14px;color:#f3dda0;white-space:nowrap;font-weight:700}.stbcor-brand-footer{max-width:100%;margin:0;padding:26px 20px;display:flex;align-items:center;justify-content:center;gap:13px;background:#0b2439;color:#d6e1ea;text-align:center;font-size:.8rem;border-top:3px solid #c7a24a}.stbcor-brand-footer img{width:38px;height:38px;object-fit:contain;border-radius:50%;background:#fff;padding:3px}.stbcor-brand-footer span{color:#d6e1ea}
+@media(max-width:700px){.app,.act-app{width:calc(100% - 18px);margin:12px auto 24px;padding:16px 13px;border-radius:16px}.barra,.act-barra,.btns{gap:.5rem}.barra button,.act-barra button,.btns button{flex:1 1 130px}.tablero,.layout,.grid,.columnas{grid-template-columns:1fr!important}.tarjeta,.panel,.caso,.preguntas,.texto,.mapa{padding:14px}.stbcor-brand{padding:11px 14px;gap:10px}.stbcor-brand img{width:46px;height:46px}.stbcor-brand strong{font-size:.78rem}.stbcor-brand span{font-size:.68rem}.stbcor-brand .brand-course{display:none}.stbcor-brand-footer{flex-direction:column;gap:8px;padding:22px 16px}}
+@media(max-width:380px){.app,.act-app{width:calc(100% - 10px);padding:12px 9px}.app h1,.act-app h1{font-size:1.4rem}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
