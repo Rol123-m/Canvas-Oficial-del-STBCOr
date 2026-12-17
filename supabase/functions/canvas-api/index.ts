@@ -85,6 +85,7 @@ const isIBDirector = (u: any) => u?.role === "ib_director" && !isIBGeneralDirect
 const isDir = (u: any) => ["rector", "decano", "secretaria", "ib_director"].includes(u.role) || isTechnology(u);
 const isStaff = (u: any) => isDir(u) || isIBDirector(u) || u.role === "profesor";
 function requireDir(u: any) { if (!isDir(u)) fail("Esta acción requiere permisos de dirección."); }
+function requireStudentAdmin(u: any) { requireDir(u); if (u.role === "rector") fail("Rectoría puede consultar estudiantes, pero no crear, editar, eliminar ni modificar matrículas de estudiantes."); }
 function requireIBManager(u: any) { if (!isDir(u) && !isIBDirector(u)) fail("No tienes permisos para administrar Institutos Bíblicos."); }
 function requireStaff(u: any) { if (!isStaff(u)) fail("No tienes permisos para esta acción."); }
 async function ibGroupIdsFor(u: any, subjectId = "", requestedGroupId = "") {
@@ -471,7 +472,7 @@ async function handle(action: string, p: any, u: any) {
       return { ok: true, asignatura: s.name, estudiantesMatriculados: members.length };
     }
     case "createIBStudents": {
-      requireIBManager(u);
+      requireIBManager(u); if (u.role === "rector") fail("Rectoría no puede crear ni modificar cuentas de estudiantes.");
       const group = await requireIBGroupAccess(u, clean(p.groupId));
       const names = Array.isArray(p.estudiantes) ? p.estudiantes : [];
       if (!names.length || names.length > 100) fail("Envía una lista de entre 1 y 100 estudiantes.");
@@ -503,7 +504,7 @@ async function handle(action: string, p: any, u: any) {
       return (await rows("app_users", q => q.eq("role", "estudiante").eq("program_code", "pastoral").order("full_name"))).map(mapUser);
     }
     case "saveEstudiante": {
-      requireDir(u);
+      requireStudentAdmin(u);
       const e = p.est || {};
       if (!clean(e.nombre) || !clean(e.usuario)) fail("Nombre y usuario son obligatorios.");
       const existing = await one("app_users", q => q.eq("username", clean(e.usuario).toLowerCase()));
@@ -520,13 +521,13 @@ async function handle(action: string, p: any, u: any) {
       return { ok: true };
     }
     case "deleteEstudiante": {
-      requireDir(u);
+      requireStudentAdmin(u);
       const old = await one("app_users", q => q.eq("id", p.id).eq("role", "estudiante"));
       if (old) await remove("app_users", old.id);
       return { ok: true };
     }
     case "importarEstudiantes": {
-      requireDir(u);
+      requireStudentAdmin(u);
       let nuevos = 0, actualizados = 0;
       for (const line of String(p.texto || "").split(/\r?\n/)) {
         const v = line.trim().split(/[;,\t]/).map((x: string) => x.trim());
@@ -739,7 +740,7 @@ async function handle(action: string, p: any, u: any) {
       return (await rows("app_users", q => q.eq("role", "estudiante").eq("program_code", "pastoral").in("username", ms.map(x => x.student_username)))).map(mapUser);
     }
     case "matricular": {
-      await subjectAccess(u, p.asigId); let n = 0;
+      requireStudentAdmin(u); await subjectAccess(u, p.asigId); let n = 0;
       for (const username of (p.usuarios || [])) {
         const e = await one("app_users", q => q.eq("username", username).eq("role", "estudiante"));
         if (!e || e.program_code !== "pastoral") continue;
@@ -749,7 +750,7 @@ async function handle(action: string, p: any, u: any) {
       return { n };
     }
     case "matricularGrupo": {
-      await subjectAccess(u, p.asigId); let n = 0;
+      requireStudentAdmin(u); await subjectAccess(u, p.asigId); let n = 0;
       const es = await rows("app_users", q => q.eq("role", "estudiante").eq("program_code", "pastoral").eq("group_name", p.grupo).eq("status", "Activo"));
       for (const e of es) {
         const exists = await one("enrollments", q => q.eq("subject_id", p.asigId).eq("student_username", e.username));
@@ -758,7 +759,7 @@ async function handle(action: string, p: any, u: any) {
       return { n };
     }
     case "desmatricularGrupo": {
-      requireDir(u);
+      requireStudentAdmin(u);
       const sid = clean(p.asigId), group = clean(p.grupo);
       if (!sid || !group) fail("Selecciona una asignatura y un grupo.");
       await subject(sid);
@@ -771,7 +772,7 @@ async function handle(action: string, p: any, u: any) {
       return { ok: true, grupo: group, eliminados: data?.length || 0 };
     }
     case "desmatricular": {
-      requireDir(u);
+      requireStudentAdmin(u);
       await subject(p.asigId);
       const { error } = await db.from("enrollments").delete().eq("subject_id", p.asigId).eq("student_username", p.usuario);
       if (error) throw error; return { ok: true };
