@@ -1,5 +1,5 @@
 /* STBCOr Gestión de Aulas · Service Worker */
-const CACHE_VERSION = 'stbcor-gestion-v1.0.28';
+const CACHE_VERSION = 'stbcor-gestion-v1.0.29';
 const SHELL_FILES = [
   './','./index.html','./manifest.webmanifest','./css/app.css',
   './js/config.js','./js/api.js','./js/app.js','./js/pwa.js',
