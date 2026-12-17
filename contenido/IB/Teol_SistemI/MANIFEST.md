@@ -170,7 +170,7 @@ Suba primero la carpeta completa (o úsela tal cual en un archivo ZIP del curso)
 
 ```html
 <iframe
-  src="/recursos/lecciones/leccion-01-introduccion-doctrina.html"
+  src="/contenido/IB/Teol_SistemI/lecciones/leccion-01-introduccion-doctrina.html"
   title="Lección 1 — Introducción: ¿Qué es la doctrina?"
   style="width:100%;height:1200px;border:0"
   sandbox="allow-scripts allow-same-origin allow-downloads"
@@ -179,7 +179,7 @@ Suba primero la carpeta completa (o úsela tal cual en un archivo ZIP del curso)
 
 - Para actividades, use el mismo patrón; son 100% autocontenidas (CSS y JS embebidos) y solo precisan `allow-scripts`.
 - La altura del iframe es libre; las páginas son responsive (puntos de corte 480/768/1024 px).
-- Cada lección lleva un `<meta name="recurso-pptx" content="/presentaciones/…">` oculto que indica el PPTX asociado para el integrador.
+- Cada lección lleva un `<meta name="recurso-pptx" content="/contenido/IB/Teol_SistemI/presentaciones/…">` oculto que indica el PPTX asociado para el integrador.
 
 ### 5.2 Subir las presentaciones y el documento de exámenes
 
