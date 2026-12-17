@@ -287,6 +287,65 @@ async function uploadResourceToRepository(subjectId: string, filename: string, m
   const url = "https://rol123-m.github.io/Canvas-Oficial-del-STBCOr/recursos/" + encodeURIComponent(subjectId) + "/" + encodeURIComponent(safeName);
   return { url, filename: safeName, kind: isHtml ? "html" : "image" };
 }
+
+async function gradebookStudentNames(u: any, sid: string, programCode: string, requestedGroupId = "") {
+  if (programCode === "ib" || isIBDirector(u)) {
+    const groupIds = await ibGroupIdsFor(u, sid, requestedGroupId);
+    if (!groupIds.length) return [];
+    const memberships = await rows("program_group_students", q => q.in("group_id", groupIds));
+    const usernames = [...new Set(memberships.map(x => x.student_username))];
+    if (!usernames.length) return [];
+    const students = await rows("app_users", q => q.eq("role","estudiante").eq("program_code","ib").in("username",usernames).order("full_name"));
+    const groups = await rows("program_groups", q => q.in("id",groupIds));
+    return students.map(x => ({nombre:x.full_name,usuario:x.username,grupo:groups.filter(g=>memberships.some(m=>m.group_id===g.id&&m.student_username===x.username)).map(g=>g.name).join(", ")}));
+  }
+  const enrolls = await rows("enrollments", q => q.eq("subject_id",sid));
+  if (!enrolls.length) return [];
+  const students = await rows("app_users", q => q.eq("role","estudiante").eq("program_code","pastoral").in("username",enrolls.map(x=>x.student_username)).order("full_name"));
+  return students.map(x=>({nombre:x.full_name,usuario:x.username,grupo:x.group_name||""}));
+}
+async function ensureExamGradeItems(sid: string, actor: string) {
+  const exams = await rows("exams", q => q.eq("subject_id",sid).order("created_at"));
+  const existing = await rows("subject_grade_items", q => q.eq("subject_id",sid));
+  let order = existing.reduce((m,x)=>Math.max(m,Number(x.sort_order)||0),0);
+  for (const ex of exams) {
+    if (existing.some(x=>x.exam_id===ex.id)) continue;
+    order++;
+    await insert("subject_grade_items",{id:uid("ev"),subject_id:sid,title:ex.title,kind:"exam",exam_id:ex.id,max_score:100,weight_points:0,formula_mode:"weighted",sort_order:order,active:true,created_by:actor});
+  }
+}
+async function buildGradebook(u: any, sid: string, programCode: string, groupId = "") {
+  await subjectAccess(u,sid);
+  await ensureExamGradeItems(sid,u.username);
+  const students = await gradebookStudentNames(u,sid,programCode,groupId);
+  const items = await rows("subject_grade_items",q=>q.eq("subject_id",sid).eq("active",true).order("sort_order"));
+  const manualItems = items.filter(x=>x.kind==="manual");
+  const scores = manualItems.length ? await rows("subject_grade_scores",q=>q.in("item_id",manualItems.map(x=>x.id))) : [];
+  const examItems = items.filter(x=>x.kind==="exam"&&x.exam_id);
+  const attempts = examItems.length&&students.length ? await rows("exam_attempts",q=>q.in("exam_id",examItems.map(x=>x.exam_id)).in("student_username",students.map(s=>s.usuario)).order("attempted_at",{ascending:false})) : [];
+  const finals = students.length ? await rows("subject_grade_final_records",q=>q.eq("subject_id",sid).in("student_username",students.map(s=>s.usuario))) : [];
+  const byStudent = students.map(st=>{
+    const grades = {};
+    for(const item of items){
+      if(item.kind==="manual"){
+        const g=scores.find(x=>x.item_id===item.id&&x.student_username===st.usuario);
+        if(g) grades[item.id]={score:Number(g.score),rawScore:Number(g.score),rawTotal:Number(item.max_score),feedback:g.feedback||"",date:g.updated_at,source:"manual"};
+      } else {
+        const eligible=attempts.filter(x=>x.exam_id===item.exam_id&&x.student_username===st.usuario&&x.review_status==="graded");
+        let best:any=null;
+        for(const a of eligible){const score=Number(a.reviewed_score!==null?a.reviewed_score:a.score),total=Number(a.total||0);if(total<=0)continue;if(!best||score/total>best.score/best.total)best={score,total,date:a.attempted_at};}
+        if(best) grades[item.id]={score:Math.round(best.score/best.total*10000)/100,rawScore:best.score,rawTotal:best.total,date:best.date,source:"exam"};
+      }
+    }
+    const earned=items.reduce((sum,it)=>{const g=grades[it.id];return sum+(g?Math.max(0,Math.min(Number(it.max_score),g.score))/Number(it.max_score)*Number(it.weight_points):0);},0);
+    const possible=items.reduce((sum,it)=>sum+Number(it.weight_points||0),0);
+    const final=finals.find(x=>x.student_username===st.usuario)||null;
+    return {...st,grades,acumulado:Math.round(earned*100)/100,ponderacionConfigurada:Math.round(possible*100)/100,notaCurso:Math.round(earned*100)/100,notaExamenFinal:final?.final_exam_score==null?null:Number(final.final_exam_score),convocatoria:final?.convocatoria||1,fechaExamen:final?.exam_date||"",firma:final?.exam_signature||"",observaciones:final?.notes||""};
+  });
+  const average=byStudent.length?Math.round(byStudent.reduce((s,x)=>s+x.acumulado,0)/byStudent.length*100)/100:0;
+  return {asigId:sid,items:items.map(x=>({id:x.id,titulo:x.title,tipo:x.kind,examenId:x.exam_id,maximo:Number(x.max_score),peso:Number(x.weight_points),modo:x.formula_mode,orden:x.sort_order})),students:byStudent,promedioGrupo:average,pesoConfigurado:items.reduce((s,x)=>s+Number(x.weight_points||0),0)};
+}
+
 async function handle(action: string, p: any, u: any) {
   if (u) u.active_program_code = clean(p.programCode || p.auth?.programCode) || (isIBDirector(u) ? "ib" : (u.program_code || "pastoral"));
   const asigId = clean(p.asigId || p.asig?.id || p.pesta?.asignaturaId || p.examen?.asignaturaId || p.anuncio?.asignaturaId);
@@ -1059,6 +1118,103 @@ async function handle(action: string, p: any, u: any) {
       let ats = await rows("exam_attempts", q => q.in("exam_id", exs.map(x => x.id)).order("attempted_at", { ascending: false }));
       ats = await filterIBAttempts(u, p.asigId, ats, clean(p.programCode || p.auth?.programCode), clean(p.groupId));
       return ats.map(x => ({ id: x.id, examenId: x.exam_id, usuario: x.student_username, nombre: x.student_name, fecha: x.attempted_at, puntaje: x.review_status === "graded" && x.reviewed_score !== null ? x.reviewed_score : x.score, puntajeAutomatico: x.score, total: x.total, estadoRevision: x.review_status || "graded" }));
+    }
+
+    case "getGradebook": {
+      const sid=clean(p.asigId), program=clean(p.programCode||p.auth?.programCode)||"pastoral";
+      return await buildGradebook(u,sid,program,clean(p.groupId));
+    }
+    case "saveGradeItem": {
+      const v=p.item||{}, sid=clean(v.asigId||p.asigId);
+      await subjectAccess(u,sid);
+      const title=clean(v.titulo), kind=clean(v.tipo||"manual"), max=Number(v.maximo), weight=Number(v.peso);
+      if(!title) fail("Escribe el nombre de la evaluación.");
+      if(!["manual","exam"].includes(kind)) fail("Tipo de evaluación no válido.");
+      if(!Number.isFinite(max)||max<=0||max>10000||!Number.isFinite(weight)||weight<0||weight>100) fail("Revisa la escala y la ponderación.");
+      const mode=v.modo==="direct"?"direct":"weighted";
+      if(mode==="direct"&&(Math.abs(max-weight)>0.001)) fail("En una evaluación directa, la escala y el peso deben ser iguales.");
+      let examId=null;
+      if(kind==="exam"){examId=clean(v.examenId);const ex=await one("exams",q=>q.eq("id",examId).eq("subject_id",sid));if(!ex)fail("El examen seleccionado no pertenece a esta asignatura.");}
+      const existing=clean(v.id);
+      const others=await rows("subject_grade_items",q=>q.eq("subject_id",sid).eq("active",true));
+      const total=others.filter(x=>x.id!==existing).reduce((s,x)=>s+Number(x.weight_points||0),0)+weight;
+      if(total>100.001)fail("La ponderación total supera 100 puntos. Ajusta el peso de otra evaluación.");
+      if(existing){const oldItem=await one("subject_grade_items",q=>q.eq("id",existing).eq("subject_id",sid));if(!oldItem)fail("Evaluación no encontrada.");await patch("subject_grade_items",existing,{title,kind,exam_id:examId,max_score:max,weight_points:weight,formula_mode:mode,updated_at:now()});}
+      else {if(kind==="exam"&&others.some(x=>x.exam_id===examId))fail("Este examen ya está vinculado a las evaluaciones.");await insert("subject_grade_items",{id:uid("ev"),subject_id:sid,title,kind,exam_id:examId,max_score:max,weight_points:weight,formula_mode:mode,sort_order:others.reduce((m,x)=>Math.max(m,Number(x.sort_order)||0),0)+1,created_by:u.username});}
+      return {ok:true};
+    }
+    case "deleteGradeItem": {
+      const item=await one("subject_grade_items",q=>q.eq("id",clean(p.id)));if(!item)fail("Evaluación no encontrada.");
+      await subjectAccess(u,item.subject_id);
+      if(item.kind==="exam") {await patch("subject_grade_items",item.id,{active:false,updated_at:now()});}
+      else await remove("subject_grade_items",item.id);
+      return {ok:true};
+    }
+    case "saveGradeScore": {
+      const item=await one("subject_grade_items",q=>q.eq("id",clean(p.itemId)).eq("kind","manual").eq("active",true));if(!item)fail("Evaluación manual no encontrada.");
+      await subjectAccess(u,item.subject_id);
+      const username=clean(p.usuario).toLowerCase(), score=Number(p.nota);
+      if(!Number.isFinite(score)||score<0||score>Number(item.max_score))fail("La nota debe estar entre 0 y "+item.max_score+".");
+      const students=await gradebookStudentNames(u,item.subject_id,clean(p.programCode)||"pastoral",clean(p.groupId));
+      if(!students.some(x=>x.usuario===username))fail("El estudiante no está matriculado en esta asignatura o grupo.");
+      const oldScore=await one("subject_grade_scores",q=>q.eq("item_id",item.id).eq("student_username",username));
+      const value={score,feedback:clean(p.comentario).slice(0,1000),updated_by:u.username,updated_at:now()};
+      if(oldScore)await patch("subject_grade_scores",oldScore.id,value);else await insert("subject_grade_scores",{id:uid("gs"),item_id:item.id,subject_id:item.subject_id,student_username:username,...value});
+      return {ok:true};
+    }
+    case "saveFinalGradeRecord": {
+      const sid=clean(p.asigId),username=clean(p.usuario).toLowerCase();
+      await subjectAccess(u,sid);
+      const students=await gradebookStudentNames(u,sid,clean(p.programCode)||"pastoral",clean(p.groupId));
+      if(!students.some(x=>x.usuario===username))fail("El estudiante no pertenece a esta asignatura/grupo.");
+      const score=p.notaExamen==null||p.notaExamen===""?null:Number(p.notaExamen);
+      const call=Number(p.convocatoria||1);
+      if(score!==null&&(!Number.isFinite(score)||score<0||score>100))fail("La nota del examen final debe estar entre 0 y 100.");
+      if(![1,2,3].includes(call))fail("Convocatoria no válida.");
+      const book=await buildGradebook(u,sid,clean(p.programCode)||"pastoral",clean(p.groupId));
+      const student=book.students.find(x=>x.usuario===username);
+      const old=await one("subject_grade_final_records",q=>q.eq("subject_id",sid).eq("student_username",username));
+      const value={final_exam_score:score,course_final_score:student?.notaCurso??null,convocatoria:call,exam_date:clean(p.fecha)||null,exam_signature:clean(p.firma).slice(0,200),finalized_at:now(),finalized_by:u.username,notes:clean(p.observaciones).slice(0,1000)};
+      if(old)await patch("subject_grade_final_records",old.id,value);else await insert("subject_grade_final_records",{id:uid("gf"),subject_id:sid,student_username:username,...value});
+      return {ok:true,notaCurso:student?.notaCurso??null};
+    }
+    case "getStudentTranscript": {
+      requireStaff(u);
+      const username=clean(p.usuario).toLowerCase();
+      const student=await one("app_users",q=>q.eq("username",username).eq("role","estudiante"));
+      if(!student)fail("Estudiante no encontrado.");
+      let subjects:any[]=[];
+      if(student.program_code==="ib"){
+        const memberships=await rows("program_group_students",q=>q.eq("student_username",username));
+        let groupIds=memberships.map(x=>x.group_id);
+        if(isIBDirector(u)){const allowed=await ibGroupIdsFor(u);groupIds=groupIds.filter(id=>allowed.includes(id));if(!groupIds.length)fail("No tienes acceso al expediente de este estudiante.");}
+        if(u.role==="profesor"){const assigned=await rows("program_group_subjects",q=>q.eq("professor_username",u.username).eq("active",true));const allowedSubjects=new Set(assigned.map(x=>x.subject_id));}
+        const links=groupIds.length?await rows("program_group_subjects",q=>q.in("group_id",groupIds)):[];const ids=[...new Set(links.map(x=>x.subject_id))];
+        subjects=ids.length?await rows("subjects",q=>q.in("id",ids)): [];
+        if(u.role==="profesor"){const assigned=await rows("program_group_subjects",q=>q.eq("professor_username",u.username));const allowed=new Set(assigned.map(x=>x.subject_id));subjects=subjects.filter(x=>allowed.has(x.id));}
+      } else {
+        const enrolls=await rows("enrollments",q=>q.eq("student_username",username));
+        subjects=enrolls.length?await rows("subjects",q=>q.in("id",enrolls.map(x=>x.subject_id))):[];
+        if(u.role==="profesor")subjects=subjects.filter(x=>x.professor_username===u.username||x.professor2_username===u.username);
+      }
+      const result=[];
+      for(const s of subjects){
+        const items=await rows("subject_grade_items",q=>q.eq("subject_id",s.id).eq("active",true).order("sort_order"));
+        const manual=items.filter(x=>x.kind==="manual");
+        const grades=manual.length?await rows("subject_grade_scores",q=>q.in("item_id",manual.map(x=>x.id)).eq("student_username",username)):[];
+        const examItems=items.filter(x=>x.kind==="exam"&&x.exam_id);
+        const attempts=examItems.length?await rows("exam_attempts",q=>q.eq("student_username",username).in("exam_id",examItems.map(x=>x.exam_id)).eq("review_status","graded")):[];
+        let earned=0,weight=0;const evaluations=[];
+        for(const it of items){weight+=Number(it.weight_points||0);let score:any=null;
+          if(it.kind==="manual"){const g=grades.find(x=>x.item_id===it.id);if(g)score=Number(g.score);}
+          else {const arr=attempts.filter(x=>x.exam_id===it.exam_id);for(const a of arr){const n=Number(a.reviewed_score!==null?a.reviewed_score:a.score),t=Number(a.total||0);if(t>0&&(score===null||n/t*100>score))score=n/t*100;}}
+          const points=score===null?0:score/Number(it.max_score)*Number(it.weight_points||0);earned+=points;
+          evaluations.push({titulo:it.title,nota:score===null?null:Math.round(score*100)/100,puntos:Math.round(points*100)/100,peso:Number(it.weight_points||0)});
+        }
+        const final=await one("subject_grade_final_records",q=>q.eq("subject_id",s.id).eq("student_username",username));
+        result.push({asignatura:s.name,asigId:s.id,estado:"Cursada",evaluaciones,notaCurso:Math.round(earned*100)/100,pesoConfigurado:weight,notaExamenFinal:final?.final_exam_score??null,convocatoria:final?.convocatoria??null,fechaExamen:final?.exam_date??null});
+      }
+      return {estudiante:{nombre:student.full_name,usuario:student.username,grupo:student.group_name||"",programa:student.program_code},asignaturas:result};
     }
     case "getProgreso": {
       if (u.role === "estudiante") {
