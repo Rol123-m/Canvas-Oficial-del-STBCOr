@@ -1745,8 +1745,14 @@ function exportFinalExamActa(){
  rows[5][4]='Firma del';rows[5][5]='Fecha';rows[5][8]='Calificación';rows[5][10]='Firma del';rows[5][11]='Fecha';rows[5][14]='Nota';rows[5][15]='Firma del';rows[5][16]='Fecha';rows[5][19]='Nota';
  rows[6][4]='Alumno';rows[6][5]='D';rows[6][6]='M';rows[6][7]='A';rows[6][8]='Exam.';rows[6][9]='Final';rows[6][10]='Alumno';rows[6][11]='D';rows[6][12]='M';rows[6][13]='A';rows[6][14]='Final';rows[6][15]='Alumno';rows[6][16]='D';rows[6][17]='M';rows[6][18]='A';rows[6][19]='Final';
  const splitName=n=>{const a=String(n||'').trim().split(/\s+/);return {first:a.length>1?a[a.length-2]:'',second:a.length>2?a[a.length-1]:'',given:a.length>2?a.slice(0,-2).join(' '):a[0]||''};};
- g.students.forEach((s,i)=>{if(i>18)return;const r=7+i,n=splitName(s.nombre);rows[r][0]=i+1;rows[r][1]=n.first;rows[r][2]=n.second;rows[r][3]=n.given;rows[r][8]=s.notaExamenFinal;rows[r][9]=s.notaCurso;rows[r][14]=s.convocatoria===2?s.notaExamenFinal:null;rows[r][19]=s.convocatoria===3?s.notaExamenFinal:null;});
- rows[24][4]='Nombre y Apellidos del Profesor:';rows[24][10]='Nombre y Apellidos del Profesor:';rows[24][15]='Nombre y Apellidos del Profesor:';rows[26][4]='Firma';rows[26][10]='Firma';rows[26][15]='Firma';
+ g.students.forEach((s,i)=>{if(i>18)return;const r=7+i,n=splitName(s.nombre);rows[r][0]=i+1;rows[r][1]=n.first;rows[r][2]=n.second;rows[r][3]=n.given;
+   const dt=s.fechaExamen?new Date(s.fechaExamen+'T12:00:00'):null,call=Number(s.convocatoria||1);
+   if(call===1){rows[r][4]=s.firma||'';if(dt){rows[r][5]=dt.getDate();rows[r][6]=dt.getMonth()+1;rows[r][7]=dt.getFullYear();}rows[r][8]=s.notaExamenFinal;rows[r][9]=s.notaCurso;}
+   if(call===2){rows[r][10]=s.firma||'';if(dt){rows[r][11]=dt.getDate();rows[r][12]=dt.getMonth()+1;rows[r][13]=dt.getFullYear();}rows[r][14]=s.notaExamenFinal;}
+   if(call===3){rows[r][15]=s.firma||'';if(dt){rows[r][16]=dt.getDate();rows[r][17]=dt.getMonth()+1;rows[r][18]=dt.getFullYear();}rows[r][19]=s.notaExamenFinal;}
+ });
+ rows[2][12]=new Date().getFullYear();rows[3][1]=asig()?.nombre||'';
+ rows[24][4]='Nombre y Apellidos del Profesor: '+(S.sesion.nombre||'');rows[24][10]='Nombre y Apellidos del Profesor: '+(S.sesion.nombre||'');rows[24][15]='Nombre y Apellidos del Profesor: '+(S.sesion.nombre||'');rows[26][4]='Firma';rows[26][10]='Firma';rows[26][15]='Firma';
  const ws=XLSX.utils.aoa_to_sheet(rows);
  ws['!merges']=[
  {s:{r:1,c:0},e:{r:1,c:4}},{s:{r:1,c:5},e:{r:1,c:10}},{s:{r:2,c:11},e:{r:2,c:16}},{s:{r:2,c:17},e:{r:2,c:21}},
@@ -1754,6 +1760,18 @@ function exportFinalExamActa(){
  {s:{r:4,c:4},e:{r:4,c:9}},{s:{r:4,c:10},e:{r:4,c:14}},{s:{r:4,c:15},e:{r:4,c:19}},
  {s:{r:5,c:4},e:{r:5,c:4}},{s:{r:5,c:5},e:{r:5,c:7}},{s:{r:5,c:8},e:{r:5,c:9}},{s:{r:5,c:10},e:{r:5,c:10}},{s:{r:5,c:11},e:{r:5,c:13}},{s:{r:5,c:15},e:{r:5,c:15}},{s:{r:5,c:16},e:{r:5,c:18}}
  ];
+ 
+ const border={top:{style:"thin",color:{rgb:"9AA8B5"}},bottom:{style:"thin",color:{rgb:"9AA8B5"}},left:{style:"thin",color:{rgb:"9AA8B5"}},right:{style:"thin",color:{rgb:"9AA8B5"}}};
+ const setStyle=(r1,c1,r2,c2,style)=>{for(let r=r1;r<=r2;r++)for(let col=c1;col<=c2;col++){const cell=ws[XLSX.utils.encode_cell({r,c:col})];if(cell)cell.s={...(cell.s||{}),...style};}};
+ setStyle(1,0,1,10,{font:{bold:true,color:{rgb:"173653"},sz:13},alignment:{vertical:"center"}});
+ setStyle(1,5,1,10,{font:{bold:true,color:{rgb:"173653"},sz:14},alignment:{horizontal:"center",vertical:"center"}});
+ setStyle(4,0,6,19,{font:{bold:true,color:{rgb:"FFFFFF"},sz:9},fill:{fgColor:{rgb:"153653"}},alignment:{horizontal:"center",vertical:"center",wrapText:true},border});
+ setStyle(7,0,25,19,{font:{sz:9,color:{rgb:"203040"}},alignment:{vertical:"center",horizontal:"center"},border});
+ setStyle(7,1,25,3,{alignment:{vertical:"center",horizontal:"left"},border});
+ setStyle(2,0,3,21,{font:{bold:true,color:{rgb:"203040"},sz:10},alignment:{vertical:"center"},border});
+ setStyle(24,4,26,19,{font:{bold:true,sz:9,color:{rgb:"203040"}},alignment:{vertical:"center"},border});
+ for(let r=7;r<=25;r++){if(r%2===0)setStyle(r,0,r,19,{fill:{fgColor:{rgb:"F2F5F8"}}});}
+
  ws['!cols']=[{wch:5},{wch:17},{wch:17},{wch:22},{wch:12},{wch:5},{wch:5},{wch:7},{wch:10},{wch:10},{wch:12},{wch:5},{wch:5},{wch:7},{wch:10},{wch:12},{wch:5},{wch:5},{wch:7},{wch:10},{wch:3},{wch:3}];
  ws['!rows']=rows.map((_,i)=>({hpt:i===1?28:i===4?30:i===5?26:21}));
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Acta examen final');
