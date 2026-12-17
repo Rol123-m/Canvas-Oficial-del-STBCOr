@@ -27,3 +27,16 @@ input,select,textarea{max-width:100%;border-radius:8px}img,svg,canvas{max-width:
 @media(max-width:700px){.app,.act-app{width:calc(100% - 18px);margin:12px auto 24px;padding:16px 13px;border-radius:16px}.barra,.act-barra,.btns{gap:.5rem}.barra button,.act-barra button,.btns button{flex:1 1 130px}.tablero,.layout,.grid,.columnas{grid-template-columns:1fr!important}.tarjeta,.panel,.caso,.preguntas,.texto,.mapa{padding:14px}.stbcor-brand{padding:11px 14px;gap:10px}.stbcor-brand img{width:46px;height:46px}.stbcor-brand strong{font-size:.78rem}.stbcor-brand span{font-size:.68rem}.stbcor-brand .brand-course{display:none}.stbcor-brand-footer{flex-direction:column;gap:8px;padding:22px 16px}}
 @media(max-width:380px){.app,.act-app{width:calc(100% - 10px);padding:12px 9px}.app h1,.act-app h1{font-size:1.4rem}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+/* Header/footer institucional: prioridad sobre estilos heredados embebidos */
+.stbcor-brand{width:100%!important;max-width:none!important;margin:0!important;padding:14px max(20px,calc((100vw - 1180px)/2))!important;display:flex!important;align-items:center!important;gap:15px!important;background:linear-gradient(110deg,#0b2439,#153f60 72%,#1d4d6b)!important;color:#fff!important;border:0!important;border-bottom:3px solid #c7a24a!important;box-shadow:0 8px 24px #0b243922!important}
+.stbcor-brand img{width:58px!important;height:58px!important;object-fit:contain!important;flex:none!important;border-radius:50%!important;background:#fff!important;padding:5px!important;box-shadow:0 3px 12px #0002!important}
+.stbcor-brand div{display:flex!important;flex-direction:column!important;gap:3px!important;min-width:0!important}
+.stbcor-brand strong{font:700 .98rem/1.3 'Libre Baskerville',Georgia,serif!important;color:#fff!important}
+.stbcor-brand span{font-size:.77rem!important;color:#d7e4ef!important}
+.stbcor-brand .brand-course{margin-left:auto!important;border:1px solid #d9bd77!important;border-radius:999px!important;padding:7px 14px!important;color:#f3dda0!important;white-space:nowrap!important;font-weight:700!important}
+.stbcor-brand-footer{max-width:100%!important;margin:0!important;padding:26px 20px!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:13px!important;background:#0b2439!important;color:#d6e1ea!important;text-align:center!important;font-size:.8rem!important;border-top:3px solid #c7a24a!important}
+.stbcor-brand-footer img{width:38px!important;height:38px!important;object-fit:contain!important;border-radius:50%!important;background:#fff!important;padding:3px!important}
+.stbcor-brand-footer span{color:#d6e1ea!important}
+@media(max-width:640px){.stbcor-brand{padding:11px 14px!important;gap:10px!important}.stbcor-brand img{width:46px!important;height:46px!important}.stbcor-brand strong{font-size:.78rem!important}.stbcor-brand span{font-size:.68rem!important}.stbcor-brand .brand-course{display:none!important}.stbcor-brand-footer{flex-direction:column!important;gap:8px!important;padding:22px 16px!important}}
