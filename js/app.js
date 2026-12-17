@@ -251,13 +251,23 @@ async function route() {
   if (soloDireccion.includes(r) && !esDir()) return nav(esStaff() ? 'resumen' : 'mis');
   if (r === 'cuentas' && !esTecnologia()) return nav('direccion');
   if (r === 'examen' && esStaff()) r = 'resultados';
+  // Evaluaciones necesita una asignatura activa. Si el estado se perdió al cambiar
+  // de programa o al restaurar la sesión, volver a cargar el catálogo antes de redirigir.
+  if (r === 'evaluaciones' && esStaff() && !S.asigId) {
+    try {
+      if (!Array.isArray(S.asigs) || !S.asigs.length) await loadAsigs();
+      if (!S.asigId && S.asigs?.length) S.asigId = S.asigs[0].id;
+    } catch (asigError) {
+      S.gradebookError = 'No se pudieron cargar las asignaturas: ' + (asigError.message || 'error de conexión');
+    }
+  }
   if (esEst() && !S.asigId && ['panel', 'modulos', 'modulo', 'examenes', 'examen', 'anuncios', 'foro', 'progreso'].includes(r)) {
     shell();
     $('#view').innerHTML = '<div class="empty"><i class="fas fa-inbox"></i>Aún no estás matriculado en ninguna asignatura. Pide a la dirección que te añada.</div>';
     return;
   }
   try {
-    if (esStaff() && !S.asigId && !['asignaturas', 'base', 'direccion', 'aprobaciones', 'ib', 'ib-grupo', 'certificacion'].includes(r)) return nav(esDir() ? (S.programaActivo === 'ib' ? 'ib' : 'direccion') : 'asignaturas');
+    if (esStaff() && !S.asigId && !['asignaturas', 'base', 'direccion', 'aprobaciones', 'ib', 'ib-grupo', 'certificacion', 'evaluaciones'].includes(r)) return nav(esDir() ? (S.programaActivo === 'ib' ? 'ib' : 'direccion') : 'asignaturas');
     if (esTecnologia() && r !== 'evaluaciones') S.deletionRequests = await API.call('getDeletionRequests', { auth: authCod() });
     if (r === 'progreso' && esStaff() && S.programaActivo === 'ib') {
       S.ibProgressGroups = await API.call('getIBProgressGroups', { auth: authCod(), asigId: S.asigId });
@@ -543,6 +553,7 @@ VIEW.evaluaciones = () => {
   '<div class="grid g3 grade-stats"><div class="card stat"><i class="fas fa-users"></i><div><b>'+students.length+'</b><span>Estudiantes matriculados</span></div></div><div class="card stat"><i class="fas fa-chart-line"></i><div><b>'+Number(g.promedioGrupo||0).toFixed(2)+'</b><span>Promedio acumulado del grupo</span></div></div><div class="card stat"><i class="fas fa-scale-balanced"></i><div><b>'+Number(g.pesoConfigurado||0).toFixed(2)+' / 100</b><span>Ponderación configurada</span></div></div></div>'+
   '<div class="card grade-config"><div class="rowtools"><div><h3>Clave de evaluación</h3><p class="muted">Ejemplo: nota 100 × 0,25 = 25 puntos. Una apreciación directa de 15 puntos se registra sobre 15.</p></div><button class="btn" data-act="gradeitemnew"><i class="fas fa-plus"></i> Añadir evaluación</button></div>'+
   '<div class="grade-items">'+items.map(it=>'<div class="grade-item"><div><b>'+esc(it.titulo)+'</b><small>'+(it.tipo==='exam_group'?'Promedio de todos los exámenes':it.tipo==='exam'?'Examen automático':'Evaluación manual')+' · escala '+it.maximo+' · peso '+it.peso+' pts'+(it.modo==='direct'?' · directa':' · ponderada')+'</small></div><div>'+'<button class="ibtn" data-act="gradeitemedit" data-id="'+esc(it.id)+'" title="Editar"><i class="fas fa-pen"></i></button>'+'<button class="ibtn" data-act="gradeitemdelete" data-id="'+esc(it.id)+'" title="Quitar del promedio"><i class="fas fa-xmark"></i></button></div></div>').join('')||'<p class="muted">Todavía no hay evaluaciones. Añade una evaluación manual o configura el peso de los exámenes.</p>'+'</div></div>'+
+  (!S.asigId?'<div class="notice">No hay una asignatura seleccionada. Elige una asignatura en el selector superior o vuelve a Asignaturas.</div>':'')+
   '<div class="card grade-export-panel"><div class="rowtools"><div><h3>Exportar calificaciones</h3><p class="muted">Descarga el registro completo del grupo o el acta oficial del examen final.</p></div>'+groupSelect+'</div><div class="export-actions"><button type="button" class="btn sec" data-act="gradepdf"><i class="fas fa-file-pdf"></i> Descargar PDF · Todas las evaluaciones</button><button type="button" class="btn sec" data-act="gradexlsx"><i class="fas fa-file-excel"></i> Descargar Excel · Todas las evaluaciones</button><button type="button" class="btn gold" data-act="gradeacta"><i class="fas fa-file-excel"></i> Descargar Excel · Acta de examen final</button></div></div>'+
   '<div class="card tw grade-table-wrap"><table class="grade-table"><thead><tr><th>Estudiante</th>'+itemHeads+'<th>Acumulado</th><th>Examen final / registro</th></tr></thead><tbody>'+ (rows||'<tr><td colspan="'+(items.length+3)+'" class="empty">No hay estudiantes matriculados en esta asignatura.</td></tr>')+'</tbody></table></div>'+
   '<p class="hint">El acumulado suma los puntos ponderados obtenidos. Las evaluaciones sin nota no aportan puntos todavía. La suma de los pesos no puede superar 100.</p>';
