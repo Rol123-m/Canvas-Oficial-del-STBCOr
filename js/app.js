@@ -258,18 +258,19 @@ async function route() {
   }
   try {
     if (esStaff() && !S.asigId && !['asignaturas', 'base', 'direccion', 'aprobaciones', 'ib', 'ib-grupo', 'certificacion'].includes(r)) return nav(esDir() ? (S.programaActivo === 'ib' ? 'ib' : 'direccion') : 'asignaturas');
-    if (esTecnologia()) S.deletionRequests = await API.call('getDeletionRequests', { auth: authCod() });
+    if (esTecnologia() && r !== 'evaluaciones') S.deletionRequests = await API.call('getDeletionRequests', { auth: authCod() });
     if (r === 'progreso' && esStaff() && S.programaActivo === 'ib') {
       S.ibProgressGroups = await API.call('getIBProgressGroups', { auth: authCod(), asigId: S.asigId });
       if (esIBDirector() && S.ibProgressGroups.length === 1) S.progresoGroupId = S.ibProgressGroups[0].id;
       else if (S.progresoGroupId && !S.ibProgressGroups.some(g => g.id === S.progresoGroupId)) S.progresoGroupId = '';
     }
     if ((r === 'estudiantes' || r === 'evaluaciones') && esStaff() && S.programaActivo === 'ib') {
-      S.ibStudentsGroups = (await API.call('getIBProgressGroups', { auth: authCod(), asigId: S.asigId })) || [];
+      try { S.ibStudentsGroups = (await API.call('getIBProgressGroups', { auth: authCod(), asigId: S.asigId })) || []; }
+      catch (groupError) { S.ibStudentsGroups = []; if (r !== 'evaluaciones') throw groupError; }
       if (esIBDirector() && S.ibStudentsGroups.length === 1) S.studentsGroupId = S.ibStudentsGroups[0].id;
       else if (S.studentsGroupId && !S.ibStudentsGroups.some(g => g.id === S.studentsGroupId)) S.studentsGroupId = '';
     }
-    if (r === 'evaluaciones') { S.pestanas = []; S.matriculados = []; S.anuncios = []; S.progreso = []; S.examenes = await API.call('getExamenes', { asigId: S.asigId, todas: true }); } else if (['panel', 'modulos', 'modulo', 'examenes', 'examen', 'examen-editar', 'resultados', 'anuncios', 'foro', 'progreso', 'resumen', 'estudiantes', 'ajustes'].includes(r)) await loadAsigData();
+    if (r === 'evaluaciones') { S.pestanas = []; S.matriculados = []; S.anuncios = []; S.progreso = []; try { S.examenes = await API.call('getExamenes', { asigId: S.asigId, todas: true }); } catch (_) { S.examenes = []; } } else if (['panel', 'modulos', 'modulo', 'examenes', 'examen', 'examen-editar', 'resultados', 'anuncios', 'foro', 'progreso', 'resumen', 'estudiantes', 'ajustes'].includes(r)) await loadAsigData();
     if (r === 'mis') { S.anunciosTodas = await Promise.all(S.asigs.map(async asg => ({ asig, anuncios: await API.call('getAnuncios', { asigId: asg.id }) }))); if (esEst()) S.promedioGeneral = await API.call('getMiPromedio'); }
     if (r === 'panel' && esEst()) S.promedioGeneral = await API.call('getMiPromedio');
     if (r === 'foro') S.chat = await API.call('getForo', { asigId: S.asigId, threadId: a || '' });
