@@ -1152,7 +1152,8 @@ async function handle(action: string, p: any, u: any) {
       const total=others.filter(x=>x.id!==existing).reduce((s,x)=>s+Number(x.weight_points||0),0)+weight;
       if(total>100.001)fail("La ponderación total supera 100 puntos. Ajusta el peso de otra evaluación.");
       if(existing){const oldItem=await one("subject_grade_items",q=>q.eq("id",existing).eq("subject_id",sid));if(!oldItem)fail("Evaluación no encontrada.");await patch("subject_grade_items",existing,{title,kind,exam_id:examId,max_score:max,weight_points:weight,formula_mode:mode,updated_at:now()});}
-      else {if(kind==="exam"&&others.some(x=>x.exam_id===examId))fail("Este examen ya está vinculado a las evaluaciones.");\n      if(kind==="exam_group"&&others.some(x=>x.kind==="exam_group"&&x.id!==existing))fail("Ya existe una categoría que agrupa todos los exámenes de esta asignatura.");await insert("subject_grade_items",{id:uid("ev"),subject_id:sid,title,kind,exam_id:examId,max_score:max,weight_points:weight,formula_mode:mode,sort_order:others.reduce((m,x)=>Math.max(m,Number(x.sort_order)||0),0)+1,created_by:u.username});}
+      else {if(kind==="exam"&&others.some(x=>x.exam_id===examId))fail("Este examen ya está vinculado a las evaluaciones.");
+      if(kind==="exam_group"&&others.some(x=>x.kind==="exam_group"&&x.id!==existing))fail("Ya existe una categoría que agrupa todos los exámenes de esta asignatura.");await insert("subject_grade_items",{id:uid("ev"),subject_id:sid,title,kind,exam_id:examId,max_score:max,weight_points:weight,formula_mode:mode,sort_order:others.reduce((m,x)=>Math.max(m,Number(x.sort_order)||0),0)+1,created_by:u.username});}
       return {ok:true};
     }
     case "deleteGradeItem": {
