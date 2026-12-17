@@ -118,3 +118,21 @@
   width: 0;
   transition: width 0.25s ease;
 }
+
+/* Acabado visual institucional compartido */
+body{background:radial-gradient(circle at 12% 0%,#e9eff6 0,transparent 32rem),#f5f7fa;color:#243244}
+.app{max-width:1040px;padding:clamp(1.1rem,3vw,2rem) clamp(.9rem,2.5vw,1.5rem) 2.5rem}
+.app h1{font-size:clamp(1.45rem,3vw,2rem);line-height:1.2;letter-spacing:-.025em;margin:0 0 .65em}
+.instrucciones{background:linear-gradient(115deg,#edf3f8,#f8f5e9);border:1px solid #d9e2ec;border-left:5px solid #c9a227;border-radius:12px;padding:1rem 1.15rem;box-shadow:0 5px 18px rgba(18,40,63,.045)}
+button,.btns button,.barra button{transition:transform .16s ease,box-shadow .16s ease,filter .16s ease}
+button:hover,.btns button:hover,.barra button:hover{transform:translateY(-1px);box-shadow:0 5px 14px rgba(18,40,63,.15)}
+button:active,.btns button:active,.barra button:active{transform:translateY(0)}
+button:disabled{opacity:.48;cursor:not-allowed;transform:none;box-shadow:none}
+.tarjeta,.pasaje,.zona-svg,.panel,.caso,.preguntas,.texto,.mapa,.resultado,.resultado[role=status]{box-shadow:0 8px 24px rgba(18,40,63,.055)}
+.tarjeta{border-radius:13px}
+.resultado{border-radius:13px;line-height:1.55}
+input,select,textarea{max-width:100%}
+:focus-visible{outline:3px solid #c9a227!important;outline-offset:3px}
+footer{line-height:1.5}
+@media(max-width:640px){.app{padding:1rem .85rem 2rem}.tablero{grid-template-columns:1fr}.barra{gap:.5rem}.barra button{flex:1 1 auto}.tarjeta{padding:.85rem}.layout{grid-template-columns:1fr}.buscador{flex-direction:column}.buscador button{width:100%}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
