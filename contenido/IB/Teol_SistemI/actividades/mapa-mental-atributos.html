@@ -109,24 +109,29 @@ function construir(){
  m.appendChild(ul);
 }
 function buscar(){
- var q=el("q").value.trim().toLowerCase();
- document.querySelectorAll(".nodo").forEach(function(n){n.classList.remove("resaltado");});
+ var q=el("q").value.trim().toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");
+ var nodos=Array.from(document.querySelectorAll("#mapa .nodo"));
+ nodos.forEach(function(n){n.hidden=false;n.classList.remove("resaltado");});
  if(!q){construir();return;}
- document.querySelectorAll(".nodo").forEach(function(n){
-   if(n.dataset.nombre.indexOf(q)>=0){
-     n.classList.add("resaltado");
-     var p=n.parentElement;
-     while(p&&p.tagName==="UL"){p.style.display="";var padre=p.parentElement;p=padre&&padre.parentElement?padre.parentElement.parentElement:null;
-       if(padre&&padre.tagName==="UL")padre.style.display="";p=padre?padre.parentElement:null;}
-     var btn=n.querySelector(".alternar");
-     if(btn){btn.textContent="−";btn.setAttribute("aria-expanded","true");n.querySelector("ul").style.display="";}
-   }else{
-     var b=n.querySelector(".alternar");
-     if(b&&n.parentElement.classList.contains("arbol")===false){
-       // dejar como está: el filtro de abajo oculta ramas sin coincidencia
-     }
-   }
- });
+ function filtrar(li){
+  var texto=(li.dataset.nombre||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");
+  var propio=texto.indexOf(q)>=0;
+  var ul=Array.from(li.children).find(function(x){return x.tagName==="UL";});
+  var hijo=false;
+  if(ul){
+   Array.from(ul.children).forEach(function(sub){if(filtrar(sub))hijo=true;});
+   if(propio||hijo){ul.style.display="";}
+  }
+  var coincide=propio||hijo;
+  li.hidden=!coincide;
+  if(propio)li.classList.add("resaltado");
+  if(hijo){var boton=li.querySelector(":scope > .fila .alternar");if(boton){boton.textContent="−";boton.setAttribute("aria-expanded","true");}}
+  return coincide;
+ }
+ var raiz=el("mapa").querySelector(":scope > ul > li");
+ if(raiz)filtrar(raiz);
+ var total=document.querySelectorAll("#mapa .nodo.resaltado").length;
+ el("estadoBusqueda")&&(el("estadoBusqueda").textContent=total+" coincidencia(s) encontrada(s).");
 }
 el("btnBuscar").addEventListener("click",buscar);
 el("q").addEventListener("keydown",function(e){if(e.key==="Enter")buscar();});
