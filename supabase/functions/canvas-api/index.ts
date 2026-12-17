@@ -352,7 +352,7 @@ async function buildGradebook(u: any, sid: string, programCode: string, groupId 
     const earned=items.reduce((sum,it)=>{const g=grades[it.id];return sum+(g?Math.max(0,Math.min(Number(it.max_score),g.score))/Number(it.max_score)*Number(it.weight_points):0);},0);
     const possible=items.reduce((sum,it)=>sum+Number(it.weight_points||0),0);
     const final=finals.find(x=>x.student_username===st.usuario)||null;
-    return {...st,grades,acumulado:Math.round(earned*100)/100,ponderacionConfigurada:Math.round(possible*100)/100,notaCurso:Math.round(earned*100)/100,notaExamenFinal:final?.final_exam_score==null?null:Number(final.final_exam_score),convocatoria:final?.convocatoria||1,fechaExamen:final?.exam_date||"",firma:final?.exam_signature||"",observaciones:final?.notes||""};
+    return {...st,grades,acumulado:Math.round(earned*100)/100,ponderacionConfigurada:Math.round(possible*100)/100,notaCurso:Math.round(earned*100)/100,notaExamenFinal:final?.final_exam_score==null?null:Number(final.final_exam_score),notaCursoRegistrada:final?.course_final_score==null?null:Number(final.course_final_score),finalizada:!!final?.finalized_at,convocatoria:final?.convocatoria||1,fechaExamen:final?.exam_date||"",firma:final?.exam_signature||"",observaciones:final?.notes||""};
   });
   const average=byStudent.length?Math.round(byStudent.reduce((s,x)=>s+x.acumulado,0)/byStudent.length*100)/100:0;
   return {asigId:sid,items:items.map(x=>({id:x.id,titulo:x.title,tipo:x.kind,examenId:x.exam_id,maximo:Number(x.max_score),peso:Number(x.weight_points),modo:x.formula_mode,orden:x.sort_order})),students:byStudent,promedioGrupo:average,pesoConfigurado:items.reduce((s,x)=>s+Number(x.weight_points||0),0)};
