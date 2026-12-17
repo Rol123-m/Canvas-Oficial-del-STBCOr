@@ -257,7 +257,7 @@ async function route() {
     return;
   }
   try {
-    if (esStaff() && !S.asigId && !['asignaturas', 'base', 'direccion', 'aprobaciones', 'ib', 'ib-grupo'].includes(r)) return nav(esDir() ? (S.programaActivo === 'ib' ? 'ib' : 'direccion') : 'asignaturas');
+    if (esStaff() && !S.asigId && !['asignaturas', 'base', 'direccion', 'aprobaciones', 'ib', 'ib-grupo', 'certificacion'].includes(r)) return nav(esDir() ? (S.programaActivo === 'ib' ? 'ib' : 'direccion') : 'asignaturas');
     if (esTecnologia()) S.deletionRequests = await API.call('getDeletionRequests', { auth: authCod() });
     if (r === 'progreso' && esStaff() && S.programaActivo === 'ib') {
       S.ibProgressGroups = await API.call('getIBProgressGroups', { auth: authCod(), asigId: S.asigId });
