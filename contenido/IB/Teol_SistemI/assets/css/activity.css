@@ -2,11 +2,10 @@
    activity.css — Lenguaje visual común para actividades y juegos
    Curso: Teología Sistemática I (2026)
 
-   NOTA: Las 13 actividades incluidas son 100% autocontenidas
-   (CSS y JS embebidos) para funcionar en cualquier LMS sin
-   depender de assets externos. Este archivo documenta el
-   lenguaje visual compartido y sirve de base para actividades
-   personalizadas que sí puedan depender de /assets.
+   NOTA: Las actividades conservan sus estilos y scripts base
+   embebidos para funcionar dentro del LMS. Esta hoja compartida
+   añade el acabado visual institucional y se carga desde ../assets/css/
+   para mantener consistencia entre juegos y recursos interactivos.
    ============================================================ */
 
 :root {
