@@ -1228,7 +1228,7 @@ async function handle(action: string, p: any, u: any) {
           evaluations.push({titulo:it.title,nota:score===null?null:Math.round(score*100)/100,puntos:Math.round(points*100)/100,peso:Number(it.weight_points||0)});
         }
         const final=await one("subject_grade_final_records",q=>q.eq("subject_id",s.id).eq("student_username",username));
-        result.push({asignatura:s.name,asigId:s.id,estado:"Cursada",evaluaciones,notaCurso:Math.round(earned*100)/100,pesoConfigurado:weight,notaExamenFinal:final?.final_exam_score??null,convocatoria:final?.convocatoria??null,fechaExamen:final?.exam_date??null});
+        result.push({asignatura:s.name,asigId:s.id,estado:"Cursada",evaluaciones,notaCurso:Math.round(earned*100)/100,notaCursoRegistrada:final?.course_final_score??null,pesoConfigurado:weight,notaExamenFinal:final?.final_exam_score??null,convocatoria:final?.convocatoria??null,fechaExamen:final?.exam_date??null});
       }
       return {estudiante:{nombre:student.full_name,usuario:student.username,grupo:student.group_name||"",programa:student.program_code},asignaturas:result};
     }
