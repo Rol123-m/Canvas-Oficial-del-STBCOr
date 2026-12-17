@@ -322,7 +322,10 @@ async function buildGradebook(u: any, sid: string, programCode: string, groupId 
   const manualItems = items.filter(x=>x.kind==="manual");
   const scores = manualItems.length ? await rows("subject_grade_scores",q=>q.in("item_id",manualItems.map(x=>x.id))) : [];
   const examItems = items.filter(x=>x.kind==="exam"&&x.exam_id);
-  const attempts = examItems.length&&students.length ? await rows("exam_attempts",q=>q.in("exam_id",examItems.map(x=>x.exam_id)).in("student_username",students.map(s=>s.usuario)).order("attempted_at",{ascending:false})) : [];
+  const hasExamGroup = items.some(x=>x.kind==="exam_group");
+  const allExams = hasExamGroup ? await rows("exams",q=>q.eq("subject_id",sid)) : [];
+  const examIds = [...new Set([...examItems.map(x=>x.exam_id),...allExams.map(x=>x.id)])];
+  const attempts = examIds.length&&students.length ? await rows("exam_attempts",q=>q.in("exam_id",examIds).in("student_username",students.map(s=>s.usuario)).order("attempted_at",{ascending:false})) : [];
   const finals = students.length ? await rows("subject_grade_final_records",q=>q.eq("subject_id",sid).in("student_username",students.map(s=>s.usuario))) : [];
   const byStudent = students.map(st=>{
     const grades = {};
@@ -330,6 +333,15 @@ async function buildGradebook(u: any, sid: string, programCode: string, groupId 
       if(item.kind==="manual"){
         const g=scores.find(x=>x.item_id===item.id&&x.student_username===st.usuario);
         if(g) grades[item.id]={score:Number(g.score),rawScore:Number(g.score),rawTotal:Number(item.max_score),feedback:g.feedback||"",date:g.updated_at,source:"manual"};
+      } else if(item.kind==="exam_group"){
+        const byExam=new Map<string,any>();
+        for(const a of attempts.filter(x=>x.student_username===st.usuario&&x.review_status==="graded")){
+          const total=Number(a.total||0),score=Number(a.reviewed_score!==null?a.reviewed_score:a.score);
+          if(total<=0)continue;
+          const prev=byExam.get(a.exam_id);
+          if(!prev||score/total>prev.score/prev.total)byExam.set(a.exam_id,{score,total,date:a.attempted_at});
+        }
+        if(byExam.size){const vals=[...byExam.values()],pct=vals.reduce((s,x)=>s+x.score/x.total*100,0)/vals.length;grades[item.id]={score:Math.round(pct*100)/100,rawScore:Math.round(pct*100)/100,rawTotal:100,date:vals[0]?.date,source:"exam_group",attempts:byExam.size};}
       } else {
         const eligible=attempts.filter(x=>x.exam_id===item.exam_id&&x.student_username===st.usuario&&x.review_status==="graded");
         let best:any=null;
