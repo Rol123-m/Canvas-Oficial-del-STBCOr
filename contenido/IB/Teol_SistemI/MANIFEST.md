@@ -177,7 +177,7 @@ Suba primero la carpeta completa (o úsela tal cual en un archivo ZIP del curso)
   allowfullscreen></iframe>
 ```
 
-- Para actividades, use el mismo patrón; son 100% autocontenidas (CSS y JS embebidos) y solo precisan `allow-scripts`.
+- Para actividades, use el mismo patrón; mantienen el JavaScript embebido y usan la hoja compartida `assets/css/activity.css`; conserve la carpeta `assets/` y permita `allow-scripts`.
 - La altura del iframe es libre; las páginas son responsive (puntos de corte 480/768/1024 px).
 - Cada lección lleva un `<meta name="recurso-pptx" content="/contenido/IB/Teol_SistemI/presentaciones/…">` oculto que indica el PPTX asociado para el integrador.
 
