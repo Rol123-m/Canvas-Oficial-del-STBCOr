@@ -534,7 +534,7 @@ VIEW.evaluaciones = () => {
       if(it.tipo==='exam')return '<td class="grade-cell">'+(v?'<b>'+Number(v.rawScore).toFixed(1)+'/'+Number(v.rawTotal).toFixed(1)+'</b><small>'+Number(v.score).toFixed(1)+'%</small>':'<span class="muted">—</span>')+'</td>';
       return '<td class="grade-cell"><input class="grade-input" type="number" min="0" max="'+it.maximo+'" step="0.01" value="'+(v?Number(v.score):'')+'" placeholder="—" data-grade-item="'+esc(it.id)+'" data-grade-user="'+esc(st.usuario)+'" aria-label="Nota de '+esc(st.nombre)+' en '+esc(it.titulo)+'"><small>/ '+it.maximo+'</small></td>';
     }).join('');
-    return '<tr><td class="student-grade-name"><b>'+esc(st.nombre)+'</b><small>'+esc(st.usuario)+' · '+esc(st.grupo||'')+'</small></td>'+cells+'<td class="grade-total"><b>'+Number(st.acumulado).toFixed(2)+'</b><small>/ 100 pts</small></td><td><button class="btn sec sm" data-act="finalgrade" data-user="'+esc(st.usuario)+'">Nota de examen final</button><small class="grade-final">'+(st.notaExamenFinal==null?'Sin registrar':Number(st.notaExamenFinal).toFixed(2)+'/100')+'</small></td></tr>';
+    return '<tr><td class="student-grade-name"><b>'+esc(st.nombre)+'</b><small>'+esc(st.usuario)+' · '+esc(st.grupo||'')+'</small></td>'+cells+'<td class="grade-total"><b>'+Number(st.acumulado).toFixed(2)+'</b><small>/ 100 pts</small></td><td><button class="btn sec sm" data-act="finalgrade" data-user="'+esc(st.usuario)+'">Nota de examen final</button><small class="grade-final">'+(st.notaExamenFinal==null?'Examen: sin registrar':'Examen: '+Number(st.notaExamenFinal).toFixed(2)+'/100')+'<br>'+(st.notaCursoRegistrada==null?'Curso: pendiente de cierre':'Curso registrado: '+Number(st.notaCursoRegistrada).toFixed(2)+'/100')+'</small></td></tr>';
   }).join('');
   const exams=S.examenes.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.titulo)+'</option>').join('');
   const groupSelect=S.programaActivo==='ib'&&S.ibStudentsGroups?.length?'<div class="fld"><label>Grupo</label><select id="ibstudentsgroup"><option value="">Todos los grupos asignados</option>'+S.ibStudentsGroups.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===S.studentsGroupId?'selected':'')+'>'+esc(x.nombre)+'</option>').join('')+'</select></div>':'';
@@ -1740,14 +1740,14 @@ function exportFinalExamActa(){
  if(!window.XLSX){toast('No se pudo cargar el módulo de Excel. Recarga la página e inténtalo otra vez.');return;}
  const g=S.gradebook||{students:[]},rows=Array.from({length:27},()=>Array(22).fill(null));
  rows[1][0]='Seminario Teológico Bautista de Cuba Oriental';rows[1][5]='ACTA DE COMPARECENCIA A EXAMEN FINAL';
- rows[2][11]='Año:';rows[2][17]='Semestre:';rows[3][0]='Asignatura:';rows[3][11]='Tipo de Curso';
+ rows[2][11]='Año:';rows[2][16]='Semestre:';rows[3][0]='Asignatura:';rows[3][11]='Tipo de Curso';
  rows[4][0]='No';rows[4][1]='1er Apellido';rows[4][2]='2do Apellido';rows[4][3]='Nombres';rows[4][4]='1ra convocatoria u ordinaria';rows[4][10]='2da convocatoria';rows[4][15]='3ra Convoc. o extraord.';
  rows[5][4]='Firma del';rows[5][5]='Fecha';rows[5][8]='Calificación';rows[5][10]='Firma del';rows[5][11]='Fecha';rows[5][14]='Nota';rows[5][15]='Firma del';rows[5][16]='Fecha';rows[5][19]='Nota';
  rows[6][4]='Alumno';rows[6][5]='D';rows[6][6]='M';rows[6][7]='A';rows[6][8]='Exam.';rows[6][9]='Final';rows[6][10]='Alumno';rows[6][11]='D';rows[6][12]='M';rows[6][13]='A';rows[6][14]='Final';rows[6][15]='Alumno';rows[6][16]='D';rows[6][17]='M';rows[6][18]='A';rows[6][19]='Final';
  const splitName=n=>{const a=String(n||'').trim().split(/\s+/);return {first:a.length>1?a[a.length-2]:'',second:a.length>2?a[a.length-1]:'',given:a.length>2?a.slice(0,-2).join(' '):a[0]||''};};
  g.students.forEach((s,i)=>{if(i>16)return;const r=7+i,n=splitName(s.nombre);rows[r][0]=i+1;rows[r][1]=n.first;rows[r][2]=n.second;rows[r][3]=n.given;
    const dt=s.fechaExamen?new Date(s.fechaExamen+'T12:00:00'):null,call=Number(s.convocatoria||1);
-   if(call===1){rows[r][4]=s.firma||'';if(dt){rows[r][5]=dt.getDate();rows[r][6]=dt.getMonth()+1;rows[r][7]=dt.getFullYear();}rows[r][8]=s.notaExamenFinal;rows[r][9]=s.notaCurso;}
+   if(call===1){rows[r][4]=s.firma||'';if(dt){rows[r][5]=dt.getDate();rows[r][6]=dt.getMonth()+1;rows[r][7]=dt.getFullYear();}rows[r][8]=s.notaExamenFinal;rows[r][9]=s.notaCursoRegistrada??s.notaCurso;}
    if(call===2){rows[r][10]=s.firma||'';if(dt){rows[r][11]=dt.getDate();rows[r][12]=dt.getMonth()+1;rows[r][13]=dt.getFullYear();}rows[r][14]=s.notaExamenFinal;}
    if(call===3){rows[r][15]=s.firma||'';if(dt){rows[r][16]=dt.getDate();rows[r][17]=dt.getMonth()+1;rows[r][18]=dt.getFullYear();}rows[r][19]=s.notaExamenFinal;}
  });
