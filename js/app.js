@@ -1691,7 +1691,7 @@ BIND.base = () => {
 };
 
 BIND.evaluaciones = () => {
-  $('[data-grade-item]').forEach(inp=>inp.onchange=async()=>{
+  $$('[data-grade-item]').forEach(inp=>inp.onchange=async()=>{
     const val=inp.value;
     if(val===''||!Number.isFinite(Number(val)))return;
     inp.disabled=true;
