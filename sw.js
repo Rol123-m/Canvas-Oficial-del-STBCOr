@@ -1,5 +1,5 @@
 /* STBCOr Gestión de Aulas · Service Worker */
-const CACHE_VERSION = 'stbcor-gestion-v1.0.29';
+const CACHE_VERSION = 'stbcor-gestion-v1.0.30';
 const SHELL_FILES = [
   './','./index.html','./manifest.webmanifest','./css/app.css',
   './js/config.js','./js/api.js','./js/app.js','./js/pwa.js',
@@ -14,7 +14,7 @@ const SHELL_FILES = [
   './vendor/fa/all.min.css','./vendor/fa/webfonts/fa-brands-400.woff2',
   './vendor/fa/webfonts/fa-regular-400.woff2','./vendor/fa/webfonts/fa-solid-900.woff2'
 ];
-self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE_VERSION).then(cache=>cache.addAll(SHELL_FILES.map(path=>new URL(path,self.registration.scope).href)))));
+self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE_VERSION);await cache.addAll(SHELL_FILES.map(path=>new URL(path,self.registration.scope).href));await self.skipWaiting();})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(key=>key.startsWith('stbcor-gestion-')&&key!==CACHE_VERSION).map(key=>caches.delete(key)));await self.clients.claim();})()));
 self.addEventListener('message',event=>{if(event.data&&event.data.type==='SKIP_WAITING')self.skipWaiting();});
 self.addEventListener('fetch',event=>{
