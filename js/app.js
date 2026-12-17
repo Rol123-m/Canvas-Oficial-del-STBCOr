@@ -99,7 +99,7 @@ async function loadAsigData() {
     API.call('getAnuncios', { asigId: S.asigId }),
     esEst() ? API.call('getProgreso', { asigId: S.asigId, usuario: S.sesion.usuario }) : API.call('getProgreso', { asigId: S.asigId, auth: authCod(), programCode: S.programaActivo, groupId })
   ]);
-  S.pestanas = p; S.examenes = x; S.matriculados = m; S.anuncios = a; S.progreso = g;
+  S.pestanas = Array.isArray(p) ? p : []; S.examenes = Array.isArray(x) ? x : []; S.matriculados = Array.isArray(m) ? m : []; S.anuncios = Array.isArray(a) ? a : []; S.progreso = Array.isArray(g) ? g : [];
 }
 const authCod = () => esDir()
   ? { rol: 'dir', programCode: S.programaActivo }
@@ -265,7 +265,7 @@ async function route() {
       else if (S.progresoGroupId && !S.ibProgressGroups.some(g => g.id === S.progresoGroupId)) S.progresoGroupId = '';
     }
     if ((r === 'estudiantes' || r === 'evaluaciones') && esStaff() && S.programaActivo === 'ib') {
-      S.ibStudentsGroups = await API.call('getIBProgressGroups', { auth: authCod(), asigId: S.asigId });
+      S.ibStudentsGroups = (await API.call('getIBProgressGroups', { auth: authCod(), asigId: S.asigId })) || [];
       if (esIBDirector() && S.ibStudentsGroups.length === 1) S.studentsGroupId = S.ibStudentsGroups[0].id;
       else if (S.studentsGroupId && !S.ibStudentsGroups.some(g => g.id === S.studentsGroupId)) S.studentsGroupId = '';
     }
@@ -274,8 +274,8 @@ async function route() {
     if (r === 'panel' && esEst()) S.promedioGeneral = await API.call('getMiPromedio');
     if (r === 'foro') S.chat = await API.call('getForo', { asigId: S.asigId, threadId: a || '' });
     if (esEst() && ['panel', 'examenes', 'progreso', 'modulos', 'examen'].includes(r)) S.misNotas = await API.call('getMisNotas', { usuario: S.sesion.usuario, clave: S.sesion.clave, asigId: S.asigId });
-    if (r === 'evaluaciones') S.gradebook = await API.call('getGradebook', { asigId: S.asigId, programCode: S.programaActivo, groupId: S.programaActivo === 'ib' ? (S.studentsGroupId || '') : '' });
-    if (r === 'resultados') S.resIntentos = await API.call('getIntentos', { auth: authCod(), examenId: a });
+    if (r === 'evaluaciones') { const book = await API.call('getGradebook', { asigId: S.asigId, programCode: S.programaActivo, groupId: S.programaActivo === 'ib' ? (S.studentsGroupId || '') : '' }); S.gradebook = { ...(book || {}), items: Array.isArray(book?.items) ? book.items : [], students: Array.isArray(book?.students) ? book.students : [] }; }
+    if (r === 'resultados') S.resIntentos = (await API.call('getIntentos', { auth: authCod(), examenId: a })) || [];
     if (r === 'revision') S.reviewAttempt = await API.call('getIntentoDetalle', { auth: authCod(), intentoId: a });
     if (r === 'progreso' && esStaff()) S.intentosAsig = await API.call('getIntentosAsig', { auth: authCod(), asigId: S.asigId, programCode: S.programaActivo, groupId: S.programaActivo === 'ib' ? S.progresoGroupId : '' });
     if (r === 'examen') { S.resExamen = null; S.examenActual = await API.call('getExamen', { id: a }); }
@@ -1287,11 +1287,11 @@ function renderQs() { const el = $('#qlist'); if (el) el.innerHTML = S.editQs.ma
 VIEW.resultados = id => {
   const x = S.examenes.find(e => e.id === id); if (!x) return '<div class="notice">Examen no encontrado.</div>';
   const map = {};
-  S.resIntentos.forEach(i => {
+  (S.resIntentos || []).forEach(i => {
     const o = map[i.usuario] || (map[i.usuario] = { nombre: i.nombre, n: 0, mejor: null, total: null, ultimo: null });
     o.n++; if (o.mejor == null || i.puntaje > o.mejor) { o.mejor = i.puntaje; o.total = i.total; } o.ultimo = i.fecha;
   });
-  S.matriculados.forEach(m => { if (!map[m.usuario]) map[m.usuario] = { nombre: m.nombre, n: 0, mejor: null, total: null, ultimo: null }; });
+  (S.matriculados || []).forEach(m => { if (!map[m.usuario]) map[m.usuario] = { nombre: m.nombre, n: 0, mejor: null, total: null, ultimo: null }; });
   const filas = Object.entries(map).sort((a, b) => a[1].nombre.localeCompare(b[1].nombre));
   const pendientes = S.resIntentos.filter(i => i.estadoRevision === 'pending');
   return `<div class="ph"><h2>Resultados · ${esc(x.titulo)}</h2><p>${S.resIntentos.length} intentos registrados por ${filas.length} estudiantes · ${pendientes.length} pendientes de revisión.</p></div>
