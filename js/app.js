@@ -233,7 +233,7 @@ function bnavLinks() {
 }
 
 /* ---------- router ---------- */
-const ROUTES = ['mis', 'panel', 'inicio', 'modulos', 'modulo', 'examenes', 'examen', 'examen-editar', 'resultados', 'revision', 'anuncios', 'foro', 'progreso', 'asignaturas', 'resumen', 'estudiantes', 'ajustes', 'direccion', 'base', 'aprobaciones', 'cuentas', 'ib', 'ib-grupo'];
+const ROUTES = ['mis', 'panel', 'inicio', 'modulos', 'modulo', 'examenes', 'examen', 'examen-editar', 'resultados', 'revision', 'anuncios', 'foro', 'progreso', 'asignaturas', 'resumen', 'estudiantes', 'ajustes', 'direccion', 'base', 'aprobaciones', 'cuentas', 'ib', 'ib-grupo', 'evaluaciones', 'certificacion'];
 async function route() {
   if (examTimer) { clearInterval(examTimer); examTimer = null; }
   if (!S.sesion) return boot();
