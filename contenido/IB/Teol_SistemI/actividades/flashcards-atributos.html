@@ -58,60 +58,43 @@ footer{margin-top:2rem;font-size:.8rem;color:#495057;text-align:center}
 </main>
 <script>
 "use strict";
-var ATRIBUTOS=[
- {n:"Espiritualidad",r:"Jn. 4:24",d:"Dios no es una substancia material sino espiritual: inmaterial, incorpóreo, invisible, vivo y personal."},
- {n:"Inmaterialidad",r:"Lc. 24:39",d:"Dios no tiene cuerpo material; las menciones de manos, pies, ojos y oídos son representaciones antropomórficas y simbólicas."},
- {n:"Invisibilidad",r:"Ex. 33:20; 1 Tim. 6:16",d:"Ningún hombre puede ver a Dios en su esencia y vivir; los redimidos le verán un día (Sal. 17:15; 1 Jn. 3:2)."},
- {n:"Vida (ser viviente)",r:"Jos. 3:10; Sal. 84:2",d:"Dios es el Dios viviente: fuente de toda vida vegetal, animal, humana, espiritual y eterna; los ídolos están muertos."},
- {n:"Personalidad",r:"Ex. 3:14; Job 23:13",d:"Dios posee autoconciencia y autodeterminación, intelecto, sensibilidad y voluntad."},
- {n:"Omnipresencia",r:"Sal. 139:7-12",d:"Su infinitud en relación con sus criaturas: está dondequiera que estén. Fuente de consuelo y de santo temor."},
- {n:"Omnisciencia",r:"Sal. 139:1-4; Is. 46:10",d:"Conocimiento infinito de sí mismo y de todas las cosas, actuales o posibles, pasadas, presentes y futuras. Su presciencia no es causativa."},
- {n:"Omnipotencia",r:"Gn. 17:1; Lc. 1:37",d:"Puede hacer todo lo que está en armonía con sus perfecciones; no puede mentir, negarse a sí mismo ni aprobar el mal."},
- {n:"Inmutabilidad",r:"Sal. 102:27; Mal. 3:6",d:"Su esencia, atributos, conciencia y voluntad son invariables. No es inmovilidad: es infinito en energía e incesante en actividad."},
- {n:"Autoexistencia (aseidad)",r:"Ex. 3:14",d:"Tiene el fundamento de su existencia en sí mismo: \"Yo soy el que soy\". Existe por la necesidad de su naturaleza."},
- {n:"Inmensidad",r:"1 R. 8:27; Jer. 23:24",d:"Su infinitud en relación al espacio: no está limitado ni circunscrito por el espacio; el cielo y el cielo de los cielos no lo contienen."},
- {n:"Eternidad",r:"Gn. 21:33; Sal. 90:2",d:"Es infinito respecto del tiempo: sin principio ni fin, libre de toda sucesión; ve pasado y futuro como el presente."},
- {n:"Santidad",r:"Is. 6:3; 1 Ped. 1:16",d:"Está absolutamente separado de y exaltado sobre todas sus criaturas, y separado del mal moral y del pecado."},
- {n:"Amor",r:"Jn. 3:16; 1 Jn. 4:8",d:"Perfección por la cual Dios es movido eternamente a la auto-comunicación: se imparte a sí mismo buscando el más alto bien de sus criaturas."},
- {n:"Misericordia",r:"Sal. 103:8-13",d:"La bondad y amor de Dios mostrados a aquellos que están en la miseria y en la desgracia."},
- {n:"Gracia",r:"Ef. 2:7-9; Tit. 2:11",d:"Bondad o amor inmerecido de Dios hacia quienes están bajo sentencia de condenación; fuente de toda bendición espiritual del pecador."},
- {n:"Veracidad",r:"Jn. 17:17; Dt. 32:4",d:"Todos sus juicios están de acuerdo con la verdad; su excelencia infinita hace moralmente imposible que mienta."},
- {n:"Justicia",r:"Sal. 89:14",d:"Ejecuta lo recto: trata conforme a la santidad de su ley, juzgando el bien y el mal con perfecta rectitud."},
- {n:"Bondad",r:"Sal. 34:8; Ro. 2:4",d:"Perfección que lo mueve a tratar a sus criaturas con generosidad y benevolencia; su bondad conduce al arrepentimiento."},
- {n:"Sabiduría",r:"Ro. 11:33",d:"Elige los mejores medios y fines para alcanzar sus propósitos: \"¡Oh profundidad de las riquezas de la sabiduría de Dios!\""},
- {n:"Trascendencia",r:"Is. 57:15",d:"Dios no está limitado por el tiempo ni el espacio: está por encima de ambos; habita en la eternidad."},
- {n:"Inmanencia",r:"Hch. 17:27-28",d:"Dios mora en el espacio y en el tiempo: no está lejos de cada uno de nosotros, pues en él vivimos, y nos movemos, y existimos."}
-];
-var i=0,orden=null,ok=0,mal=0,respondidas={};
+var i=0,orden=ATRIBUTOS.slice(),ok=0,mal=0,respondidas={};
 function el(id){return document.getElementById(id);}
+function mezclar(a){var c=a.slice();for(var j=c.length-1;j>0;j--){var k=Math.floor(Math.random()*(j+1)),t=c[j];c[j]=c[k];c[k]=t;}return c;}
+function contar(){return Object.keys(respondidas).length;}
 function pintar(){
- var a=orden[i];
- el("tFront").textContent=a.n;
- el("rFront").textContent=a.r;
- el("tBack").textContent=a.d;
- el("cNum").textContent=i+1;
- el("cOk").textContent=ok;el("cMal").textContent=mal;
- var ya=respondidas[i];
- el("btnOk").disabled=!!ya;el("btnMal").disabled=!!ya;
- if(i===orden.length-1)fin();
-}
-function fin(){
- var total=ok+mal,pct=total?Math.round(ok/total*100):0;
- el("resultado").textContent="Repaso finalizado: "+ok+" sabidas de "+total+" ("+pct+"%). Usa Reiniciar actividad para volver a empezar.";
- guardar();
+ var a=orden[i],hecha=!!respondidas[a.n];
+ el("tFront").textContent=a.n;el("rFront").textContent=a.r;el("tBack").textContent=a.d;
+ el("cNum").textContent=i+1;el("cOk").textContent=ok;el("cMal").textContent=mal;
+ el("btnOk").disabled=hecha;el("btnMal").disabled=hecha;
+ el("btnAnterior").disabled=i===0;el("btnSiguiente").disabled=i===orden.length-1;
+ el("resultado").textContent=hecha?"Esta tarjeta ya fue evaluada. Puedes avanzar o volver a revisar su definición.":"Tarjetas evaluadas: "+contar()+" de "+orden.length+".";
 }
 function guardar(){
- try{localStorage.setItem("ts1:actividad:flashcards-atributos",JSON.stringify({ok:ok,mal:mal,fecha:new Date().toISOString()}));}catch(e){}
+ try{localStorage.setItem("ts1:actividad:flashcards-atributos",JSON.stringify({ok:ok,mal:mal,total:orden.length,fecha:new Date().toISOString()}));}catch(e){}
+}
+function evaluar(sabida){
+ var a=orden[i];if(respondidas[a.n])return;
+ respondidas[a.n]=sabida?"sabida":"fallada";if(sabida)ok++;else mal++;
+ el("card3d").classList.add("volteada");guardar();
+ if(contar()===orden.length){
+  el("resultado").textContent="¡Repaso completado! "+ok+" sabidas y "+mal+" por repasar, de "+orden.length+" atributos. Reinicia para realizar otra ronda.";
+  el("btnOk").disabled=true;el("btnMal").disabled=true;el("btnSiguiente").disabled=true;
+ }else{
+  var siguiente=orden.findIndex(function(x,idx){return idx>i&&!respondidas[x.n];});
+  if(siguiente<0)siguiente=orden.findIndex(function(x){return !respondidas[x.n];});
+  i=siguiente;pintar();
+ }
 }
 el("btnVoltear").addEventListener("click",function(){el("card3d").classList.toggle("volteada");});
-el("btnAnterior").addEventListener("click",function(){el("card3d").classList.remove("volteada");i=(i-1+orden.length)%orden.length;pintar();});
-el("btnSiguiente").addEventListener("click",function(){el("card3d").classList.remove("volteada");i=(i+1)%orden.length;pintar();});
-el("btnMezclar").addEventListener("click",function(){orden.sort(function(){return Math.random()-0.5;});i=0;el("card3d").classList.remove("volteada");pintar();});
-el("btnOk").addEventListener("click",function(){respondidas[i]=true;ok++;el("card3d").classList.remove("volteada");i=(i+1)%orden.length;pintar();});
-el("btnMal").addEventListener("click",function(){respondidas[i]=true;mal++;el("card3d").classList.remove("volteada");i=(i+1)%orden.length;pintar();});
-el("btnReiniciar").addEventListener("click",function(){i=0;ok=0;mal=0;respondidas={};orden=ATRIBUTOS.slice();el("card3d").classList.remove("volteada");el("resultado").textContent="";pintar();});
-document.getElementById("card3d").addEventListener("click",function(ev){if(ev.target.tagName!=="BUTTON")el("btnVoltear").click();});
-orden=ATRIBUTOS.slice();pintar();
+el("btnAnterior").addEventListener("click",function(){if(i>0){i--;el("card3d").classList.remove("volteada");pintar();}});
+el("btnSiguiente").addEventListener("click",function(){if(i<orden.length-1){i++;el("card3d").classList.remove("volteada");pintar();}});
+el("btnMezclar").addEventListener("click",function(){orden=mezclar(orden);i=0;el("card3d").classList.remove("volteada");pintar();});
+el("btnOk").addEventListener("click",function(){evaluar(true);});
+el("btnMal").addEventListener("click",function(){evaluar(false);});
+el("btnReiniciar").addEventListener("click",function(){i=0;ok=0;mal=0;respondidas={};orden=ATRIBUTOS.slice();el("card3d").classList.remove("volteada");pintar();});
+el("card3d").addEventListener("click",function(ev){if(!ev.target.closest("button"))el("btnVoltear").click();});
+pintar();
 </script>
 <footer class="stbcor-brand-footer"><img src="../../../../assets/logo.png" alt=""><span>Seminario Teológico Bautista de Cuba Oriental · STBCOr · Recursos académicos de Teología Sistemática I</span></footer>
 </body>
