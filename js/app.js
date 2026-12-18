@@ -1724,12 +1724,12 @@ BIND.evaluaciones = () => {
     const val=inp.value;
     if(val===''||!Number.isFinite(Number(val)))return;
     inp.disabled=true;
-    try{const scrollY=window.scrollY;await API.call('saveGradeScore',{itemId:inp.dataset.gradeItem,usuario:inp.dataset.gradeUser,nota:Number(val),programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});toast('Calificación guardada.');S.gradebook=await API.call('getGradebook',{asigId:S.asigId,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});await route();requestAnimationFrame(()=>window.scrollTo({top:scrollY,behavior:'instant'}));}
+    try{const scrollY=window.scrollY;await API.call('saveGradeScore',{itemId:inp.dataset.gradeItem,usuario:inp.dataset.gradeUser,nota:Number(val),programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});toast('Calificación guardada.');S.gradebook=await API.call('getGradebook',{asigId:S.asigId,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});await route();requestAnimationFrame(()=>window.scrollTo({top:scrollY,behavior:'auto'}));}
     catch(e){toast(e.message);inp.disabled=false;}
   });
 };
 BIND.certificacion = () => {
- const f=$('#transcriptSearch');if(f)f.onsubmit=async e=>{e.preventDefault();const user=$('#transcriptUser').value; if(!user)return;try{S.transcript=await API.call('getStudentTranscript',{usuario:user,programCode:S.programaActivo});const y=window.scrollY;await route();requestAnimationFrame(()=>window.scrollTo({top:y,behavior:'instant'}));}catch(ex){toast(ex.message);}};
+ const f=$('#transcriptSearch');if(f)f.onsubmit=async e=>{e.preventDefault();const user=$('#transcriptUser').value; if(!user)return;try{S.transcript=await API.call('getStudentTranscript',{usuario:user,programCode:S.programaActivo});const y=window.scrollY;await route();requestAnimationFrame(()=>window.scrollTo({top:y,behavior:'auto'}));}catch(ex){toast(ex.message);}};
 };
 
 BIND.estudiantes = () => { /* acciones por delegación global */ };
