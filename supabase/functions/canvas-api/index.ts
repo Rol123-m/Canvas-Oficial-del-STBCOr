@@ -1314,6 +1314,34 @@ async function handle(action: string, p: any, u: any) {
       for (const grade of bestByExam.values()) { points += grade.score; possible += grade.total; }
       return { promedio: possible > 0 ? Math.round(points / possible * 1000) / 10 : null, evaluaciones: bestByExam.size, puntos: Math.round(points * 100) / 100, puntosPosibles: Math.round(possible * 100) / 100 };
     }
+    case "getMyGradebook": {
+      if(u.role!=="estudiante") fail("Acción solo disponible para estudiantes.");
+      const sid=clean(p.asigId); await enrolled(u,sid);
+      const items=await rows("subject_grade_items",q=>q.eq("subject_id",sid).eq("active",true).order("sort_order"));
+      const manual=items.filter(x=>x.kind==="manual");
+      const scores=manual.length?await rows("subject_grade_scores",q=>q.in("item_id",manual.map(x=>x.id)).eq("student_username",u.username)):[];
+      const examItems=items.filter(x=>x.kind==="exam"&&x.exam_id);
+      const grouped=items.some(x=>x.kind==="exam_group");
+      const allExams=grouped?await rows("exams",q=>q.eq("subject_id",sid)):[];
+      const examIds=[...new Set([...examItems.map(x=>x.exam_id),...allExams.map(x=>x.id)])];
+      const attempts=examIds.length?await rows("exam_attempts",q=>q.eq("student_username",u.username).in("exam_id",examIds).eq("review_status","graded")):[];
+      let earned=0,weight=0,registered=0;
+      const evaluations=items.map(it=>{
+        let score:any=null;
+        if(it.kind==="manual"){const g=scores.find(x=>x.item_id===it.id);if(g)score=Number(g.score);}
+        else if(it.kind==="exam_group"){
+          const best=new Map<string,number>();
+          for(const a of attempts){const total=Number(a.total||0),n=Number(a.reviewed_score!==null?a.reviewed_score:a.score);if(total<=0)continue;const pct=n/total*100;if(!best.has(a.exam_id)||pct>best.get(a.exam_id)!)best.set(a.exam_id,pct);}
+          if(best.size)score=[...best.values()].reduce((sum,x)=>sum+x,0)/best.size;
+        } else {
+          for(const a of attempts.filter(x=>x.exam_id===it.exam_id)){const total=Number(a.total||0),n=Number(a.reviewed_score!==null?a.reviewed_score:a.score);if(total>0&&(score===null||n/total*100>score))score=n/total*100;}
+        }
+        const points=score===null?0:Math.max(0,Math.min(Number(it.max_score),score))/Number(it.max_score)*Number(it.weight_points||0);
+        earned+=points;weight+=Number(it.weight_points||0);if(score!==null)registered++;
+        return {id:it.id,titulo:it.title,tipo:it.kind,nota:score===null?null:Math.round(score*100)/100,puntos:Math.round(points*100)/100,peso:Number(it.weight_points||0)};
+      });
+      return {items:evaluations,promedio:Math.round(earned*100)/100,pesoConfigurado:Math.round(weight*100)/100,evaluacionesRegistradas:registered};
+    }
     case "getMisNotas": {
       if (u.role !== "estudiante") fail("Acción solo disponible para estudiantes.");
       await enrolled(u, p.asigId);
