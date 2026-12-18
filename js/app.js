@@ -37,7 +37,7 @@ let S = {
   asigs: [], asigId: null, programas: [], programaActivo: 'pastoral', gruposIB: [], ibGroup: null, catalogoIB: [], ibProgressGroups: [], progresoGroupId: '', ibStudentsGroups: [], studentsGroupId: '',
   pestanas: [], examenes: [], matriculados: [], anuncios: [], progreso: [],
   estudiantes: [], profesores: [], cuentasPersonal: [], grupos: [], resumen: null,
-  misNotas: [], promedioGeneral: null, gradebook: null, transcript: null, resIntentos: [], editQs: [], editExam: null, resExamen: null, reviewAttempt: null, ultimo: null,
+  misNotas: [], promedioGeneral: null, gradebook: null, studentGradebook: null, transcript: null, resIntentos: [], editQs: [], editExam: null, resExamen: null, reviewAttempt: null, ultimo: null,
   anunciosTodas: [], chat: { abierto: false, mensajes: [] }, chatTimer: null
 };
 const rol = () => S.sesion?.rol;
@@ -285,6 +285,7 @@ async function route() {
     if (r === 'panel' && esEst()) S.promedioGeneral = await API.call('getMiPromedio');
     if (r === 'foro') S.chat = await API.call('getForo', { asigId: S.asigId, threadId: a || '' });
     if (esEst() && ['panel', 'examenes', 'progreso', 'modulos', 'examen'].includes(r)) S.misNotas = await API.call('getMisNotas', { usuario: S.sesion.usuario, clave: S.sesion.clave, asigId: S.asigId });
+    if (esEst() && ['panel','progreso'].includes(r)) S.studentGradebook = await API.call('getMyGradebook', { asigId:S.asigId });
     if (r === 'evaluaciones') { S.gradebookError = ''; try { const book = await API.call('getGradebook', { asigId: S.asigId, programCode: S.programaActivo, groupId: S.programaActivo === 'ib' ? (S.studentsGroupId || '') : '' }); S.gradebook = { ...(book || {}), items: Array.isArray(book?.items) ? book.items : [], students: Array.isArray(book?.students) ? book.students : [] }; } catch (gradeError) { S.gradebook = { items: [], students: [], promedioGrupo: 0, pesoConfigurado: 0 }; S.gradebookError = gradeError.message || 'No se pudo cargar el libro de calificaciones.'; } }
     if (r === 'resultados') S.resIntentos = (await API.call('getIntentos', { auth: authCod(), examenId: a })) || [];
     if (r === 'revision') S.reviewAttempt = await API.call('getIntentoDetalle', { auth: authCod(), intentoId: a });
@@ -296,7 +297,7 @@ async function route() {
     if (r === 'base') S.estudiantes = await API.call('getEstudiantes', { auth: authCod(), programCode: S.programaActivo });
     if (r === 'ib') S.gruposIB = await API.call('getIBGroups', { auth: authCod() });
     if (r === 'ib-grupo') { S.ibGroup = await API.call('getIBGroupDetails', { auth: authCod(), groupId: a }); S.catalogoIB = await API.call('getIBSubjectCatalog', { auth: authCod() }); S.profesores = await API.call('getProfesores', { auth: authCod() }); }
-    if (r === 'certificacion') { S.transcript = null; }
+    if (r === 'certificacion') { S.estudiantes = esDir() ? await API.call('getEstudiantes',{programCode:S.programaActivo}) : await API.call('getMatriculados',{asigId:S.asigId,auth:authCod(),programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''}); }
     if (r === 'cuentas') S.cuentasPersonal = await API.call('getStaffAccounts');
     if (r === 'anuncios') localStorage.setItem(KEYSEEN, JSON.stringify(S.anuncios.map(x => x.id)));
     shell();
@@ -488,6 +489,11 @@ VIEW.inicio = () => esStaff() ? VIEW.resumen() : (() => {
   <h3 style="margin:1.6rem 0 .8rem"><i class="fas fa-bullhorn"></i> Anuncios recientes</h3>
   <div class="grid">${anns.map(an => `<article class="card ann ${an.pin ? 'pin' : ''}"><div class="ahd"><span class="tag navy">${esc(an.asig.nombre)}</span><span class="tag">${esc(an.tag || 'Aviso')}</span><small>${fmtDT(an.fecha)}${an.autor ? ' · ' + esc(an.autor) : ''}</small></div><h3>${esc(an.titulo)}</h3><p>${esc(an.cuerpo)}</p></article>`).join('') || '<div class="empty"><i class="fas fa-bullhorn"></i>No hay anuncios por ahora.</div>'}</div>`;
 })();
+function studentGradeCard(){
+ const g=S.studentGradebook||{items:[],evaluaciones:[],promedio:0,pesoConfigurado:0,evaluacionesRegistradas:0};
+ const items=Array.isArray(g.items)?g.items:[], done=Number(g.evaluacionesRegistradas||0), avg=Number(g.promedio||0);
+ return '<section class="card student-grade-card"><div class="rowtools"><div><h3><i class="fas fa-chart-column"></i> Mis calificaciones</h3><p class="muted">Seguimiento de las evaluaciones de esta asignatura.</p></div><span class="tag navy">'+done+' / '+items.length+' registradas</span></div><div class="grid g3 grade-stats"><div class="stat"><i class="fas fa-chart-line"></i><div><b>'+avg.toFixed(2)+'/100</b><span>Promedio acumulado</span></div></div><div class="stat"><i class="fas fa-clipboard-check"></i><div><b>'+done+'</b><span>Evaluaciones calificadas</span></div></div><div class="stat"><i class="fas fa-list-ol"></i><div><b>'+items.length+'</b><span>Evaluaciones del curso</span></div></div></div><div class="table-scroll"><table><thead><tr><th>Evaluación</th><th>Nota</th><th>Puntos aportados</th><th>Ponderación</th><th>Estado</th></tr></thead><tbody>'+items.map(it=>'<tr><td>'+esc(it.titulo)+'</td><td>'+(it.nota==null?'—':Number(it.nota).toFixed(2)+'/100')+'</td><td>'+Number(it.puntos||0).toFixed(2)+'</td><td>'+Number(it.peso||0).toFixed(2)+' pts</td><td>'+(it.nota==null?'<span class="tag prog">Pendiente</span>':'<span class="tag done">Calificada</span>')+'</td></tr>').join('')+'</tbody></table></div><p class="hint">Solo puedes consultar tus calificaciones. Las notas son registradas por el profesor o se generan automáticamente al calificar un examen.</p></section>';
+}
 VIEW.panel = () => (() => {
   const pr = progresoDe(S.sesion.usuario), a = asig();
   const conNota = S.examenes.filter(x => x.visible !== false && S.misNotas.some(n => n.examenId === x.id));
@@ -502,6 +508,7 @@ VIEW.panel = () => (() => {
     <div class="card stat"><i class="fas fa-clipboard-check"></i><div><b>${conNota.length}/${S.examenes.filter(x => x.visible !== false).length}</b><span>Quizzes con nota</span></div></div>
     <div class="card stat"><i class="fas fa-bullhorn"></i><div><b>${unseen() || '0'}</b><span>Anuncios nuevos</span></div></div>
     <a class="card stat" href="#/foro" style="text-decoration:none;color:inherit"><i class="fas fa-comments"></i><div><b style="font-size:1.1rem">${foroAbierto ? 'Abierto' : 'Cerrado'}</b><span>Foro de dudas</span></div></a></div>
+  ${studentGradeCard()}
   <div class="grid g2">
     <div class="card"><h3><i class="fas fa-bullhorn"></i> Último anuncio</h3>${an ? `<p><b>${esc(an.titulo)}</b></p><p style="color:var(--mut);font-size:.9rem;margin:.3rem 0 .8rem">${esc(an.cuerpo.slice(0, 160))}${an.cuerpo.length > 160 ? '…' : ''}</p><a class="btn sec sm" href="#/anuncios">Ver anuncios</a>` : '<p style="color:var(--mut)">Sin anuncios.</p>'}</div>
     <div class="card"><h3><i class="fas fa-layer-group"></i> Módulos</h3><ul class="list">${S.pestanas.filter(x => x.visible !== false).slice(0, 5).map(m => {
@@ -566,7 +573,7 @@ VIEW.evaluaciones = () => {
     '<div class="card grade-config"><div class="rowtools"><div><h3>Clave de evaluación</h3><p class="muted">Ejemplo: nota 100 × 0,25 = 25 puntos. Una apreciación directa de 15 puntos se registra sobre 15.</p></div><button class="btn" data-act="gradeitemnew"><i class="fas fa-plus"></i> Añadir evaluación</button></div><div class="grade-items">'+(items.map(it=>'<div class="grade-item"><div><b>'+esc(it.titulo||'Evaluación')+'</b><small>'+(it.tipo==='exam_group'?'Promedio de todos los exámenes':it.tipo==='exam'?'Examen automático':'Evaluación manual')+' · escala '+safeNum(it.maximo,100)+' · peso '+safeNum(it.peso)+' pts'+(it.modo==='direct'?' · directa':' · ponderada')+'</small></div><div><button class="ibtn" data-act="gradeitemedit" data-id="'+esc(it.id||'')+'" title="Editar"><i class="fas fa-pen"></i></button><button class="ibtn" data-act="gradeitemdelete" data-id="'+esc(it.id||'')+'" title="Quitar del promedio"><i class="fas fa-xmark"></i></button></div></div>').join('')||'<p class="muted">Todavía no hay evaluaciones. Añade una evaluación manual o configura el peso de los exámenes.</p>')+'</div></div>'+
     '<div class="card tw grade-table-wrap"><table class="grade-table"><thead><tr><th>Estudiante</th>'+itemHeads+'<th>Acumulado</th><th>Examen final / registro</th></tr></thead><tbody>'+(rows||'<tr><td colspan="'+(items.length+3)+'" class="empty">'+(S.gradebookError?'No se pudo recuperar la lista. Reintenta la carga.':'El servidor devolvió cero estudiantes para esta asignatura o grupo.')+'</td></tr>')+'</tbody></table></div><p class="hint">El acumulado suma los puntos ponderados obtenidos. Las evaluaciones sin nota no aportan puntos todavía.</p>';
 };
-VIEW.certificacion = () => '<div class="ph"><span class="tag navy">Secretaría académica</span><h2>Certificación de notas</h2><p>Consulta el historial de un estudiante en las asignaturas matriculadas y cursadas. El certificado reúne evaluaciones, promedio del curso y nota de examen final cuando estén registradas.</p></div><div class="card"><form id="transcriptSearch" class="rowtools"><div class="fld" style="flex:1;min-width:220px"><label for="transcriptUser">Usuario del estudiante</label><input id="transcriptUser" required placeholder="Ej. estudiante.apellido"></div><button class="btn" type="submit"><i class="fas fa-search"></i> Consultar expediente</button></form></div>'+
+VIEW.certificacion = () => '<div class="ph"><span class="tag navy">Secretaría académica</span><h2>Certificación de notas</h2><p>Selecciona un estudiante para consultar su historial de evaluaciones, promedio y notas finales.</p></div><div class="card"><form id="transcriptSearch" class="rowtools"><div class="fld" style="flex:1;min-width:220px"><label for="transcriptUser">Estudiante</label><select id="transcriptUser" required><option value="">Selecciona un estudiante…</option>'+S.estudiantes.slice().sort((a,b)=>String(a.nombre||'').localeCompare(String(b.nombre||''),'es')).map(st=>'<option value="'+esc(st.usuario)+'" '+(S.transcript?.estudiante?.usuario===st.usuario?'selected':'')+'>'+esc(st.nombre)+' · '+esc(st.usuario)+(st.grupo?' · '+esc(st.grupo):'')+'</option>').join('')+'</select></div><button class="btn" type="submit" '+(!S.estudiantes.length?'disabled':'')+'><i class="fas fa-search"></i> Consultar expediente</button></form>'+(S.estudiantes.length?'':'<p class="hint">No hay estudiantes disponibles en el alcance de esta cuenta o asignatura.</p>')+'</div>'+
 (S.transcript?'<div class="card transcript-card"><div class="rowtools"><div><h3>'+esc(S.transcript.estudiante.nombre)+'</h3><p class="muted">'+esc(S.transcript.estudiante.usuario)+' · '+esc(S.transcript.estudiante.grupo||'')+' · '+esc(S.transcript.estudiante.programa)+'</p></div><button class="btn sec" data-act="transcriptpdf"><i class="fas fa-file-pdf"></i> Imprimir / PDF</button></div>'+S.transcript.asignaturas.map(a=>'<section class="transcript-subject"><h4>'+esc(a.asignatura)+'</h4><p>Acumulado: <b>'+Number(a.notaCurso).toFixed(2)+'/100</b> · Nota final del curso: <b>'+(a.notaCursoRegistrada==null?'Pendiente de cierre':Number(a.notaCursoRegistrada).toFixed(2)+'/100')+'</b> · Examen final: <b>'+(a.notaExamenFinal==null?'Sin registrar':Number(a.notaExamenFinal).toFixed(2)+'/100')+'</b></p><div class="table-scroll"><table><thead><tr><th>Evaluación</th><th>Nota</th><th>Puntos aportados</th><th>Peso</th></tr></thead><tbody>'+a.evaluaciones.map(e=>'<tr><td>'+esc(e.titulo)+'</td><td>'+(e.nota==null?'—':Number(e.nota).toFixed(2))+'</td><td>'+Number(e.puntos).toFixed(2)+'</td><td>'+Number(e.peso).toFixed(2)+'</td></tr>').join('')+'</tbody></table></div></section>').join('')+'</div>':'');
 
 VIEW.examenes = () => {
@@ -634,6 +641,7 @@ VIEW.progreso = () => {
   const rows = items.map(x => `<article class="student-progress-item"><div class="spi-main"><b>${esc(x.titulo)}</b><small>${esc(x.tipo)}</small></div><div class="spi-foot">${x.estado}<a class="btn sec sm" href="${x.url}">${x.accion}</a></div></article>`).join('');
   return `<div class="ph"><h2>Mi progreso</h2><p>${esc(asig()?.nombre || '')}</p></div>
   <div class="card student-progress-summary"><div class="student-ring">${ring(pr.pct, 'dk')}</div><div class="sps-copy"><h3>${pr.done} de ${pr.tot} completados</h3><p>Módulos completados y quizzes realizados.</p><div class="bar"><i style="width:${pr.pct}%"></i></div><b>${pr.pct}%</b></div></div>
+  ${studentGradeCard()}
   <div class="card tw student-progress-desktop"><table><thead><tr><th>Elemento</th><th>Tipo</th><th>Estado</th><th></th></tr></thead><tbody>
   ${S.pestanas.filter(x => x.visible !== false).map(m => {
     const done = S.progreso.some(y => y.usuario === S.sesion.usuario && y.tipo === 'pestaña' && y.itemId === m.id && y.completado);
@@ -1505,8 +1513,8 @@ document.addEventListener('click', async e => {
     }
     if (a === 'finalgrade') {
       const st=S.gradebook?.students.find(x=>x.usuario===t.dataset.user);if(!st)return;
-      const d=dialog('Registrar examen final · '+esc(st.nombre),'<form id="finalGradeForm"><div class="fld"><label>Vincular con un examen de la asignatura (opcional)</label><select id="fgExam"><option value="">Introducir nota manualmente</option>'+S.examenes.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===st.examenFinalId?'selected':'')+'>'+esc(x.titulo)+'</option>').join('')+'</select><small>Si lo vinculas, la nota se toma automáticamente del mejor intento calificado.</small></div><div class="fld"><label>Nota del examen final (0–100)</label><input id="fgScore" type="number" min="0" max="100" step=".01" value="'+(st.notaExamenFinal??'')+'" placeholder="Sin nota"></div><div class="fld"><label>Convocatoria</label><select id="fgCall">'+[1,2,3].map(n=>'<option value="'+n+'" '+(n===st.convocatoria?'selected':'')+'>'+n+(n===1?'ra':n===2?'da':'ra')+' convocatoria</option>').join('')+'</select></div><div class="fld"><label>Fecha del examen</label><input id="fgDate" type="date" value="'+esc(st.fechaExamen||'')+'"></div><div class="fld"><label>Firma / profesor responsable (opcional)</label><input id="fgSign" value="'+esc(st.firma||'')+'"></div><div class="fld"><label>Observaciones</label><textarea id="fgNotes" rows="2">'+esc(st.observaciones||'')+'</textarea></div><div class="err" id="fgErr"></div><button class="btn" type="submit">Guardar nota final</button></form>');
-      $('#fgExam').onchange=()=>{$('#fgScore').disabled=!!$('#fgExam').value;};$('#fgExam').onchange();$('#finalGradeForm').onsubmit=async ev=>{ev.preventDefault();try{await API.call('saveFinalGradeRecord',{asigId:S.asigId,usuario:st.usuario,examenId:$('#fgExam').value,notaExamen:$('#fgScore').value===''?null:Number($('#fgScore').value),convocatoria:Number($('#fgCall').value),fecha:$('#fgDate').value,firma:$('#fgSign').value,observaciones:$('#fgNotes').value,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});d.close();S.gradebook=await API.call('getGradebook',{asigId:S.asigId,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});await route();toast('Nota final registrada.');}catch(ex){$('#fgErr').textContent=ex.message;}};
+      const d=dialog('Registrar examen final · '+esc(st.nombre),'<form id="finalGradeForm"><div class="fld"><label>Vincular con un examen de la asignatura (opcional)</label><select id="fgExam"><option value="">Introducir nota manualmente</option>'+S.examenes.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===st.examenFinalId?'selected':'')+'>'+esc(x.titulo)+'</option>').join('')+'</select><small>Si lo vinculas, la nota se toma automáticamente del mejor intento calificado.</small></div><div class="fld"><label>Nota del examen final (0–100)</label><input id="fgScore" type="number" min="0" max="100" step=".01" value="'+(st.notaExamenFinal??'')+'" placeholder="Sin nota"></div><div class="fld"><label>Convocatoria</label><select id="fgCall">'+[1,2,3].map(n=>'<option value="'+n+'" '+(n===st.convocatoria?'selected':'')+'>'+n+(n===1?'ra':n===2?'da':'ra')+' convocatoria</option>').join('')+'</select></div><div class="fld"><label>Fecha del examen</label><input id="fgDate" type="date" value="'+esc(st.fechaExamen||'')+'"></div><div class="fld"><label>Observaciones</label><textarea id="fgNotes" rows="2">'+esc(st.observaciones||'')+'</textarea></div><div class="err" id="fgErr"></div><button class="btn" type="submit">Guardar nota final</button></form>');
+      $('#fgExam').onchange=()=>{$('#fgScore').disabled=!!$('#fgExam').value;};$('#fgExam').onchange();$('#finalGradeForm').onsubmit=async ev=>{ev.preventDefault();try{await API.call('saveFinalGradeRecord',{asigId:S.asigId,usuario:st.usuario,examenId:$('#fgExam').value,notaExamen:$('#fgScore').value===''?null:Number($('#fgScore').value),convocatoria:Number($('#fgCall').value),fecha:$('#fgDate').value,observaciones:$('#fgNotes').value,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});d.close();S.gradebook=await API.call('getGradebook',{asigId:S.asigId,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});await route();toast('Nota final registrada.');}catch(ex){$('#fgErr').textContent=ex.message;}};
       return;
     }
     if (a === 'gradepdf') { return exportGradePdf(); }
@@ -1716,12 +1724,12 @@ BIND.evaluaciones = () => {
     const val=inp.value;
     if(val===''||!Number.isFinite(Number(val)))return;
     inp.disabled=true;
-    try{await API.call('saveGradeScore',{itemId:inp.dataset.gradeItem,usuario:inp.dataset.gradeUser,nota:Number(val),programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});toast('Calificación guardada.');S.gradebook=await API.call('getGradebook',{asigId:S.asigId,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});await route();}
+    try{const scrollY=window.scrollY;await API.call('saveGradeScore',{itemId:inp.dataset.gradeItem,usuario:inp.dataset.gradeUser,nota:Number(val),programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});toast('Calificación guardada.');S.gradebook=await API.call('getGradebook',{asigId:S.asigId,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});await route();requestAnimationFrame(()=>window.scrollTo({top:scrollY,behavior:'instant'}));}
     catch(e){toast(e.message);inp.disabled=false;}
   });
 };
 BIND.certificacion = () => {
- const f=$('#transcriptSearch');if(f)f.onsubmit=async e=>{e.preventDefault();const user=$('#transcriptUser').value.trim();try{S.transcript=await API.call('getStudentTranscript',{usuario:user,programCode:S.programaActivo});await route();}catch(ex){toast(ex.message);}};
+ const f=$('#transcriptSearch');if(f)f.onsubmit=async e=>{e.preventDefault();const user=$('#transcriptUser').value; if(!user)return;try{S.transcript=await API.call('getStudentTranscript',{usuario:user,programCode:S.programaActivo});const y=window.scrollY;await route();requestAnimationFrame(()=>window.scrollTo({top:y,behavior:'instant'}));}catch(ex){toast(ex.message);}};
 };
 
 BIND.estudiantes = () => { /* acciones por delegación global */ };
@@ -1767,9 +1775,9 @@ function exportFinalExamActa(){
  const splitName=n=>{const a=String(n||'').trim().split(/\s+/);return {first:a.length>1?a[a.length-2]:'',second:a.length>2?a[a.length-1]:'',given:a.length>2?a.slice(0,-2).join(' '):a[0]||''};};
  g.students.forEach((s,i)=>{if(i>16)return;const r=7+i,n=splitName(s.nombre);rows[r][0]=i+1;rows[r][1]=n.first;rows[r][2]=n.second;rows[r][3]=n.given;
    const dt=s.fechaExamen?new Date(s.fechaExamen+'T12:00:00'):null,call=Number(s.convocatoria||1);
-   if(call===1){rows[r][4]=s.firma||'';if(dt){rows[r][5]=dt.getDate();rows[r][6]=dt.getMonth()+1;rows[r][7]=dt.getFullYear();}rows[r][8]=s.notaExamenFinal;rows[r][9]=s.notaCursoRegistrada??s.notaCurso;}
-   if(call===2){rows[r][10]=s.firma||'';if(dt){rows[r][11]=dt.getDate();rows[r][12]=dt.getMonth()+1;rows[r][13]=dt.getFullYear();}rows[r][14]=s.notaCursoRegistrada??s.notaCurso;}
-   if(call===3){rows[r][15]=s.firma||'';if(dt){rows[r][16]=dt.getDate();rows[r][17]=dt.getMonth()+1;rows[r][18]=dt.getFullYear();}rows[r][19]=s.notaCursoRegistrada??s.notaCurso;}
+   if(call===1){rows[r][4]='';if(dt){rows[r][5]=dt.getDate();rows[r][6]=dt.getMonth()+1;rows[r][7]=dt.getFullYear();}rows[r][8]=s.notaExamenFinal;rows[r][9]=s.notaCursoRegistrada??s.notaCurso;}
+   if(call===2){rows[r][10]='';if(dt){rows[r][11]=dt.getDate();rows[r][12]=dt.getMonth()+1;rows[r][13]=dt.getFullYear();}rows[r][14]=s.notaCursoRegistrada??s.notaCurso;}
+   if(call===3){rows[r][15]='';if(dt){rows[r][16]=dt.getDate();rows[r][17]=dt.getMonth()+1;rows[r][18]=dt.getFullYear();}rows[r][19]=s.notaCursoRegistrada??s.notaCurso;}
  });
  rows[2][14]=new Date().getFullYear();rows[3][1]=asig()?.nombre||'';
  rows[24][4]='Nombre y Apellidos del Profesor: '+(S.sesion.nombre||'');rows[24][10]='Nombre y Apellidos del Profesor: '+(S.sesion.nombre||'');rows[24][15]='Nombre y Apellidos del Profesor: '+(S.sesion.nombre||'');rows[26][4]='Firma';rows[26][10]='Firma';rows[26][15]='Firma';
@@ -1787,7 +1795,7 @@ function exportFinalExamActa(){
  ];
  
  const border={top:{style:"thin",color:{rgb:"000000"}},bottom:{style:"thin",color:{rgb:"000000"}},left:{style:"thin",color:{rgb:"000000"}},right:{style:"thin",color:{rgb:"000000"}}};
- const setStyle=(r1,c1,r2,c2,style)=>{for(let r=r1;r<=r2;r++)for(let col=c1;col<=c2;col++){const cell=ws[XLSX.utils.encode_cell({r,c:col})];if(cell)cell.s={...(cell.s||{}),...style};}};
+ const setStyle=(r1,c1,r2,c2,style)=>{for(let r=r1;r<=r2;r++)for(let col=c1;col<=c2;col++){const ref=XLSX.utils.encode_cell({r,c:col});if(!ws[ref])ws[ref]={t:'s',v:''};ws[ref].s={...(ws[ref].s||{}),...style,border:style.border||border};}};
  const normal={font:{name:"Arial",sz:10,color:{rgb:"000000"}},fill:{fgColor:{rgb:"FFFFFF"}},alignment:{vertical:"center"},border};
  setStyle(1,0,3,19,normal);
  setStyle(1,0,1,4,{font:{name:"Arial",sz:10,color:{rgb:"000000"}},alignment:{horizontal:"left",vertical:"center"},border});
