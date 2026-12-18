@@ -297,7 +297,7 @@ async function route() {
     if (r === 'base') S.estudiantes = await API.call('getEstudiantes', { auth: authCod(), programCode: S.programaActivo });
     if (r === 'ib') S.gruposIB = await API.call('getIBGroups', { auth: authCod() });
     if (r === 'ib-grupo') { S.ibGroup = await API.call('getIBGroupDetails', { auth: authCod(), groupId: a }); S.catalogoIB = await API.call('getIBSubjectCatalog', { auth: authCod() }); S.profesores = await API.call('getProfesores', { auth: authCod() }); }
-    if (r === 'certificacion') { S.estudiantes = esDir() ? await API.call('getEstudiantes',{programCode:S.programaActivo}) : await API.call('getMatriculados',{asigId:S.asigId,auth:authCod(),programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''}); }
+    if (r === 'certificacion') { S.estudiantes = esDir() ? await API.call('getEstudiantes',{programCode:S.programaActivo}) : (S.asigId ? await API.call('getMatriculados',{asigId:S.asigId,auth:authCod(),programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''}) : []); }
     if (r === 'cuentas') S.cuentasPersonal = await API.call('getStaffAccounts');
     if (r === 'anuncios') localStorage.setItem(KEYSEEN, JSON.stringify(S.anuncios.map(x => x.id)));
     shell();
