@@ -1490,6 +1490,7 @@ function dlgExpediente(e){
  <h4>Información familiar</h4><div class="fld"><label>Nombre del cónyuge</label><input id="spSpouse" maxlength="160" value="${esc(e.nombreEsposa||'')}" placeholder="Nombre completo"></div>
  <div class="fld"><label>Nombres de los hijos</label><textarea id="spChildren" rows="3" maxlength="1200" placeholder="Un nombre por línea">${esc(e.nombresHijos||'')}</textarea></div>
  <div class="err" id="spErr"></div><button class="btn" type="submit"><i class="fas fa-save"></i> Guardar expediente</button></form>`);
+ $('#spMissionary').addEventListener('change',()=>{if($('#spMissionary').checked&&!$('#spStart').value){const n=new Date();$('#spStart').value=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');}});
  $('#studentProfileForm').onsubmit=async ev=>{ev.preventDefault();const btn=$('#studentProfileForm button[type=submit]');btn.disabled=true;try{
   await API.call('saveEstudiante',{auth:authCod(),est:{id:e.id,nombre:e.nombre,usuario:e.usuario,grupo:e.grupo,estado:e.estado,telefono:$('#spPhone').value.trim(),correoPersonal:$('#spEmail').value.trim(),esMisionero:$('#spMissionary').checked,campoMisionero:$('#spField').value.trim(),fechaLlegadaCampo:$('#spStart').value,nombreEsposa:$('#spSpouse').value.trim(),nombresHijos:$('#spChildren').value.trim()}});
   d.close();S.estudiantes=await API.call('getEstudiantes',{auth:authCod(),programCode:S.programaActivo});route();toast('Expediente actualizado.');
@@ -1513,7 +1514,7 @@ function dlgEstudiante(e) {
   const gs = [...new Set(S.estudiantes.map(x => x.grupo))];
   const d = dialog(e ? 'Editar estudiante' : 'Añadir estudiante', `<form id="ef2">
   <div class="fld"><label>Nombre completo</label><div class="in"><input id="en" required value="${esc(e?.nombre || '')}"></div></div>
-  <div class="fld"><label>Grupo</label><div class="in"><input id="eg" list="gls" required value="${esc(e?.grupo || '')}" placeholder="Ej. 1.er año"><datalist id="gls">${gs.map(g => `<option value="${esc(g)}">`).join('')}</datalist></div></div>
+  <div class="fld"><label>Grupo</label><div class="in"><input id="eg" list="gls" required ${e ? "disabled" : ""} value="${esc(e?.grupo || '')}" placeholder="Ej. 1.er año"><datalist id="gls">${gs.map(g => `<option value="${esc(g)}">`).join('')}</datalist></div>${e ? '<small class="muted">Para cambiar de año, utiliza Expedientes → Cambiar grupo/año. Así se registra el historial y se actualizan las matrículas.</small>' : ''}</div>
   <div class="fld"><label>Usuario</label><div class="in"><input id="eu" required autocapitalize="none" value="${esc(e?.usuario || '')}"></div></div>
   <div class="fld"><label>Contraseña</label><div class="in"><input id="ep" required value="${esc(e?.clave || '')}"></div></div>
   <div class="fld"><label>Estado</label><div class="in"><select id="es"><option${e?.estado !== 'Inactivo' ? ' selected' : ''}>Activo</option><option${e?.estado === 'Inactivo' ? ' selected' : ''}>Inactivo</option></select></div></div>
