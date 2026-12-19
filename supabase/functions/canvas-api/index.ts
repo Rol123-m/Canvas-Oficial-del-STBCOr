@@ -358,7 +358,8 @@ async function buildGradebook(u: any, sid: string, programCode: string, groupId 
     const finalManualItem=items.find(it=>it.kind==="manual"&&/examen.*final|final.*examen/i.test(String(it.title||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"")));
     const finalManualGrade=finalManualItem?grades[finalManualItem.id]:null;
     const manualFinalScore=finalManualGrade?Math.round((Number(finalManualGrade.score)/Number(finalManualItem.max_score))*10000)/100:null;
-    const finalExamScore=final?.final_exam_score!=null?Number(final.final_exam_score):manualFinalScore;
+    // La nota manual vigente tiene prioridad sobre cualquier registro anterior.
+    const finalExamScore=manualFinalScore!=null?manualFinalScore:(final?.final_exam_score!=null?Number(final.final_exam_score):null);
     return {...st,grades,acumulado:Math.round(earned*100)/100,ponderacionConfigurada:Math.round(possible*100)/100,notaCurso:Math.round(earned*100)/100,notaExamenFinal:finalExamScore,examenFinalId:final?.final_exam_id||"",notaCursoRegistrada:final?.course_final_score==null?Math.round(earned*100)/100:Number(final.course_final_score),finalizada:!!final?.finalized_at,convocatoria:final?.convocatoria||1,fechaExamen:final?.exam_date||"",firma:final?.exam_signature||"",observaciones:final?.notes||""};
   });
   const average=byStudent.length?Math.round(byStudent.reduce((s,x)=>s+x.acumulado,0)/byStudent.length*100)/100:0;
