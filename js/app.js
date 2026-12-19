@@ -1776,7 +1776,7 @@ BIND.base=()=>{
  const search=$('#bsq'),group=$('#bgr');
  const filter=()=>{const q=norm(search?.value||''),g=group?.value||'';$('#btab tbody tr').forEach(row=>{row.hidden=!(row.dataset.b.includes(q)&&(!g||row.dataset.g===g));});};
  search?.addEventListener('input',filter);group?.addEventListener('change',filter);
- $('#expSearch')?.addEventListener('input',ev=>{const q=norm(ev.target.value);S.expedienteSearch=ev.target.value;$('[data-exp]').forEach(card=>{card.hidden=!!q&&!card.dataset.exp.includes(q);});});
+ $('#expSearch')?.addEventListener('input',ev=>{const q=norm(ev.target.value);S.expedienteSearch=ev.target.value;$$('[data-exp]').forEach(card=>{card.hidden=!!q&&!card.dataset.exp.includes(q);});});
 };
 /* ---------- binds por vista ---------- */
 BIND.anuncios = () => {
