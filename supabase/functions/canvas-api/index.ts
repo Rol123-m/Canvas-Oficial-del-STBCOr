@@ -1295,6 +1295,18 @@ async function handle(action: string, p: any, u: any) {
       const call=Number(p.convocatoria||1);
       if(score!==null&&(!Number.isFinite(score)||score<0||score>100))fail("La nota del examen final debe estar entre 0 y 100.");
       if(![1,2,3].includes(call))fail("Convocatoria no válida.");
+      // Una nota manual del examen final también alimenta la evaluación
+      // homónima del libro, para que el acumulado no requiera otra entrada.
+      if(score!==null){
+        const finalItem=await one("subject_grade_items",q=>q.eq("subject_id",sid).eq("kind","manual").eq("active",true).ilike("title","Examen final"));
+        if(finalItem){
+          const itemScore=Math.round((score/100)*Number(finalItem.max_score)*100)/100;
+          const oldItemScore=await one("subject_grade_scores",q=>q.eq("item_id",finalItem.id).eq("student_username",username));
+          const itemValue={score:itemScore,feedback:"",updated_by:u.username,updated_at:now()};
+          if(oldItemScore)await patch("subject_grade_scores",oldItemScore.id,itemValue);
+          else await insert("subject_grade_scores",{id:uid("gs"),item_id:finalItem.id,subject_id:sid,student_username:username,...itemValue});
+        }
+      }
       const book=await buildGradebook(u,sid,clean(p.programCode)||"pastoral",clean(p.groupId));
       const student=book.students.find(x=>x.usuario===username);
       const old=await one("subject_grade_final_records",q=>q.eq("subject_id",sid).eq("student_username",username));
