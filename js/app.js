@@ -11,6 +11,13 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const fmtD = iso => { try { return new Date(iso).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }); } catch { return ''; } };
 const fmtDT = iso => { try { const d = new Date(iso); return d.toLocaleDateString('es', { day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
+function tiempoEnCampo(value) {
+ if(!value)return 'Sin fecha de llegada';
+ const start=new Date(String(value).slice(0,7)+'-01T00:00:00');if(Number.isNaN(start.getTime()))return 'Fecha no válida';
+ const now=new Date();let months=(now.getFullYear()-start.getFullYear())*12+now.getMonth()-start.getMonth();months=Math.max(0,months);
+ const years=Math.floor(months/12),rest=months%12;
+ return [years?years+' año'+(years===1?'':'s'):'',rest?rest+' mes'+(rest===1?'':'es'):''].filter(Boolean).join(' y ')||'Menos de un mes';
+}
 const inicial = n => (n || '?').trim().charAt(0).toUpperCase();
 
 /* ---------- utilidades UI ---------- */
@@ -218,7 +225,7 @@ function shell() {
   $('#app').innerHTML = `<header class="top"><a class="brand" href="#/${staffSide ? 'resumen' : 'mis'}"><img src="${C.logo}" alt=""><span><b>${esc(C.app)}</b><small>${esc(C.school)}</small></span></a><span class="sp"></span>${sel}${progSel}
     <div class="who"><span>${esc(s.nombre)}<small>${labelRol(s.rol)}${esEst() ? ' · ' + esc(s.grupo || '') : ''}</small></span><div class="av">${esc(inicial(s.nombre))}</div></div>
     <button class="icn" id="out" title="Salir" aria-label="Cerrar sesión"><i class="fas fa-right-from-bracket"></i></button></header>
-  <div class="layout"><aside class="side">${staffSide ? `${(esDir() && S.programaActivo === 'ib') ? navLink(['ib','fa-building-columns','Institutos Bíblicos']) : ''}<a href="#/asignaturas" data-r="asignaturas"><i class="fas fa-graduation-cap"></i>${esDir() ? (S.programaActivo === 'ib' ? 'Asignaturas IB' : 'Todas las asignaturas') : 'Mis asignaturas'}</a>${esDir() ? `<h5>Administración</h5>${S.programaActivo === 'ib' ? '' : navLink(['direccion','fa-sitemap','Panel de control'])}${esTecnologia() ? navLink(['cuentas','fa-user-shield','Gestión de cuentas']) + navLink(['aprobaciones','fa-shield-halved','Autorizaciones']) : ''}${S.programaActivo === 'ib' ? '' : navLink(['base','fa-users','Estudiantes (base)'])}${navLink(['certificacion','fa-file-certificate','Certificación de notas'])}` : navLink(['certificacion','fa-file-certificate','Certificación de notas'])}<h5>Asignatura</h5>${S.asigId ? STAFF_NAV.map(navLink).join('') : '<div class="mini">Selecciona o crea una asignatura para gestionarla.</div>'}<span class="grow"></span>` : `${navItems().map(navLink).join('')}<h5>Módulos</h5>${modulos.map(m => `<a href="#/modulo/${m.id}" data-r="modulo/${m.id}"><i class="fas ${esc(m.icono || 'fa-book')}"></i><span>${esc(m.titulo)}</span></a>`).join('')}<span class="grow"></span>`}
+  <div class="layout"><aside class="side">${staffSide ? `${(esDir() && S.programaActivo === 'ib') ? navLink(['ib','fa-building-columns','Institutos Bíblicos']) : ''}<a href="#/asignaturas" data-r="asignaturas"><i class="fas fa-graduation-cap"></i>${esDir() ? (S.programaActivo === 'ib' ? 'Asignaturas IB' : 'Todas las asignaturas') : 'Mis asignaturas'}</a>${esDir() ? `<h5>Administración</h5>${S.programaActivo === 'ib' ? '' : navLink(['direccion','fa-sitemap','Panel de control'])}${esTecnologia() ? navLink(['cuentas','fa-user-shield','Gestión de cuentas']) + navLink(['aprobaciones','fa-shield-halved','Autorizaciones']) : ''}${navLink(['base','fa-users','Base de estudiantes / Expedientes'])}${navLink(['certificacion','fa-file-certificate','Certificación de notas'])}` : navLink(['certificacion','fa-file-certificate','Certificación de notas'])}<h5>Asignatura</h5>${S.asigId ? STAFF_NAV.map(navLink).join('') : '<div class="mini">Selecciona o crea una asignatura para gestionarla.</div>'}<span class="grow"></span>` : `${navItems().map(navLink).join('')}<h5>Módulos</h5>${modulos.map(m => `<a href="#/modulo/${m.id}" data-r="modulo/${m.id}"><i class="fas ${esc(m.icono || 'fa-book')}"></i><span>${esc(m.titulo)}</span></a>`).join('')}<span class="grow"></span>`}
   <div class="mini">© ${esc(C.course)} · ${esc(C.school)}</div></aside><main id="view"></main></div>
   <nav class="bnav">${bnavLinks()}</nav>`;
   $('#out').onclick = () => { API.logout(); if (approvalsPoll) { clearInterval(approvalsPoll); approvalsPoll = null; } localStorage.removeItem(KEYS); S.sesion = null; S.asigId = null; location.hash = ''; boot(); };
@@ -241,7 +248,7 @@ async function route() {
   const [r0, a] = (location.hash.slice(2) || (esDir() ? (S.programaActivo === 'ib' ? 'ib' : 'resumen') : (esStaff() ? 'resumen' : 'mis'))).split('/');
   let r = r0;
   if (esIBDirector() && S.programaActivo === 'ib' && (r === 'resumen' || r === 'direccion') && !S.asigId) r = 'ib';
-  if (esDir() && S.programaActivo === 'ib' && (r === 'direccion' || r === 'base')) r = 'ib';
+  if (esDir() && S.programaActivo === 'ib' && r === 'direccion') r = 'ib';
   if (esEst() && r === 'asignaturas') r = 'mis';
   if (esStaff() && r === 'mis') r = 'asignaturas';
   if (!ROUTES.includes(r) || r === 'mas') return nav(esStaff() ? 'resumen' : 'mis');
@@ -294,7 +301,7 @@ async function route() {
     if (r === 'examen-editar' && a !== 'nuevo') { const ex = await API.call('getExamen', { id: a }); S.editExam = ex; S.editQs = ex.preguntas.map(q => ({ ...q, tipo: ['sm','vf','red'].includes(q.tipo) ? q.tipo : 'red', metadata: q.tipo === 'red' ? (q.metadata || {}) : {} })); }
     if (r === 'examen-editar' && a === 'nuevo') { S.editExam = { titulo: '', descripcion: '', visible: true }; S.editQs = []; }
     if (r === 'direccion') { S.resumen = await API.call('getResumen', { auth: authCod(), programCode: S.programaActivo }); S.profesores = await API.call('getProfesores', { auth: authCod() }); }
-    if (r === 'base') S.estudiantes = await API.call('getEstudiantes', { auth: authCod(), programCode: S.programaActivo });
+    if (r === 'base') { S.estudiantes = await API.call('getEstudiantes', { auth: authCod(), programCode: S.programaActivo }); if (S.programaActivo === 'ib') S.gruposIB = await API.call('getIBGroups', { auth: authCod() }); }
     if (r === 'ib') S.gruposIB = await API.call('getIBGroups', { auth: authCod() });
     if (r === 'ib-grupo') { S.ibGroup = await API.call('getIBGroupDetails', { auth: authCod(), groupId: a }); S.catalogoIB = await API.call('getIBSubjectCatalog', { auth: authCod() }); S.profesores = await API.call('getProfesores', { auth: authCod() }); }
     if (r === 'certificacion') { S.estudiantes = esDir() ? await API.call('getEstudiantes',{programCode:S.programaActivo}) : (S.asigId ? await API.call('getMatriculados',{asigId:S.asigId,auth:authCod(),programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''}) : []); }
@@ -1445,15 +1452,26 @@ VIEW.cuentas = () => {
   </tbody></table></div><p class="hint" style="margin-top:.8rem">Las contraseñas existentes nunca se muestran. Al restablecer una credencial, se cerrarán las sesiones anteriores de esa cuenta.</p>`;
 };
 VIEW.base = () => {
-  S.grupos = [...new Set(S.estudiantes.map(e => e.grupo))];
-  const puedeEditar = rol() !== 'rector';
-  return `<div class="ph"><h2>Base de datos de estudiantes</h2><p>${S.estudiantes.length} registros · ${puedeEditar ? 'gestión de registros en Supabase.' : 'vista de consulta; rectoría no puede modificar registros.'}</p></div>
-  <div class="rowtools">${puedeEditar ? '<button class="btn" data-act="badd"><i class="fas fa-user-plus"></i> Añadir estudiante</button><button class="btn sec" data-act="bimp"><i class="fas fa-file-import"></i> Importar lista (pegar)</button>' : '<span class="tag">Solo consulta · edición restringida</span>'}
-  <div class="fld" style="margin:0"><div class="in"><input id="bsq" placeholder="Buscar…"></div></div>
-  <div class="fld" style="margin:0"><div class="in"><select id="bgr"><option value="">Todos los grupos</option>${S.grupos.map(g => `<option>${esc(g)}</option>`).join('')}</select></div></div></div>
-  <div class="card tw"><table id="btab"><thead><tr><th>Nombre</th><th>Grupo</th><th>Usuario</th><th>Estado</th>${puedeEditar ? '<th>Acciones</th>' : ''}</tr></thead><tbody>
-  ${[...S.estudiantes].sort((a, b) => a.grupo.localeCompare(b.grupo) || a.nombre.localeCompare(b.nombre)).map(e => `<tr data-b="${esc(norm(e.nombre + ' ' + e.grupo + ' ' + e.usuario))}" data-g="${esc(e.grupo)}"><td><b>${esc(e.nombre)}</b></td><td>${esc(e.grupo)}</td><td class="mono">${esc(e.usuario)}</td><td><span class="badge ${e.estado === 'Activo' ? '' : 'off'}">${esc(e.estado)}</span></td>${puedeEditar ? `<td style="white-space:nowrap"><button class="ibtn" data-act="btoggle" data-id="${e.id}" title="Activar/Desactivar"><i class="fas fa-power-off"></i></button><button class="ibtn" data-act="bedit" data-id="${e.id}" title="Editar"><i class="fas fa-pen"></i></button><button class="ibtn" data-act="bdel" data-id="${e.id}" title="Eliminar"><i class="fas fa-trash"></i></button></td>` : ''}</tr>`).join('')}
-  </tbody></table></div>`;
+ S.grupos=[...new Set(S.estudiantes.map(e=>e.grupo).filter(Boolean))];
+ const puedeEditar=rol()!=='rector';
+ const tabs='<div class="tabs base-tabs"><button type="button" class="'+(S.baseTab!=='expedientes'?'on':'')+'" data-act="basetab" data-tab="base"><i class="fas fa-users"></i> Base de estudiantes</button><button type="button" class="'+(S.baseTab==='expedientes'?'on':'')+'" data-act="basetab" data-tab="expedientes"><i class="fas fa-folder-open"></i> Expedientes</button></div>';
+ if(S.baseTab==='expedientes'){
+  const q=norm(S.expedienteSearch||'');
+  const filtered=[...S.estudiantes].filter(e=>!q||norm([e.nombre,e.usuario,e.grupo,e.campoMisionero,e.telefono,e.correoPersonal].join(' ')).includes(q)).sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||''));
+  return `<div class="ph"><h2>Expedientes de estudiantes</h2><p>Información de contacto, familia y servicio misionero · ${S.estudiantes.length} expedientes.</p></div>${tabs}
+  <div class="rowtools"><div class="fld" style="margin:0;flex:1 1 260px"><input id="expSearch" value="${esc(S.expedienteSearch||'')}" placeholder="Buscar por nombre, grupo o campo misionero…"></div></div>
+  <div class="expediente-grid">${filtered.map(e=>`<article class="card expediente-card"><div class="exp-head"><div class="av">${esc(inicial(e.nombre))}</div><div><h3>${esc(e.nombre)}</h3><p>${esc(e.grupo||'Sin grupo')} · <span class="mono">${esc(e.usuario)}</span></p></div></div>
+  <div class="exp-section"><b><i class="fas fa-address-card"></i> Contacto</b><p>${e.telefono?'<i class="fas fa-phone"></i> '+esc(e.telefono):'Teléfono no registrado'}</p><p>${e.correoPersonal?'<i class="fas fa-envelope"></i> '+esc(e.correoPersonal):'Correo personal no registrado'}</p></div>
+  <div class="exp-section"><b><i class="fas fa-globe-americas"></i> Servicio misionero</b>${e.esMisionero?`<p><strong>${esc(e.campoMisionero||'Campo no especificado')}</strong></p><p>Llegada: ${e.fechaLlegadaCampo?esc(new Date(e.fechaLlegadaCampo+'T12:00:00').toLocaleDateString('es',{month:'long',year:'numeric'})):'Sin fecha registrada'}</p><span class="exp-duration">${esc(tiempoEnCampo(e.fechaLlegadaCampo))} en el campo</span>`:'<p>No registrado como misionero.</p>'}</div>
+  <div class="exp-section"><b><i class="fas fa-house-user"></i> Familia</b><p>Cónyuge: ${esc(e.nombreEsposa||'No registrado')}</p><p>Hijos: ${esc(e.nombresHijos||'No registrados')}</p></div>
+  <div class="exp-actions">${puedeEditar?`<button class="btn sm" data-act="studentprofile" data-user="${esc(e.usuario)}"><i class="fas fa-pen"></i> Editar expediente</button><button class="btn sec sm" data-act="movegroup" data-user="${esc(e.usuario)}"><i class="fas fa-arrow-up-right-dots"></i> Cambiar grupo/año</button>`:'<span class="tag">Solo consulta</span>'}<button class="btn ghost sm" data-act="grouphistory" data-user="${esc(e.usuario)}"><i class="fas fa-clock-rotate-left"></i> Historial de grupo</button></div></article>`).join('')||'<div class="empty">No hay expedientes que coincidan con la búsqueda.</div>'}</div>`;
+ }
+ return `<div class="ph"><h2>Base de datos de estudiantes</h2><p>${S.estudiantes.length} registros · gestión centralizada de cuentas y matrículas.</p></div>${tabs}
+ <div class="rowtools">${puedeEditar?'<button class="btn" data-act="badd"><i class="fas fa-user-plus"></i> Añadir estudiante</button><button class="btn sec" data-act="bimp"><i class="fas fa-file-import"></i> Importar lista (pegar)</button>':'<span class="tag">Solo consulta · edición restringida</span>'}
+ <div class="fld" style="margin:0"><div class="in"><input id="bsq" placeholder="Buscar…"></div></div><div class="fld" style="margin:0"><div class="in"><select id="bgr"><option value="">Todos los grupos</option>${S.grupos.map(g=>`<option>${esc(g)}</option>`).join('')}</select></div></div></div>
+ <div class="card tw"><table id="btab"><thead><tr><th>Nombre</th><th>Grupo</th><th>Usuario</th><th>Estado</th>${puedeEditar?'<th>Acciones</th>':''}</tr></thead><tbody>
+ ${[...S.estudiantes].sort((a,b)=>(a.grupo||'').localeCompare(b.grupo||'')||(a.nombre||'').localeCompare(b.nombre||'')).map(e=>`<tr data-b="${esc(norm(e.nombre+' '+e.grupo+' '+e.usuario))}" data-g="${esc(e.grupo)}"><td><b>${esc(e.nombre)}</b></td><td>${esc(e.grupo)}</td><td class="mono">${esc(e.usuario)}</td><td><span class="badge ${e.estado==='Activo'?'':'off'}">${esc(e.estado)}</span></td>${puedeEditar?`<td style="white-space:nowrap"><button class="ibtn" data-act="btoggle" data-id="${e.id}" title="Activar/Desactivar"><i class="fas fa-power-off"></i></button><button class="ibtn" data-act="bedit" data-id="${e.id}" title="Editar"><i class="fas fa-pen"></i></button><button class="ibtn" data-act="bdel" data-id="${e.id}" title="Eliminar"><i class="fas fa-trash"></i></button></td>`:''}</tr>`).join('')}
+ </tbody></table></div>`;
 };
 
 BIND.cuentas = () => {
@@ -1462,6 +1480,35 @@ BIND.cuentas = () => {
   search?.addEventListener('input', filter); role?.addEventListener('change', filter);
 };
 /* ---------- diálogos de la base de estudiantes ---------- */
+function dlgExpediente(e){
+ const month=e.fechaLlegadaCampo?String(e.fechaLlegadaCampo).slice(0,7):'';
+ const d=dialog('Expediente de '+esc(e.nombre),`<form id="studentProfileForm"><div class="notice">Los datos de contacto y familia son opcionales. El tiempo misionero se calcula desde el mes y año de llegada al campo.</div>
+ <h4>Información de contacto</h4><div class="grid g2"><div class="fld"><label>Teléfono</label><input id="spPhone" type="tel" maxlength="40" value="${esc(e.telefono||'')}" placeholder="+53…"></div><div class="fld"><label>Correo electrónico personal</label><input id="spEmail" type="email" maxlength="160" value="${esc(e.correoPersonal||'')}" placeholder="correo@ejemplo.com"></div></div>
+ <h4>Servicio misionero</h4><label class="checkline"><input id="spMissionary" type="checkbox" ${e.esMisionero?'checked':''}> Está sirviendo como misionero/a</label>
+ <div class="fld"><label>Campo misionero / lugar de servicio</label><input id="spField" maxlength="180" value="${esc(e.campoMisionero||'')}" placeholder="País, provincia, comunidad o campo"></div>
+ <div class="fld"><label>Mes y año de llegada al campo</label><input id="spStart" type="month" value="${esc(month)}"></div><p class="hint">El tiempo en el campo se actualiza automáticamente al abrir el expediente.</p>
+ <h4>Información familiar</h4><div class="fld"><label>Nombre del cónyuge</label><input id="spSpouse" maxlength="160" value="${esc(e.nombreEsposa||'')}" placeholder="Nombre completo"></div>
+ <div class="fld"><label>Nombres de los hijos</label><textarea id="spChildren" rows="3" maxlength="1200" placeholder="Un nombre por línea">${esc(e.nombresHijos||'')}</textarea></div>
+ <div class="err" id="spErr"></div><button class="btn" type="submit"><i class="fas fa-save"></i> Guardar expediente</button></form>`);
+ $('#studentProfileForm').onsubmit=async ev=>{ev.preventDefault();const btn=$('#studentProfileForm button[type=submit]');btn.disabled=true;try{
+  await API.call('saveEstudiante',{auth:authCod(),est:{id:e.id,nombre:e.nombre,usuario:e.usuario,grupo:e.grupo,estado:e.estado,telefono:$('#spPhone').value.trim(),correoPersonal:$('#spEmail').value.trim(),esMisionero:$('#spMissionary').checked,campoMisionero:$('#spField').value.trim(),fechaLlegadaCampo:$('#spStart').value,nombreEsposa:$('#spSpouse').value.trim(),nombresHijos:$('#spChildren').value.trim()}});
+  d.close();S.estudiantes=await API.call('getEstudiantes',{auth:authCod(),programCode:S.programaActivo});route();toast('Expediente actualizado.');
+ }catch(ex){$('#spErr').textContent=ex.message;btn.disabled=false;}};
+}
+function dlgCambioGrupo(e){
+ const ib=S.programaActivo==='ib';
+ const opts=ib?(S.gruposIB||[]).map(g=>`<option value="${esc(g.id)}">${esc(g.nombre)}</option>`).join(''):[...new Set(S.estudiantes.map(x=>x.grupo).filter(Boolean))].map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('');
+ const groupInput=ib?`<div class="fld"><label>Nuevo grupo IB</label><select id="newStudentGroup" required><option value="">Selecciona el grupo de destino</option>${opts}</select></div>`:`<div class="fld"><label>Nuevo grupo / año</label><input id="newStudentGroup" list="studentGroupOptions" required maxlength="100" placeholder="Ej. 3.er año"><datalist id="studentGroupOptions">${opts}</datalist></div>`;
+ const d=dialog('Cambiar grupo de '+esc(e.nombre),`<form id="changeStudentGroupForm"><div class="notice"><b>Grupo actual:</b> ${esc(e.grupo||'Sin grupo')}<br>El cambio conserva calificaciones, progreso, exámenes e historial académico.</div>${groupInput}<div class="err" id="moveGroupErr"></div><button class="btn" type="submit"><i class="fas fa-arrow-right"></i> Confirmar cambio de grupo</button></form>`);
+ $('#changeStudentGroupForm').onsubmit=async ev=>{ev.preventDefault();const value=$('#newStudentGroup').value.trim();if(!value)return;const group=ib?(S.gruposIB||[]).find(g=>g.id===value):null;const name=ib?group?.nombre:value;if(!name)return;const btn=$('#changeStudentGroupForm button[type=submit]');btn.disabled=true;try{
+  await API.call('changeStudentGroup',{usuario:e.usuario,nuevoGrupo:name,groupId:ib?group.id:''});
+  S.estudiantes=await API.call('getEstudiantes',{auth:authCod(),programCode:S.programaActivo});d.close();route();toast('Grupo actualizado. El historial académico se conservó.');
+ }catch(ex){$('#moveGroupErr').textContent=ex.message;btn.disabled=false;}};
+}
+async function dlgHistorialGrupo(e){
+ try{const history=await API.call('getStudentGroupHistory',{usuario:e.usuario});const rows=history.map(h=>`<tr><td>${esc(h.anterior||'Sin grupo')}</td><td>${esc(h.nuevo)}</td><td>${esc(fmtD(h.fecha))}</td><td>${esc(h.responsable||'')}</td></tr>`).join('');dialog('Historial de grupo · '+esc(e.nombre),`<div class="card tw"><table><thead><tr><th>Grupo anterior</th><th>Grupo nuevo</th><th>Fecha</th><th>Registrado por</th></tr></thead><tbody>${rows||'<tr><td colspan="4">No hay cambios de grupo registrados.</td></tr>'}</tbody></table></div>`);}catch(ex){toast(ex.message);}
+}
+
 function dlgEstudiante(e) {
   const gs = [...new Set(S.estudiantes.map(x => x.grupo))];
   const d = dialog(e ? 'Editar estudiante' : 'Añadir estudiante', `<form id="ef2">
@@ -1692,6 +1739,10 @@ document.addEventListener('click', async e => {
       if (confirm('¿ELIMINAR la asignatura completa? Esta acción no se puede deshacer.')) { await API.call('deleteAsignatura', { auth: authCod(), id: S.asigId }); toast('Asignatura eliminada.'); S.asigId = null; await loadAsigs(); shell(); return nav('asignaturas'); }
       return;
     }
+    if (a === 'basetab') { S.baseTab=t.dataset.tab==='expedientes'?'expedientes':'base'; return route(); }
+    if (a === 'studentprofile') { const student=S.estudiantes.find(x=>x.usuario===t.dataset.user); if(student)return dlgExpediente(student); return; }
+    if (a === 'movegroup') { const student=S.estudiantes.find(x=>x.usuario===t.dataset.user); if(student)return dlgCambioGrupo(student); return; }
+    if (a === 'grouphistory') { const student=S.estudiantes.find(x=>x.usuario===t.dataset.user); if(student)return dlgHistorialGrupo(student); return; }
     if (a === 'badd') return dlgEstudiante(null);
     if (a === 'bimp') return dlgImportar();
     if (a === 'bedit') return dlgEstudiante(S.estudiantes.find(x => x.id === id));
@@ -1720,6 +1771,12 @@ document.addEventListener('click', async e => {
   } catch (ex) { toast(ex.message); }
 });
 
+BIND.base=()=>{
+ const search=$('#bsq'),group=$('#bgr');
+ const filter=()=>{const q=norm(search?.value||''),g=group?.value||'';$('#btab tbody tr').forEach(row=>{row.hidden=!(row.dataset.b.includes(q)&&(!g||row.dataset.g===g));});};
+ search?.addEventListener('input',filter);group?.addEventListener('change',filter);
+ $('#expSearch')?.addEventListener('input',ev=>{S.expedienteSearch=ev.target.value;const pos=ev.target.selectionStart;$('#view').innerHTML=VIEW.base();const field=$('#expSearch');field?.focus();field?.setSelectionRange(pos,pos);});
+};
 /* ---------- binds por vista ---------- */
 BIND.anuncios = () => {
   const f = $('#af2'); if (!f) return;
