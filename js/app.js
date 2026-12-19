@@ -1459,12 +1459,12 @@ VIEW.base = () => {
   const q=norm(S.expedienteSearch||'');
   const filtered=[...S.estudiantes].filter(e=>!q||norm([e.nombre,e.usuario,e.grupo,e.campoMisionero,e.telefono,e.correoPersonal].join(' ')).includes(q)).sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||''));
   return `<div class="ph"><h2>Expedientes de estudiantes</h2><p>Información de contacto, familia y servicio misionero · ${S.estudiantes.length} expedientes.</p></div>${tabs}
-  <div class="rowtools"><div class="fld" style="margin:0;flex:1 1 260px"><input id="expSearch" value="${esc(S.expedienteSearch||'')}" placeholder="Buscar por nombre, grupo o campo misionero…"></div></div>
+  <div class="rowtools"><div class="fld" style="margin:0;flex:1 1 260px"><input id="expSearch" type="search" autocomplete="off" value="${esc(S.expedienteSearch||'')}" placeholder="Buscar por nombre, grupo o campo misionero…"></div>${puedeEditar?'<button class="btn" data-act="bulkgroup"><i class="fas fa-people-arrows-left-right"></i> Pasar un grupo de año</button>':''}</div>
   <div class="expediente-grid">${filtered.map(e=>`<article class="card expediente-card" data-exp="${esc(norm([e.nombre,e.usuario,e.grupo,e.campoMisionero,e.telefono,e.correoPersonal].join(' ')))}"><div class="exp-head"><div class="av">${esc(inicial(e.nombre))}</div><div><h3>${esc(e.nombre)}</h3><p>${esc(e.grupo||'Sin grupo')} · <span class="mono">${esc(e.usuario)}</span></p></div></div>
   <div class="exp-section"><b><i class="fas fa-address-card"></i> Contacto</b><p>${e.telefono?'<i class="fas fa-phone"></i> '+esc(e.telefono):'Teléfono no registrado'}</p><p>${e.correoPersonal?'<i class="fas fa-envelope"></i> '+esc(e.correoPersonal):'Correo personal no registrado'}</p></div>
-  <div class="exp-section"><b><i class="fas fa-globe-americas"></i> Servicio misionero</b>${e.esMisionero?`<p><strong>${esc(e.campoMisionero||'Campo no especificado')}</strong></p><p>Llegada: ${e.fechaLlegadaCampo?esc(new Date(e.fechaLlegadaCampo+'T12:00:00').toLocaleDateString('es',{month:'long',year:'numeric'})):'Sin fecha registrada'}</p><span class="exp-duration">${esc(tiempoEnCampo(e.fechaLlegadaCampo))} en el campo</span>`:'<p>No registrado como misionero.</p>'}</div>
+  <div class="exp-section"><b><i class="fas fa-globe-americas"></i> Campo misionero</b><p><strong>${esc(e.campoMisionero||'Campo pendiente de registrar')}</strong></p><p>Llegada: ${e.fechaLlegadaCampo?esc(new Date(e.fechaLlegadaCampo+'T12:00:00').toLocaleDateString('es',{month:'long',year:'numeric'})):'Fecha pendiente de registrar'}</p><span class="exp-duration">${esc(tiempoEnCampo(e.fechaLlegadaCampo))} en el campo</span></div>
   <div class="exp-section"><b><i class="fas fa-house-user"></i> Familia</b><p>Cónyuge: ${esc(e.nombreEsposa||'No registrado')}</p><p>Hijos: ${esc(e.nombresHijos||'No registrados')}</p></div>
-  <div class="exp-actions">${puedeEditar?`<button class="btn sm" data-act="studentprofile" data-user="${esc(e.usuario)}"><i class="fas fa-pen"></i> Editar expediente</button><button class="btn sec sm" data-act="movegroup" data-user="${esc(e.usuario)}"><i class="fas fa-arrow-up-right-dots"></i> Cambiar grupo/año</button>`:'<span class="tag">Solo consulta</span>'}<button class="btn ghost sm" data-act="grouphistory" data-user="${esc(e.usuario)}"><i class="fas fa-clock-rotate-left"></i> Historial de grupo</button></div></article>`).join('')||'<div class="empty">No hay expedientes que coincidan con la búsqueda.</div>'}</div>`;
+  <div class="exp-actions">${puedeEditar?`<button class="btn sm" data-act="studentprofile" data-user="${esc(e.usuario)}"><i class="fas fa-pen"></i> Editar expediente</button>`:'<span class="tag">Solo consulta</span>'}<button class="btn ghost sm" data-act="grouphistory" data-user="${esc(e.usuario)}"><i class="fas fa-clock-rotate-left"></i> Historial de grupo</button></div></article>`).join('')||'<div class="empty">No hay expedientes que coincidan con la búsqueda.</div>'}</div>`;
  }
  return `<div class="ph"><h2>Base de datos de estudiantes</h2><p>${S.estudiantes.length} registros · gestión centralizada de cuentas y matrículas.</p></div>${tabs}
  <div class="rowtools">${puedeEditar?'<button class="btn" data-act="badd"><i class="fas fa-user-plus"></i> Añadir estudiante</button><button class="btn sec" data-act="bimp"><i class="fas fa-file-import"></i> Importar lista (pegar)</button>':'<span class="tag">Solo consulta · edición restringida</span>'}
@@ -1484,27 +1484,31 @@ function dlgExpediente(e){
  const month=e.fechaLlegadaCampo?String(e.fechaLlegadaCampo).slice(0,7):'';
  const d=dialog('Expediente de '+esc(e.nombre),`<form id="studentProfileForm"><div class="notice">Los datos de contacto y familia son opcionales. El tiempo misionero se calcula desde el mes y año de llegada al campo.</div>
  <h4>Información de contacto</h4><div class="grid g2"><div class="fld"><label>Teléfono</label><input id="spPhone" type="tel" maxlength="40" value="${esc(e.telefono||'')}" placeholder="+53…"></div><div class="fld"><label>Correo electrónico personal</label><input id="spEmail" type="email" maxlength="160" value="${esc(e.correoPersonal||'')}" placeholder="correo@ejemplo.com"></div></div>
- <h4>Servicio misionero</h4><label class="checkline"><input id="spMissionary" type="checkbox" ${e.esMisionero?'checked':''}> Está sirviendo como misionero/a</label>
- <div class="fld"><label>Campo misionero / lugar de servicio</label><input id="spField" maxlength="180" value="${esc(e.campoMisionero||'')}" placeholder="País, provincia, comunidad o campo"></div>
- <div class="fld"><label>Mes y año de llegada al campo</label><input id="spStart" type="month" value="${esc(month)}"></div><p class="hint">El tiempo en el campo se actualiza automáticamente al abrir el expediente.</p>
+ <h4>Servicio misionero</h4><div class="notice">Todos los seminaristas realizan trabajo misionero. Registra dónde sirven y desde cuándo están en ese campo.</div>
+ <div class="fld"><label>Nombre del campo misionero</label><input id="spField" maxlength="180" value="${esc(e.campoMisionero||'')}" placeholder="Nombre de la iglesia, comunidad o campo misionero"></div>
+ <div class="fld"><label>Fecha de llegada al campo (mes y año)</label><input id="spStart" type="month" value="${esc(month)}"></div><p class="hint">El tiempo se calcula a partir de la fecha registrada. Si no conoces la fecha, déjala vacía.</p>
  <h4>Información familiar</h4><div class="fld"><label>Nombre del cónyuge</label><input id="spSpouse" maxlength="160" value="${esc(e.nombreEsposa||'')}" placeholder="Nombre completo"></div>
  <div class="fld"><label>Nombres de los hijos</label><textarea id="spChildren" rows="3" maxlength="1200" placeholder="Un nombre por línea">${esc(e.nombresHijos||'')}</textarea></div>
  <div class="err" id="spErr"></div><button class="btn" type="submit"><i class="fas fa-save"></i> Guardar expediente</button></form>`);
  $('#spMissionary').addEventListener('change',()=>{if($('#spMissionary').checked&&!$('#spStart').value){const n=new Date();$('#spStart').value=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');}});
  $('#studentProfileForm').onsubmit=async ev=>{ev.preventDefault();const btn=$('#studentProfileForm button[type=submit]');btn.disabled=true;try{
-  await API.call('saveEstudiante',{auth:authCod(),est:{id:e.id,nombre:e.nombre,usuario:e.usuario,grupo:e.grupo,estado:e.estado,telefono:$('#spPhone').value.trim(),correoPersonal:$('#spEmail').value.trim(),esMisionero:$('#spMissionary').checked,campoMisionero:$('#spField').value.trim(),fechaLlegadaCampo:$('#spStart').value,nombreEsposa:$('#spSpouse').value.trim(),nombresHijos:$('#spChildren').value.trim()}});
+  await API.call('saveEstudiante',{auth:authCod(),est:{id:e.id,nombre:e.nombre,usuario:e.usuario,grupo:e.grupo,estado:e.estado,telefono:$('#spPhone').value.trim(),correoPersonal:$('#spEmail').value.trim(),esMisionero:true,campoMisionero:$('#spField').value.trim(),fechaLlegadaCampo:$('#spStart').value,nombreEsposa:$('#spSpouse').value.trim(),nombresHijos:$('#spChildren').value.trim()}});
   d.close();S.estudiantes=await API.call('getEstudiantes',{auth:authCod(),programCode:S.programaActivo});route();toast('Expediente actualizado.');
  }catch(ex){$('#spErr').textContent=ex.message;btn.disabled=false;}};
 }
-function dlgCambioGrupo(e){
+function dlgCambioGrupoGrupal(){
  const ib=S.programaActivo==='ib';
- const opts=ib?(S.gruposIB||[]).map(g=>`<option value="${esc(g.id)}">${esc(g.nombre)}</option>`).join(''):[...new Set(S.estudiantes.map(x=>x.grupo).filter(Boolean))].map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('');
- const groupInput=ib?`<div class="fld"><label>Nuevo grupo IB</label><select id="newStudentGroup" required><option value="">Selecciona el grupo de destino</option>${opts}</select></div>`:`<div class="fld"><label>Nuevo grupo / año</label><input id="newStudentGroup" list="studentGroupOptions" required maxlength="100" placeholder="Ej. 3.er año"><datalist id="studentGroupOptions">${opts}</datalist></div>`;
- const d=dialog('Cambiar grupo de '+esc(e.nombre),`<form id="changeStudentGroupForm"><div class="notice"><b>Grupo actual:</b> ${esc(e.grupo||'Sin grupo')}<br>El cambio conserva calificaciones, progreso, exámenes e historial académico.</div>${groupInput}<div class="err" id="moveGroupErr"></div><button class="btn" type="submit"><i class="fas fa-arrow-right"></i> Confirmar cambio de grupo</button></form>`);
- $('#changeStudentGroupForm').onsubmit=async ev=>{ev.preventDefault();const value=$('#newStudentGroup').value.trim();if(!value)return;const group=ib?(S.gruposIB||[]).find(g=>g.id===value):null;const name=ib?group?.nombre:value;if(!name)return;const btn=$('#changeStudentGroupForm button[type=submit]');btn.disabled=true;try{
-  await API.call('changeStudentGroup',{usuario:e.usuario,nuevoGrupo:name,groupId:ib?group.id:''});
-  S.estudiantes=await API.call('getEstudiantes',{auth:authCod(),programCode:S.programaActivo});d.close();route();toast('Grupo actualizado. El historial académico se conservó.');
- }catch(ex){$('#moveGroupErr').textContent=ex.message;btn.disabled=false;}};
+ const groups=ib?(S.gruposIB||[]):[...new Set(S.estudiantes.map(x=>x.grupo).filter(Boolean))].map(nombre=>({id:nombre,nombre}));
+ const options=groups.map(g=>{const total=S.estudiantes.filter(s=>s.grupo===g.nombre).length;return `<option value="${esc(g.id)}">${esc(g.nombre)} · ${total} seminarista(s)</option>`;}).join('');
+ const targets=groups.map(g=>`<option value="${esc(g.id)}">${esc(g.nombre)}</option>`).join('');
+ const d=dialog('Promover un grupo completo',`<form id="bulkGroupForm"><div class="notice">Se trasladarán todos los seminaristas del grupo de origen. Se conservarán calificaciones, exámenes, progreso y matrículas; el movimiento quedará registrado en cada expediente.</div>
+ <div class="fld"><label>Grupo de origen</label><select id="bulkSource" required><option value="">Selecciona el grupo</option>${options}</select></div>
+ <div class="fld"><label>Nuevo grupo / año</label>${ib?`<select id="bulkTarget" required><option value="">Selecciona el destino</option>${targets}</select>`:`<input id="bulkTarget" list="bulkTargetOptions" required maxlength="100" placeholder="Ej. 3.er año"><datalist id="bulkTargetOptions">${targets}</datalist>`}</div>
+ <p id="bulkGroupCount" class="hint">Selecciona el grupo de origen.</p><div class="err" id="bulkGroupErr"></div><button class="btn" type="submit"><i class="fas fa-people-arrows-left-right"></i> Promover grupo completo</button></form>`);
+ $('#bulkSource').onchange=()=>{const g=groups.find(x=>x.id===$('#bulkSource').value);$('#bulkGroupCount').textContent=g?`Se trasladarán ${S.estudiantes.filter(s=>s.grupo===g.nombre).length} seminarista(s) de «${g.nombre}».`:'Selecciona el grupo de origen.';};
+ $('#bulkGroupForm').onsubmit=async ev=>{ev.preventDefault();const source=groups.find(g=>g.id===$('#bulkSource').value);const chosen=$('#bulkTarget').value.trim();const target=ib?groups.find(g=>g.id===chosen):null;const targetName=ib?target?.nombre:chosen;if(!source||!targetName)return;if((ib&&source.id===target?.id)||(!ib&&source.nombre===targetName)){$('#bulkGroupErr').textContent='El grupo de origen y destino deben ser distintos.';return;}
+ const total=S.estudiantes.filter(s=>s.grupo===source.nombre).length;if(!total){$('#bulkGroupErr').textContent='El grupo no tiene seminaristas.';return;}if(!confirm(`¿Promover a los ${total} seminarista(s) de «${source.nombre}» a «${targetName}»?`))return;
+ const btn=$('#bulkGroupForm button[type=submit]');btn.disabled=true;try{const result=await API.call('changeStudentGroupBulk',{programCode:S.programaActivo,sourceGroup:source.nombre,sourceGroupId:ib?source.id:'',nuevoGrupo:targetName,groupId:ib?target.id:''});d.close();S.estudiantes=await API.call('getEstudiantes',{auth:authCod(),programCode:S.programaActivo});route();toast(`Promoción completada: ${result.movidos} seminarista(s).`);}catch(ex){$('#bulkGroupErr').textContent=ex.message;btn.disabled=false;}};
 }
 async function dlgHistorialGrupo(e){
  try{const history=await API.call('getStudentGroupHistory',{usuario:e.usuario});const rows=history.map(h=>`<tr><td>${esc(h.anterior||'Sin grupo')}</td><td>${esc(h.nuevo)}</td><td>${esc(fmtD(h.fecha))}</td><td>${esc(h.responsable||'')}</td></tr>`).join('');dialog('Historial de grupo · '+esc(e.nombre),`<div class="card tw"><table><thead><tr><th>Grupo anterior</th><th>Grupo nuevo</th><th>Fecha</th><th>Registrado por</th></tr></thead><tbody>${rows||'<tr><td colspan="4">No hay cambios de grupo registrados.</td></tr>'}</tbody></table></div>`);}catch(ex){toast(ex.message);}
@@ -1742,7 +1746,7 @@ document.addEventListener('click', async e => {
     }
     if (a === 'basetab') { S.baseTab=t.dataset.tab==='expedientes'?'expedientes':'base'; return route(); }
     if (a === 'studentprofile') { const student=S.estudiantes.find(x=>x.usuario===t.dataset.user); if(student)return dlgExpediente(student); return; }
-    if (a === 'movegroup') { const student=S.estudiantes.find(x=>x.usuario===t.dataset.user); if(student)return dlgCambioGrupo(student); return; }
+    if (a === 'bulkgroup') return dlgCambioGrupoGrupal();
     if (a === 'grouphistory') { const student=S.estudiantes.find(x=>x.usuario===t.dataset.user); if(student)return dlgHistorialGrupo(student); return; }
     if (a === 'badd') return dlgEstudiante(null);
     if (a === 'bimp') return dlgImportar();
@@ -1824,8 +1828,10 @@ BIND.ajustes = () => {
 };
 BIND.base = () => {
   const q = $('#bsq'), g = $('#bgr');
-  const filt = () => { const s = norm(q?.value || ''), gr = g?.value || ''; $$('#btab tbody tr').forEach(tr => tr.style.display = (!s || tr.dataset.b.includes(s)) && (!gr || tr.dataset.g === gr) ? '' : 'none'); };
+  const filt = () => { const s = norm(q?.value || ''), gr = g?.value || ''; $('#btab tbody tr').forEach(tr => tr.style.display = (!s || tr.dataset.b.includes(s)) && (!gr || tr.dataset.g === gr) ? '' : 'none'); };
   q && (q.oninput = filt); g && (g.onchange = filt);
+  const exp=$('#expSearch');
+  if(exp) exp.oninput=()=>{const value=norm(exp.value);S.expedienteSearch=exp.value;$('[data-exp]').forEach(card=>{card.hidden=!!value&&!norm(card.dataset.exp||'').includes(value);});};
 };
 
 BIND.evaluaciones = () => {
