@@ -1456,13 +1456,14 @@ VIEW.base = () => {
  const puedeEditar=rol()!=='rector';
  const tabs='<div class="tabs base-tabs"><button type="button" class="'+(S.baseTab!=='expedientes'?'on':'')+'" data-act="basetab" data-tab="base"><i class="fas fa-users"></i> Base de estudiantes</button><button type="button" class="'+(S.baseTab==='expedientes'?'on':'')+'" data-act="basetab" data-tab="expedientes"><i class="fas fa-folder-open"></i> Expedientes</button></div>';
  if(S.baseTab==='expedientes'){
+  const ib=S.programaActivo==='ib';
   const q=norm(S.expedienteSearch||'');
-  const filtered=[...S.estudiantes].filter(e=>!q||norm([e.nombre,e.usuario,e.grupo,e.campoMisionero,e.telefono,e.correoPersonal].join(' ')).includes(q)).sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||''));
-  return `<div class="ph"><h2>Expedientes de estudiantes</h2><p>Información de contacto, familia y servicio misionero · ${S.estudiantes.length} expedientes.</p></div>${tabs}
-  <div class="rowtools"><div class="fld" style="margin:0;flex:1 1 260px"><input id="expSearch" type="search" autocomplete="off" value="${esc(S.expedienteSearch||'')}" placeholder="Buscar por nombre, grupo o campo misionero…"></div>${puedeEditar?'<button class="btn" data-act="bulkgroup"><i class="fas fa-people-arrows-left-right"></i> Pasar un grupo de año</button>':''}</div>
-  <div class="expediente-grid">${filtered.map(e=>`<article class="card expediente-card" data-exp="${esc(norm([e.nombre,e.usuario,e.grupo,e.campoMisionero,e.telefono,e.correoPersonal].join(' ')))}"><div class="exp-head"><div class="av">${esc(inicial(e.nombre))}</div><div><h3>${esc(e.nombre)}</h3><p>${esc(e.grupo||'Sin grupo')} · <span class="mono">${esc(e.usuario)}</span></p></div></div>
+  const filtered=[...S.estudiantes].filter(e=>!q||norm([e.nombre,e.usuario,e.grupo,e.campoMisionero,e.areaLiderazgo,e.telefono,e.correoPersonal].join(' ')).includes(q)).sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||''));
+  return `<div class="ph"><h2>Expedientes de estudiantes</h2><p>Información de contacto, familia y ${ib?'área de liderazgo':'servicio misionero'} · ${S.estudiantes.length} expedientes.</p></div>${tabs}
+  <div class="rowtools"><div class="fld" style="margin:0;flex:1 1 260px"><input id="expSearch" type="search" autocomplete="off" value="${esc(S.expedienteSearch||'')}" placeholder="Buscar por nombre, grupo o ${ib?'área de liderazgo':'campo misionero'}…"></div>${puedeEditar?'<button class="btn" data-act="bulkgroup"><i class="fas fa-people-arrows-left-right"></i> Pasar un grupo de año</button>':''}</div>
+  <div class="expediente-grid">${filtered.map(e=>`<article class="card expediente-card" data-exp="${esc(norm([e.nombre,e.usuario,e.grupo,e.campoMisionero,e.areaLiderazgo,e.telefono,e.correoPersonal].join(' ')))}"><div class="exp-head"><div class="av">${esc(inicial(e.nombre))}</div><div><h3>${esc(e.nombre)}</h3><p>${esc(e.grupo||'Sin grupo')} · <span class="mono">${esc(e.usuario)}</span></p></div></div>
   <div class="exp-section"><b><i class="fas fa-address-card"></i> Contacto</b><p>${e.telefono?'<i class="fas fa-phone"></i> '+esc(e.telefono):'Teléfono no registrado'}</p><p>${e.correoPersonal?'<i class="fas fa-envelope"></i> '+esc(e.correoPersonal):'Correo personal no registrado'}</p></div>
-  <div class="exp-section"><b><i class="fas fa-globe-americas"></i> Campo misionero</b><p><strong>${esc(e.campoMisionero||'Campo pendiente de registrar')}</strong></p><p>Llegada: ${e.fechaLlegadaCampo?esc(new Date(e.fechaLlegadaCampo+'T12:00:00').toLocaleDateString('es',{month:'long',year:'numeric'})):'Fecha pendiente de registrar'}</p><span class="exp-duration">${esc(tiempoEnCampo(e.fechaLlegadaCampo))} en el campo</span></div>
+  ${ib?`<div class="exp-section"><b><i class="fas fa-compass"></i> Área de liderazgo</b><p><strong>${esc(e.areaLiderazgo||'Área pendiente de registrar')}</strong></p></div>`:`<div class="exp-section"><b><i class="fas fa-globe-americas"></i> Campo misionero</b><p><strong>${esc(e.campoMisionero||'Campo pendiente de registrar')}</strong></p><p>Llegada: ${e.fechaLlegadaCampo?esc(new Date(e.fechaLlegadaCampo+'T12:00:00').toLocaleDateString('es',{month:'long',year:'numeric'})):'Fecha pendiente de registrar'}</p><span class="exp-duration">${esc(tiempoEnCampo(e.fechaLlegadaCampo))} en el campo</span></div>`}
   <div class="exp-section"><b><i class="fas fa-house-user"></i> Familia</b><p>Cónyuge: ${esc(e.nombreEsposa||'No registrado')}</p><p>Hijos: ${esc(e.nombresHijos||'No registrados')}</p></div>
   <div class="exp-actions">${puedeEditar?`<button class="btn sm" data-act="studentprofile" data-user="${esc(e.usuario)}"><i class="fas fa-pen"></i> Editar expediente</button>`:'<span class="tag">Solo consulta</span>'}<button class="btn ghost sm" data-act="grouphistory" data-user="${esc(e.usuario)}"><i class="fas fa-clock-rotate-left"></i> Historial de grupo</button></div></article>`).join('')||'<div class="empty">No hay expedientes que coincidan con la búsqueda.</div>'}</div>`;
  }
@@ -1481,18 +1482,22 @@ BIND.cuentas = () => {
 };
 /* ---------- diálogos de la base de estudiantes ---------- */
 function dlgExpediente(e){
+ const ib=S.programaActivo==='ib';
  const month=e.fechaLlegadaCampo?String(e.fechaLlegadaCampo).slice(0,7):'';
- const d=dialog('Expediente de '+esc(e.nombre),`<form id="studentProfileForm"><div class="notice">Los datos de contacto y familia son opcionales. El tiempo misionero se calcula desde el mes y año de llegada al campo.</div>
+ const d=dialog('Expediente de '+esc(e.nombre),`<form id="studentProfileForm"><div class="notice">Los datos de contacto y familia son opcionales. ${ib?'Registra el área de liderazgo en la que sirve o se desarrolla el seminarista.':'El tiempo misionero se calcula desde el mes y año de llegada al campo.'}</div>
  <h4>Información de contacto</h4><div class="grid g2"><div class="fld"><label>Teléfono</label><input id="spPhone" type="tel" maxlength="40" value="${esc(e.telefono||'')}" placeholder="+53…"></div><div class="fld"><label>Correo electrónico personal</label><input id="spEmail" type="email" maxlength="160" value="${esc(e.correoPersonal||'')}" placeholder="correo@ejemplo.com"></div></div>
- <h4>Servicio misionero</h4><div class="notice">Todos los seminaristas realizan trabajo misionero. Registra dónde sirven y desde cuándo están en ese campo.</div>
+ ${ib?`<h4>Área de liderazgo</h4><div class="fld"><label>Área de liderazgo</label><input id="spLeadership" maxlength="180" value="${esc(e.areaLiderazgo||'')}" placeholder="Ej. Pastoral, enseñanza, evangelismo, administración…"></div>`:`<h4>Servicio misionero</h4><div class="notice">Todos los seminaristas realizan trabajo misionero. Registra dónde sirven y desde cuándo están en ese campo.</div>
  <div class="fld"><label>Nombre del campo misionero</label><input id="spField" maxlength="180" value="${esc(e.campoMisionero||'')}" placeholder="Nombre de la iglesia, comunidad o campo misionero"></div>
- <div class="fld"><label>Fecha de llegada al campo (mes y año)</label><input id="spStart" type="month" value="${esc(month)}"></div><p class="hint">El tiempo se calcula a partir de la fecha registrada. Si no conoces la fecha, déjala vacía.</p>
+ <div class="fld"><label>Fecha de llegada al campo (mes y año)</label><input id="spStart" type="month" value="${esc(month)}"></div><p class="hint">El tiempo se calcula a partir de la fecha registrada. Si no conoces la fecha, déjala vacía.</p>`}
  <h4>Información familiar</h4><div class="fld"><label>Nombre del cónyuge</label><input id="spSpouse" maxlength="160" value="${esc(e.nombreEsposa||'')}" placeholder="Nombre completo"></div>
  <div class="fld"><label>Nombres de los hijos</label><textarea id="spChildren" rows="3" maxlength="1200" placeholder="Un nombre por línea">${esc(e.nombresHijos||'')}</textarea></div>
  <div class="err" id="spErr"></div><button class="btn" type="submit"><i class="fas fa-save"></i> Guardar expediente</button></form>`);
 
  $('#studentProfileForm').onsubmit=async ev=>{ev.preventDefault();const btn=$('#studentProfileForm button[type=submit]');btn.disabled=true;try{
-  await API.call('saveEstudiante',{auth:authCod(),est:{id:e.id,nombre:e.nombre,usuario:e.usuario,grupo:e.grupo,estado:e.estado,telefono:$('#spPhone').value.trim(),correoPersonal:$('#spEmail').value.trim(),esMisionero:true,campoMisionero:$('#spField').value.trim(),fechaLlegadaCampo:$('#spStart').value,nombreEsposa:$('#spSpouse').value.trim(),nombresHijos:$('#spChildren').value.trim()}});
+  const profile={id:e.id,nombre:e.nombre,usuario:e.usuario,grupo:e.grupo,estado:e.estado,telefono:$('#spPhone').value.trim(),correoPersonal:$('#spEmail').value.trim(),nombreEsposa:$('#spSpouse').value.trim(),nombresHijos:$('#spChildren').value.trim()};
+  if(ib)profile.areaLiderazgo=$('#spLeadership').value.trim();
+  else {profile.esMisionero=true;profile.campoMisionero=$('#spField').value.trim();profile.fechaLlegadaCampo=$('#spStart').value;}
+  await API.call('saveEstudiante',{auth:authCod(),est:profile});
   d.close();S.estudiantes=await API.call('getEstudiantes',{auth:authCod(),programCode:S.programaActivo});route();toast('Expediente actualizado.');
  }catch(ex){$('#spErr').textContent=ex.message;btn.disabled=false;}};
 }
