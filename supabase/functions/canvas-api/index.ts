@@ -209,7 +209,7 @@ async function enrolled(u: any, sid: string) {
   } else await subjectAccess(u, sid);
 }
 const mapUser = (u: any) => ({ id: u.id, nombre: u.full_name, usuario: u.username, grupo: u.group_name || "", estado: u.status, email: u.email || "", rol: u.role });
-const mapStudentProfile = (u: any) => ({ ...mapUser(u), telefono: u.phone || "", correoPersonal: u.personal_email || "", esMisionero: true, campoMisionero: u.mission_field || "", fechaLlegadaCampo: u.mission_start_date || "", nombreEsposa: u.spouse_name || "", nombresHijos: u.children_names || "", registrado: u.created_at || "" });
+const mapStudentProfile = (u: any) => ({ ...mapUser(u), telefono: u.phone || "", correoPersonal: u.personal_email || "", esMisionero: true, campoMisionero: u.mission_field || "", fechaLlegadaCampo: u.mission_start_date || "", areaLiderazgo: u.leadership_area || "", nombreEsposa: u.spouse_name || "", nombresHijos: u.children_names || "", registrado: u.created_at || "" });
 const mapSubject = (a: any) => ({ id: a.id, nombre: a.name, descripcion: a.description, color: a.color, profesor: a.professor_username || "", profesorNombre: [a.professor_name, a.professor2_name].filter(Boolean).join(" · "), segundoProfesor: a.professor2_username || "", segundoProfesorNombre: a.professor2_name || "", profesoresNombres: [a.professor_name, a.professor2_name].filter(Boolean).join(" · "), chatAbierto: a.chat_open ? "Si" : "No", creada: a.created_at });
 const mapModule = (m: any) => ({ id: m.id, asignaturaId: m.subject_id, titulo: m.title, icono: m.icon, tipo: m.kind, contenido: m.content, orden: m.sort_order, visible: m.visible });
 const mapExam = (e: any) => ({ id: e.id, asignaturaId: e.subject_id, titulo: e.title, descripcion: e.description, visible: e.visible, permitirReintento: !!e.allow_retake, tiempoLimiteMinutos: e.time_limit_minutes == null ? null : Number(e.time_limit_minutes), creado: e.created_at });
@@ -587,9 +587,13 @@ async function handle(action: string, p: any, u: any) {
       if (!clean(e.nombre) || !clean(e.usuario)) fail("Nombre y usuario son obligatorios.");
       const existing = await one("app_users", q => q.eq("username", clean(e.usuario).toLowerCase()));
       const data: any = { full_name: e.nombre, username: clean(e.usuario).toLowerCase(), group_name: e.grupo || "1.er año", status: e.estado || "Activo", role: "estudiante" };
-      if (["telefono","correoPersonal","esMisionero","campoMisionero","fechaLlegadaCampo","nombreEsposa","nombresHijos"].some(k => Object.prototype.hasOwnProperty.call(e,k))) {
-        data.phone = clean(e.telefono); data.personal_email = clean(e.correoPersonal); data.is_missionary = true;
-        data.mission_field = clean(e.campoMisionero); data.mission_start_date = clean(e.fechaLlegadaCampo) ? clean(e.fechaLlegadaCampo) + "-01" : null;
+      if (["telefono","correoPersonal","esMisionero","campoMisionero","fechaLlegadaCampo","areaLiderazgo","nombreEsposa","nombresHijos"].some(k => Object.prototype.hasOwnProperty.call(e,k))) {
+        data.phone = clean(e.telefono); data.personal_email = clean(e.correoPersonal);
+        if (Object.prototype.hasOwnProperty.call(e,"areaLiderazgo")) data.leadership_area = clean(e.areaLiderazgo);
+        if (Object.prototype.hasOwnProperty.call(e,"esMisionero") || Object.prototype.hasOwnProperty.call(e,"campoMisionero") || Object.prototype.hasOwnProperty.call(e,"fechaLlegadaCampo")) {
+          data.is_missionary = true; data.mission_field = clean(e.campoMisionero);
+          data.mission_start_date = clean(e.fechaLlegadaCampo) ? clean(e.fechaLlegadaCampo) + "-01" : null;
+        }
         data.spouse_name = clean(e.nombreEsposa); data.children_names = clean(e.nombresHijos);
       }
       if (clean(e.clave)) data.password_hash = await hashPassword(e.clave);
@@ -1315,7 +1319,7 @@ async function handle(action: string, p: any, u: any) {
           evaluations.push({titulo:it.title,nota:score===null?null:Math.round(score*100)/100,puntos:Math.round(points*100)/100,peso:Number(it.weight_points||0)});
         }
         const final=await one("subject_grade_final_records",q=>q.eq("subject_id",s.id).eq("student_username",username));
-        result.push({asignatura:s.name,asigId:s.id,estado:"Cursada",evaluaciones:evaluations,notaCurso:Math.round(earned*100)/100,notaCursoRegistrada:final?.course_final_score??null,pesoConfigurado:weight,notaExamenFinal:final?.final_exam_score??null,convocatoria:final?.convocatoria??null,fechaExamen:final?.exam_date??null});
+        result.push({asignatura:s.name,asigId:s.id,estado:"Cursada",evaluaciones:evaluations,notaCurso:Math.round(earned*100)/100,notaCursoRegistrada:final?.course_final_score==null?null:(Number(final.course_final_score)>=0&&Number(final.course_final_score)<=1?Number(final.course_final_score)*100:Number(final.course_final_score)),pesoConfigurado:weight,notaExamenFinal:final?.final_exam_score==null?null:(Number(final.final_exam_score)>=0&&Number(final.final_exam_score)<=1?Number(final.final_exam_score)*100:Number(final.final_exam_score)),convocatoria:final?.convocatoria??null,fechaExamen:final?.exam_date??null});
       }
       if(!result.length)fail("No tienes acceso al expediente de este estudiante o no hay asignaturas cursadas disponibles.");
       return {estudiante:{nombre:student.full_name,usuario:student.username,grupo:student.group_name||"",programa:student.program_code},asignaturas:result};
