@@ -1460,7 +1460,7 @@ VIEW.base = () => {
   const filtered=[...S.estudiantes].filter(e=>!q||norm([e.nombre,e.usuario,e.grupo,e.campoMisionero,e.telefono,e.correoPersonal].join(' ')).includes(q)).sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||''));
   return `<div class="ph"><h2>Expedientes de estudiantes</h2><p>Información de contacto, familia y servicio misionero · ${S.estudiantes.length} expedientes.</p></div>${tabs}
   <div class="rowtools"><div class="fld" style="margin:0;flex:1 1 260px"><input id="expSearch" value="${esc(S.expedienteSearch||'')}" placeholder="Buscar por nombre, grupo o campo misionero…"></div></div>
-  <div class="expediente-grid">${filtered.map(e=>`<article class="card expediente-card"><div class="exp-head"><div class="av">${esc(inicial(e.nombre))}</div><div><h3>${esc(e.nombre)}</h3><p>${esc(e.grupo||'Sin grupo')} · <span class="mono">${esc(e.usuario)}</span></p></div></div>
+  <div class="expediente-grid">${filtered.map(e=>`<article class="card expediente-card" data-exp="${esc(norm([e.nombre,e.usuario,e.grupo,e.campoMisionero,e.telefono,e.correoPersonal].join(' ')))}"><div class="exp-head"><div class="av">${esc(inicial(e.nombre))}</div><div><h3>${esc(e.nombre)}</h3><p>${esc(e.grupo||'Sin grupo')} · <span class="mono">${esc(e.usuario)}</span></p></div></div>
   <div class="exp-section"><b><i class="fas fa-address-card"></i> Contacto</b><p>${e.telefono?'<i class="fas fa-phone"></i> '+esc(e.telefono):'Teléfono no registrado'}</p><p>${e.correoPersonal?'<i class="fas fa-envelope"></i> '+esc(e.correoPersonal):'Correo personal no registrado'}</p></div>
   <div class="exp-section"><b><i class="fas fa-globe-americas"></i> Servicio misionero</b>${e.esMisionero?`<p><strong>${esc(e.campoMisionero||'Campo no especificado')}</strong></p><p>Llegada: ${e.fechaLlegadaCampo?esc(new Date(e.fechaLlegadaCampo+'T12:00:00').toLocaleDateString('es',{month:'long',year:'numeric'})):'Sin fecha registrada'}</p><span class="exp-duration">${esc(tiempoEnCampo(e.fechaLlegadaCampo))} en el campo</span>`:'<p>No registrado como misionero.</p>'}</div>
   <div class="exp-section"><b><i class="fas fa-house-user"></i> Familia</b><p>Cónyuge: ${esc(e.nombreEsposa||'No registrado')}</p><p>Hijos: ${esc(e.nombresHijos||'No registrados')}</p></div>
@@ -1776,7 +1776,7 @@ BIND.base=()=>{
  const search=$('#bsq'),group=$('#bgr');
  const filter=()=>{const q=norm(search?.value||''),g=group?.value||'';$('#btab tbody tr').forEach(row=>{row.hidden=!(row.dataset.b.includes(q)&&(!g||row.dataset.g===g));});};
  search?.addEventListener('input',filter);group?.addEventListener('change',filter);
- $('#expSearch')?.addEventListener('input',ev=>{S.expedienteSearch=ev.target.value;const pos=ev.target.selectionStart;$('#view').innerHTML=VIEW.base();const field=$('#expSearch');field?.focus();field?.setSelectionRange(pos,pos);});
+ $('#expSearch')?.addEventListener('input',ev=>{const q=norm(ev.target.value);S.expedienteSearch=ev.target.value;$('[data-exp]').forEach(card=>{card.hidden=!!q&&!card.dataset.exp.includes(q);});});
 };
 /* ---------- binds por vista ---------- */
 BIND.anuncios = () => {
