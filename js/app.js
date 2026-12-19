@@ -1766,21 +1766,23 @@ function exportGradeXlsx(){
 }
 function exportFinalExamActa(){
  if(!window.XLSX){toast('No se pudo cargar el módulo de Excel. Recarga la página e inténtalo otra vez.');return;}
- const g=S.gradebook||{students:[]},rows=Array.from({length:27},()=>Array(22).fill(null));
+ const g=S.gradebook||{students:[]},students=Array.isArray(g.students)?g.students:[],footer=7+students.length;
+ const rows=Array.from({length:footer+3},()=>Array(22).fill(null));
  rows[1][0]='Seminario Teológico Bautista de Cuba Oriental';rows[1][5]='ACTA DE COMPARECENCIA A EXAMEN FINAL';
  rows[2][11]='Año:';rows[2][16]='Semestre:';rows[3][0]='Asignatura:';rows[3][11]='Tipo de Curso';
  rows[4][0]='No';rows[4][1]='1er Apellido';rows[4][2]='2do Apellido';rows[4][3]='Nombres';rows[4][4]='1ra convocatoria u ordinaria';rows[4][10]='2da convocatoria';rows[4][15]='3ra Convoc. o extraord.';
  rows[5][4]='Firma del';rows[5][5]='Fecha';rows[5][8]='Calificación';rows[5][10]='Firma del';rows[5][11]='Fecha';rows[5][14]='Nota';rows[5][15]='Firma del';rows[5][16]='Fecha';rows[5][19]='Nota';
  rows[6][4]='Alumno';rows[6][5]='D';rows[6][6]='M';rows[6][7]='A';rows[6][8]='Exam.';rows[6][9]='Final';rows[6][10]='Alumno';rows[6][11]='D';rows[6][12]='M';rows[6][13]='A';rows[6][14]='Final';rows[6][15]='Alumno';rows[6][16]='D';rows[6][17]='M';rows[6][18]='A';rows[6][19]='Final';
- const splitName=n=>{const a=String(n||'').trim().split(/\s+/);return {first:a.length>1?a[a.length-2]:'',second:a.length>2?a[a.length-1]:'',given:a.length>2?a.slice(0,-2).join(' '):a[0]||''};};
- g.students.forEach((s,i)=>{if(i>16)return;const r=7+i,n=splitName(s.nombre);rows[r][0]=i+1;rows[r][1]=n.first;rows[r][2]=n.second;rows[r][3]=n.given;
+ const splitName=n=>{const a=String(n||'').trim().split(/\\s+/);return {first:a.length>1?a[a.length-2]:'',second:a.length>2?a[a.length-1]:'',given:a.length>2?a.slice(0,-2).join(' '):a[0]||''};};
+ students.forEach((s,i)=>{const r=7+i,n=splitName(s.nombre);rows[r][0]=i+1;rows[r][1]=n.first;rows[r][2]=n.second;rows[r][3]=n.given;
    const dt=s.fechaExamen?new Date(s.fechaExamen+'T12:00:00'):null,call=Number(s.convocatoria||1);
    if(call===1){rows[r][4]='';if(dt){rows[r][5]=dt.getDate();rows[r][6]=dt.getMonth()+1;rows[r][7]=dt.getFullYear();}rows[r][8]=s.notaExamenFinal;rows[r][9]=s.notaCursoRegistrada??s.notaCurso;}
    if(call===2){rows[r][10]='';if(dt){rows[r][11]=dt.getDate();rows[r][12]=dt.getMonth()+1;rows[r][13]=dt.getFullYear();}rows[r][14]=s.notaCursoRegistrada??s.notaCurso;}
    if(call===3){rows[r][15]='';if(dt){rows[r][16]=dt.getDate();rows[r][17]=dt.getMonth()+1;rows[r][18]=dt.getFullYear();}rows[r][19]=s.notaCursoRegistrada??s.notaCurso;}
  });
  rows[2][14]=new Date().getFullYear();rows[3][1]=asig()?.nombre||'';
- rows[24][4]='Nombre y Apellidos del Profesor: '+(S.sesion.nombre||'');rows[24][10]='Nombre y Apellidos del Profesor: '+(S.sesion.nombre||'');rows[24][15]='Nombre y Apellidos del Profesor: '+(S.sesion.nombre||'');rows[26][4]='Firma';rows[26][10]='Firma';rows[26][15]='Firma';
+ rows[footer][4]='Nombre y Apellidos del Profesor: '+(S.sesion.nombre||'');rows[footer][10]='Nombre y Apellidos del Profesor: '+(S.sesion.nombre||'');rows[footer][15]='Nombre y Apellidos del Profesor: '+(S.sesion.nombre||'');
+ rows[footer+2][4]='Firma';rows[footer+2][10]='Firma';rows[footer+2][15]='Firma';
  const ws=XLSX.utils.aoa_to_sheet(rows);
  ws['!merges']=[
  {s:{r:1,c:0},e:{r:1,c:4}},{s:{r:1,c:5},e:{r:1,c:14}},{s:{r:1,c:15},e:{r:1,c:19}},
@@ -1789,11 +1791,10 @@ function exportFinalExamActa(){
  {s:{r:4,c:0},e:{r:6,c:0}},{s:{r:4,c:1},e:{r:6,c:1}},{s:{r:4,c:2},e:{r:6,c:2}},{s:{r:4,c:3},e:{r:6,c:3}},
  {s:{r:4,c:4},e:{r:4,c:9}},{s:{r:4,c:10},e:{r:4,c:14}},{s:{r:4,c:15},e:{r:4,c:19}},
  {s:{r:5,c:5},e:{r:5,c:7}},{s:{r:5,c:8},e:{r:5,c:9}},{s:{r:5,c:11},e:{r:5,c:13}},{s:{r:5,c:16},e:{r:5,c:18}},
- {s:{r:24,c:4},e:{r:24,c:9}},{s:{r:24,c:10},e:{r:24,c:14}},{s:{r:24,c:15},e:{r:24,c:19}},
- {s:{r:25,c:4},e:{r:25,c:9}},{s:{r:25,c:10},e:{r:25,c:14}},{s:{r:25,c:15},e:{r:25,c:19}},
- {s:{r:26,c:4},e:{r:26,c:9}},{s:{r:26,c:10},e:{r:26,c:14}},{s:{r:26,c:15},e:{r:26,c:19}}
+ {s:{r:footer,c:4},e:{r:footer,c:9}},{s:{r:footer,c:10},e:{r:footer,c:14}},{s:{r:footer,c:15},e:{r:footer,c:19}},
+ {s:{r:footer+1,c:4},e:{r:footer+1,c:9}},{s:{r:footer+1,c:10},e:{r:footer+1,c:14}},{s:{r:footer+1,c:15},e:{r:footer+1,c:19}},
+ {s:{r:footer+2,c:4},e:{r:footer+2,c:9}},{s:{r:footer+2,c:10},e:{r:footer+2,c:14}},{s:{r:footer+2,c:15},e:{r:footer+2,c:19}}
  ];
- 
  const border={top:{style:"thin",color:{rgb:"000000"}},bottom:{style:"thin",color:{rgb:"000000"}},left:{style:"thin",color:{rgb:"000000"}},right:{style:"thin",color:{rgb:"000000"}}};
  const setStyle=(r1,c1,r2,c2,style)=>{for(let r=r1;r<=r2;r++)for(let col=c1;col<=c2;col++){const ref=XLSX.utils.encode_cell({r,c:col});if(!ws[ref])ws[ref]={t:'s',v:''};ws[ref].s={...(ws[ref].s||{}),...style,border:style.border||border};}};
  const normal={font:{name:"Arial",sz:10,color:{rgb:"000000"}},fill:{fgColor:{rgb:"FFFFFF"}},alignment:{vertical:"center"},border};
@@ -1801,9 +1802,8 @@ function exportFinalExamActa(){
  setStyle(1,0,1,4,{font:{name:"Arial",sz:10,color:{rgb:"000000"}},alignment:{horizontal:"left",vertical:"center"},border});
  setStyle(1,5,1,14,{font:{name:"Arial",sz:10,color:{rgb:"000000"}},alignment:{horizontal:"center",vertical:"center"},border});
  setStyle(4,0,6,19,{font:{name:"Arial",sz:10,color:{rgb:"000000"}},alignment:{horizontal:"center",vertical:"bottom",wrapText:true},border});
- setStyle(7,0,23,19,{font:{name:"Arial",sz:10,color:{rgb:"000000"}},alignment:{vertical:"bottom",horizontal:"center"},border});
- setStyle(7,1,23,3,{alignment:{vertical:"bottom",horizontal:"left"},border});
- setStyle(24,4,26,19,{font:{name:"Arial",sz:10,color:{rgb:"000000"}},alignment:{vertical:"bottom",horizontal:"left"},border});
+ if(students.length){setStyle(7,0,footer-1,19,{font:{name:"Arial",sz:10,color:{rgb:"000000"}},alignment:{vertical:"bottom",horizontal:"center"},border});setStyle(7,1,footer-1,3,{alignment:{vertical:"bottom",horizontal:"left"},border});}
+ setStyle(footer,4,footer+2,19,{font:{name:"Arial",sz:10,color:{rgb:"000000"}},alignment:{vertical:"bottom",horizontal:"left"},border});
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Acta examen final');
  XLSX.writeFile(wb,'Acta_Examen_Final_'+(asig()?.nombre||'asignatura').replace(/[^a-z0-9]+/gi,'_')+'.xlsx');
 }
