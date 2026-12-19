@@ -568,9 +568,11 @@ VIEW.evaluaciones = () => {
       return (it.tipo === 'manual' || it.tipo === 'manual') && title.includes('examen') && title.includes('final');
     });
     const manualFinalGrade = manualFinalItem ? grades[manualFinalItem.id] : null;
-    const finalScoreForDisplay = st.notaExamenFinal != null
-      ? safeNum(st.notaExamenFinal)
-      : manualFinalGrade ? safeNum(manualFinalGrade.score) / Math.max(1, safeNum(manualFinalItem.maximo, 100)) * 100 : null;
+    // La columna manual "Examen Final" es la fuente vigente. El registro
+    // separado puede conservar una nota anterior y no debe tapar el cambio.
+    const finalScoreForDisplay = manualFinalGrade
+      ? safeNum(manualFinalGrade.score) / Math.max(1, safeNum(manualFinalItem.maximo, 100)) * 100
+      : st.notaExamenFinal != null ? safeNum(st.notaExamenFinal) : null;
     const cells = items.map(it => {
       const v = grades[it.id];
       if (it.tipo === 'exam' || it.tipo === 'exam_group') {
