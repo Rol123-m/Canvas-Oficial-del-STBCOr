@@ -209,6 +209,7 @@ async function enrolled(u: any, sid: string) {
   } else await subjectAccess(u, sid);
 }
 const mapUser = (u: any) => ({ id: u.id, nombre: u.full_name, usuario: u.username, grupo: u.group_name || "", estado: u.status, email: u.email || "", rol: u.role });
+const mapStudentProfile = (u: any) => ({ ...mapUser(u), telefono: u.phone || "", correoPersonal: u.personal_email || "", esMisionero: true, campoMisionero: u.mission_field || "", fechaLlegadaCampo: u.mission_start_date || "", nombreEsposa: u.spouse_name || "", nombresHijos: u.children_names || "", registrado: u.created_at || "" });
 const mapSubject = (a: any) => ({ id: a.id, nombre: a.name, descripcion: a.description, color: a.color, profesor: a.professor_username || "", profesorNombre: [a.professor_name, a.professor2_name].filter(Boolean).join(" · "), segundoProfesor: a.professor2_username || "", segundoProfesorNombre: a.professor2_name || "", profesoresNombres: [a.professor_name, a.professor2_name].filter(Boolean).join(" · "), chatAbierto: a.chat_open ? "Si" : "No", creada: a.created_at });
 const mapModule = (m: any) => ({ id: m.id, asignaturaId: m.subject_id, titulo: m.title, icono: m.icon, tipo: m.kind, contenido: m.content, orden: m.sort_order, visible: m.visible });
 const mapExam = (e: any) => ({ id: e.id, asignaturaId: e.subject_id, titulo: e.title, descripcion: e.description, visible: e.visible, permitirReintento: !!e.allow_retake, tiempoLimiteMinutos: e.time_limit_minutes == null ? null : Number(e.time_limit_minutes), creado: e.created_at });
@@ -565,9 +566,15 @@ async function handle(action: string, p: any, u: any) {
       return { grupo: group.name, creados: made.length, credenciales: made };
     }
     case "getEstudiantes": {
-      if (isDir(u) && clean(p.programCode || p.auth?.programCode) === "ib") return (await rows("app_users", q => q.eq("role", "estudiante").eq("program_code", "ib").order("full_name"))).map(mapUser);
+      if (isDir(u) && clean(p.programCode || p.auth?.programCode) === "ib") {
+        const groupIds = await ibGroupIdsFor(u);
+        const memberships = groupIds.length ? await rows("program_group_students", q => q.in("group_id", groupIds)) : [];
+        const usernames = isIBGeneralDirector(u) ? null : new Set(memberships.map(x => x.student_username));
+        const students = await rows("app_users", q => q.eq("role", "estudiante").eq("program_code", "ib").order("full_name"));
+        return students.filter(x => !usernames || usernames.has(x.username)).map(mapStudentProfile);
+      }
       requireDir(u);
-      return (await rows("app_users", q => q.eq("role", "estudiante").eq("program_code", "pastoral").order("full_name"))).map(mapUser);
+      return (await rows("app_users", q => q.eq("role", "estudiante").eq("program_code", "pastoral").order("full_name"))).map(mapStudentProfile);
     }
     case "getCandidatosMatricula": {
       await subjectAccess(u, p.asigId);
@@ -580,6 +587,11 @@ async function handle(action: string, p: any, u: any) {
       if (!clean(e.nombre) || !clean(e.usuario)) fail("Nombre y usuario son obligatorios.");
       const existing = await one("app_users", q => q.eq("username", clean(e.usuario).toLowerCase()));
       const data: any = { full_name: e.nombre, username: clean(e.usuario).toLowerCase(), group_name: e.grupo || "1.er año", status: e.estado || "Activo", role: "estudiante" };
+      if (["telefono","correoPersonal","esMisionero","campoMisionero","fechaLlegadaCampo","nombreEsposa","nombresHijos"].some(k => Object.prototype.hasOwnProperty.call(e,k))) {
+        data.phone = clean(e.telefono); data.personal_email = clean(e.correoPersonal); data.is_missionary = true;
+        data.mission_field = clean(e.campoMisionero); data.mission_start_date = clean(e.fechaLlegadaCampo) ? clean(e.fechaLlegadaCampo) + "-01" : null;
+        data.spouse_name = clean(e.nombreEsposa); data.children_names = clean(e.nombresHijos);
+      }
       if (clean(e.clave)) data.password_hash = await hashPassword(e.clave);
       if (e.id) {
         const { data: updated, error } = await db.from("app_users").update(data).eq("id", e.id).eq("role", "estudiante").select("id").maybeSingle();
@@ -590,6 +602,72 @@ async function handle(action: string, p: any, u: any) {
         data.password_hash = await hashPassword(e.clave); await insert("app_users", data);
       }
       return { ok: true };
+    }
+    case "changeStudentGroup": {
+      requireStudentAdmin(u);
+      const username = clean(p.usuario).toLowerCase(), targetName = clean(p.nuevoGrupo);
+      if (!username || !targetName) fail("Selecciona un estudiante y el nuevo grupo.");
+      const student = await one("app_users", q => q.eq("username", username).eq("role", "estudiante"));
+      if (!student) fail("Estudiante no encontrado.");
+      if ((student.program_code || "pastoral") === "ib") {
+        requireIBManager(u);
+        const target = await one("program_groups", q => q.eq("id", clean(p.groupId)).eq("program_code", "ib"));
+        if (!target || target.name !== targetName) fail("El grupo de destino no es válido.");
+        await requireIBGroupAccess(u, target.id);
+        const allowed = await ibGroupIdsFor(u), memberships = await rows("program_group_students", q => q.eq("student_username", username));
+        if (!memberships.length || memberships.some(m => !allowed.includes(m.group_id))) fail("No tienes permisos sobre todos los grupos actuales de este estudiante.");
+        const previous = await rows("program_groups", q => q.in("id", memberships.map(m => m.group_id)));
+        for (const m of memberships) await remove("program_group_students", m.id);
+        await insert("program_group_students", { id: uid("ibm"), group_id: target.id, student_username: username });
+        await patch("app_users", student.id, { group_name: target.name });
+        await insert("student_group_history", { student_id: student.id, student_username: username, program_code: "ib", previous_group: previous.map(g => g.name).join(", "), new_group: target.name, changed_by: u.username });
+        return { ok: true };
+      }
+      const previous = student.group_name || "Sin grupo"; if (previous === targetName) fail("El estudiante ya pertenece a ese grupo.");
+      await patch("app_users", student.id, { group_name: targetName });
+      const enrollments = await rows("enrollments", q => q.eq("student_username", username));
+      for (const enrollment of enrollments) await patch("enrollments", enrollment.id, { group_name: targetName });
+      await insert("student_group_history", { student_id: student.id, student_username: username, program_code: "pastoral", previous_group: previous, new_group: targetName, changed_by: u.username });
+      return { ok: true };
+    }
+    case "changeStudentGroupBulk": {
+      requireStudentAdmin(u);
+      const programCode = clean(p.programCode || "pastoral"), sourceName = clean(p.sourceGroup), targetName = clean(p.nuevoGrupo);
+      if (!sourceName || !targetName || sourceName === targetName) fail("Selecciona grupos de origen y destino diferentes.");
+      if (programCode === "ib") {
+        requireIBManager(u);
+        const source = await one("program_groups", q => q.eq("id", clean(p.sourceGroupId)).eq("program_code", "ib"));
+        const target = await one("program_groups", q => q.eq("id", clean(p.groupId)).eq("program_code", "ib"));
+        if (!source || source.name !== sourceName || !target || target.name !== targetName) fail("Los grupos seleccionados no son válidos.");
+        await requireIBGroupAccess(u, source.id); await requireIBGroupAccess(u, target.id);
+        const memberships = await rows("program_group_students", q => q.eq("group_id", source.id));
+        if (!memberships.length) fail("El grupo de origen no tiene seminaristas.");
+        const users = await rows("app_users", q => q.in("username", memberships.map(m => m.student_username)).eq("role", "estudiante").eq("program_code", "ib"));
+        if (users.length !== memberships.length) fail("No se pudo validar a todos los seminaristas del grupo.");
+        for (const student of users) { await patch("app_users", student.id, { group_name: target.name }); await insert("student_group_history", { student_id: student.id, student_username: student.username, program_code: "ib", previous_group: source.name, new_group: target.name, changed_by: u.username }); }
+        for (const membership of memberships) { await remove("program_group_students", membership.id); await insert("program_group_students", { id: uid("ibm"), group_id: target.id, student_username: membership.student_username }); }
+        return { ok: true, movidos: users.length };
+      }
+      if (programCode !== "pastoral") fail("Programa no válido.");
+      const students = await rows("app_users", q => q.eq("role", "estudiante").eq("program_code", "pastoral").eq("group_name", sourceName));
+      if (!students.length) fail("No hay seminaristas en el grupo de origen.");
+      for (const student of students) {
+        await patch("app_users", student.id, { group_name: targetName });
+        const enrollments = await rows("enrollments", q => q.eq("student_username", student.username));
+        for (const enrollment of enrollments) await patch("enrollments", enrollment.id, { group_name: targetName });
+        await insert("student_group_history", { student_id: student.id, student_username: student.username, program_code: "pastoral", previous_group: sourceName, new_group: targetName, changed_by: u.username });
+      }
+      return { ok: true, movidos: students.length };
+    }
+    case "getStudentGroupHistory": {
+      requireDir(u);
+      const student = await one("app_users", q => q.eq("username", clean(p.usuario)).eq("role", "estudiante"));
+      if (!student) fail("Estudiante no encontrado.");
+      if ((student.program_code || "pastoral") === "ib") {
+        const allowed = await ibGroupIdsFor(u), current = await rows("program_group_students", q => q.eq("student_username", student.username));
+        if (!isIBGeneralDirector(u) && !current.some(m => allowed.includes(m.group_id))) fail("No tienes acceso al expediente de este estudiante.");
+      }
+      return (await rows("student_group_history", q => q.eq("student_id", student.id).order("changed_at", { ascending: false }))).map(h => ({ anterior: h.previous_group, nuevo: h.new_group, fecha: h.changed_at, responsable: h.changed_by }));
     }
     case "deleteEstudiante": {
       requireStudentAdmin(u);
