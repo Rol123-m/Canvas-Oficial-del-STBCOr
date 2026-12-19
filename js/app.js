@@ -1490,7 +1490,7 @@ function dlgExpediente(e){
  <h4>Información familiar</h4><div class="fld"><label>Nombre del cónyuge</label><input id="spSpouse" maxlength="160" value="${esc(e.nombreEsposa||'')}" placeholder="Nombre completo"></div>
  <div class="fld"><label>Nombres de los hijos</label><textarea id="spChildren" rows="3" maxlength="1200" placeholder="Un nombre por línea">${esc(e.nombresHijos||'')}</textarea></div>
  <div class="err" id="spErr"></div><button class="btn" type="submit"><i class="fas fa-save"></i> Guardar expediente</button></form>`);
- $('#spMissionary').addEventListener('change',()=>{if($('#spMissionary').checked&&!$('#spStart').value){const n=new Date();$('#spStart').value=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');}});
+
  $('#studentProfileForm').onsubmit=async ev=>{ev.preventDefault();const btn=$('#studentProfileForm button[type=submit]');btn.disabled=true;try{
   await API.call('saveEstudiante',{auth:authCod(),est:{id:e.id,nombre:e.nombre,usuario:e.usuario,grupo:e.grupo,estado:e.estado,telefono:$('#spPhone').value.trim(),correoPersonal:$('#spEmail').value.trim(),esMisionero:true,campoMisionero:$('#spField').value.trim(),fechaLlegadaCampo:$('#spStart').value,nombreEsposa:$('#spSpouse').value.trim(),nombresHijos:$('#spChildren').value.trim()}});
   d.close();S.estudiantes=await API.call('getEstudiantes',{auth:authCod(),programCode:S.programaActivo});route();toast('Expediente actualizado.');
