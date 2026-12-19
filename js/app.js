@@ -1641,7 +1641,7 @@ document.addEventListener('click', async e => {
     if (a === 'ibopenasig') { S.asigId = id; await loadAsigData(); shell(); return nav('modulos'); }
     if (a === 'mas') { e.preventDefault(); return dialog('Más secciones', (esEst()
       ? [['anuncios','fa-bullhorn','Anuncios'],['foro','fa-comments','Foro de dudas']]
-      : [['anuncios','fa-bullhorn','Anuncios'],['foro','fa-comments','Foro de dudas'],['progreso','fa-chart-line','Progreso'],['ajustes','fa-gear','Ajustes'],...(esTecnologia() ? [['cuentas','fa-user-shield','Gestión de cuentas'],['aprobaciones','fa-shield-halved','Autorizaciones']] : []),...(esDir() ? (S.programaActivo === 'ib' ? [['ib','fa-building-columns','Institutos Bíblicos']] : [['direccion','fa-sitemap','Dirección'],['base','fa-database','Base de estudiantes']]) : []),['asignaturas','fa-graduation-cap','Asignaturas']])
+      : [['anuncios','fa-bullhorn','Anuncios'],['foro','fa-comments','Foro de dudas'],['progreso','fa-chart-line','Progreso'],['ajustes','fa-gear','Ajustes'],...(esTecnologia() ? [['cuentas','fa-user-shield','Gestión de cuentas'],['aprobaciones','fa-shield-halved','Autorizaciones']] : []),...(esDir() ? (S.programaActivo === 'ib' ? [['ib','fa-building-columns','Institutos Bíblicos'],['base','fa-database','Base de estudiantes / Expedientes']] : [['direccion','fa-sitemap','Dirección'],['base','fa-database','Base de estudiantes / Expedientes']]) : []),['asignaturas','fa-graduation-cap','Asignaturas']])
       .map(n => `<a class="opt" href="#/${n[0]}"><i class="fas ${n[1]}"></i><span><b>${n[2]}</b></span></a>`).join('')); }
     if (a === 'reintentar') { S.resExamen = null; return route(); }
     if (a === 'cancelex') return nav('examenes');
