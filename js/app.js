@@ -1771,8 +1771,9 @@ function printDocument(title,body){
   w.document.open();
   w.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>@page{size:A4 portrait;margin:14mm}*{box-sizing:border-box}body{font:12px Arial,sans-serif;color:#1b2e3e;margin:0}header{display:flex;align-items:center;gap:12px;border-bottom:3px solid #c7a24a;padding-bottom:12px;margin-bottom:18px}header img{width:58px;height:58px;object-fit:contain}h1{font-size:20px;margin:0;color:#153653}h2{font-size:16px;color:#153653;margin:18px 0 8px}h3{font-size:14px;color:#153653}p{margin:5px 0;line-height:1.45}table{width:100%;border-collapse:collapse;font-size:10px;margin:10px 0 16px;page-break-inside:auto}thead{display:table-header-group}tr{page-break-inside:avoid}th,td{border:1px solid #cbd5df;padding:6px;text-align:left}th{background:#153653;color:#fff}tr:nth-child(even){background:#f2f5f8}.muted{color:#607080}.sign{margin-top:48px;display:flex;justify-content:space-around;gap:28px}.sign div{border-top:1px solid #536474;padding:8px 15px;min-width:190px;text-align:center}.meta{display:grid;grid-template-columns:1fr 1fr;gap:6px 20px;padding:10px;background:#f2f5f8;border:1px solid #dbe2e8}.empty{padding:12px;background:#f8fafc;border:1px solid #dbe2e8}@media print{button{display:none}}</style></head><body>'+body+'</body></html>');
   w.document.close();w.focus();
-  w.addEventListener('load',()=>setTimeout(()=>{try{w.print();}catch(e){w.focus();}},250),{once:true});
-  setTimeout(()=>{try{if(!w.closed)w.print();}catch(e){}},900);
+  let printed=false;const doPrint=()=>{if(printed||w.closed)return;printed=true;try{w.focus();w.print();}catch(e){toast('El documento está listo, pero no se pudo abrir el diálogo de impresión.');}};
+  w.addEventListener('load',()=>setTimeout(doPrint,250),{once:true});
+  setTimeout(doPrint,900);
   return true;
  }catch(error){try{w.close();}catch(_){}toast('No se pudo preparar el documento: '+(error.message||'error de impresión'));return false;}
 }
