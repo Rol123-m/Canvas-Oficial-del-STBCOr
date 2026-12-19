@@ -1263,27 +1263,26 @@ async function handle(action: string, p: any, u: any) {
       const oldScore=await one("subject_grade_scores",q=>q.eq("item_id",item.id).eq("student_username",username));
       const value={score,feedback:clean(p.comentario).slice(0,1000),updated_by:u.username,updated_at:now()};
       if(oldScore)await patch("subject_grade_scores",oldScore.id,value);else await insert("subject_grade_scores",{id:uid("gs"),item_id:item.id,subject_id:item.subject_id,student_username:username,...value});
-      // Si esta evaluación manual es el examen final, sincroniza la misma nota
-      // con el registro final y recalcula el acumulado después de guardar.
-      if(/examen.*final|final.*examen/i.test(clean(item.title).normalize("NFD").replace(/[\\u0300-\\u036f]/g," "))){
-        const program=clean(p.programCode)||"pastoral";
-        const book=await buildGradebook(u,item.subject_id,program,clean(p.groupId));
-        const student=book.students.find(x=>x.usuario===username);
-        const oldFinal=await one("subject_grade_final_records",q=>q.eq("subject_id",item.subject_id).eq("student_username",username));
-        const finalScore=Math.round((score/Number(item.max_score))*10000)/100;
-        const finalValue={
-          final_exam_score:finalScore,
-          course_final_score:student?.notaCurso??null,
-          finalized_by:u.username
-        };
-        if(oldFinal)await patch("subject_grade_final_records",oldFinal.id,finalValue);
-        else await insert("subject_grade_final_records",{
+
+      // Cada cambio manual recalcula el acumulado oficial si el curso ya fue cerrado.
+      // La nota de examen final manual también sincroniza su campo independiente.
+      const program=clean(p.programCode)||"pastoral";
+      const book=await buildGradebook(u,item.subject_id,program,clean(p.groupId));
+      const student=book.students.find(x=>x.usuario===username);
+      const oldFinal=await one("subject_grade_final_records",q=>q.eq("subject_id",item.subject_id).eq("student_username",username));
+      const isFinalManual=/examen.*final|final.*examen/i.test(clean(item.title).normalize("NFD").replace(/[\\u0300-\\u036f]/g," "));
+      const finalValue:any={course_final_score:student?.notaCurso??null,finalized_by:u.username};
+      if(isFinalManual) finalValue.final_exam_score=Math.round((score/Number(item.max_score))*10000)/100;
+      if(oldFinal) {
+        await patch("subject_grade_final_records",oldFinal.id,finalValue);
+      } else if(isFinalManual) {
+        await insert("subject_grade_final_records",{
           id:uid("gf"),subject_id:item.subject_id,student_username:username,
-          final_exam_id:null,final_exam_score:finalScore,course_final_score:student?.notaCurso??null,
+          final_exam_id:null,final_exam_score:finalValue.final_exam_score,course_final_score:student?.notaCurso??null,
           convocatoria:1,exam_date:null,exam_signature:"",finalized_at:null,finalized_by:u.username,notes:""
         });
       }
-      return {ok:true};
+      return {ok:true,notaCurso:student?.notaCurso??null};
     }
     case "saveFinalGradeRecord": {
       const sid=clean(p.asigId),username=clean(p.usuario).toLowerCase();
