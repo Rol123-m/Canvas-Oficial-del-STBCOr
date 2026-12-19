@@ -1774,11 +1774,13 @@ function exportFinalExamActa(){
  rows[5][4]='Firma del';rows[5][5]='Fecha';rows[5][8]='Calificación';rows[5][10]='Firma del';rows[5][11]='Fecha';rows[5][14]='Nota';rows[5][15]='Firma del';rows[5][16]='Fecha';rows[5][19]='Nota';
  rows[6][4]='Alumno';rows[6][5]='D';rows[6][6]='M';rows[6][7]='A';rows[6][8]='Exam.';rows[6][9]='Final';rows[6][10]='Alumno';rows[6][11]='D';rows[6][12]='M';rows[6][13]='A';rows[6][14]='Final';rows[6][15]='Alumno';rows[6][16]='D';rows[6][17]='M';rows[6][18]='A';rows[6][19]='Final';
  const splitName=n=>{const a=String(n||'').trim().split(/\s+/);return {first:a.length>1?a[a.length-2]:'',second:a.length>2?a[a.length-1]:'',given:a.length>2?a.slice(0,-2).join(' '):a[0]||''};};
+ // Las notas finales almacenadas como proporción (0–1) se muestran en escala 0–100.
+ const finalGrade=v=>{if(v===null||v===undefined||v==='')return v;const n=Number(v);return Number.isFinite(n)&&n>=0&&n<=1?n*100:v;};
  students.forEach((s,i)=>{const r=7+i,n=splitName(s.nombre);rows[r][0]=i+1;rows[r][1]=n.first;rows[r][2]=n.second;rows[r][3]=n.given;
    const dt=s.fechaExamen?new Date(s.fechaExamen+'T12:00:00'):null,call=Number(s.convocatoria||1);
-   if(call===1){rows[r][4]='';if(dt){rows[r][5]=dt.getDate();rows[r][6]=dt.getMonth()+1;rows[r][7]=dt.getFullYear();}rows[r][8]=s.notaExamenFinal;rows[r][9]=s.notaCursoRegistrada??s.notaCurso;}
-   if(call===2){rows[r][10]='';if(dt){rows[r][11]=dt.getDate();rows[r][12]=dt.getMonth()+1;rows[r][13]=dt.getFullYear();}rows[r][14]=s.notaCursoRegistrada??s.notaCurso;}
-   if(call===3){rows[r][15]='';if(dt){rows[r][16]=dt.getDate();rows[r][17]=dt.getMonth()+1;rows[r][18]=dt.getFullYear();}rows[r][19]=s.notaCursoRegistrada??s.notaCurso;}
+   if(call===1){rows[r][4]='';if(dt){rows[r][5]=dt.getDate();rows[r][6]=dt.getMonth()+1;rows[r][7]=dt.getFullYear();}rows[r][8]=s.notaExamenFinal;rows[r][9]=finalGrade(s.notaCursoRegistrada??s.notaCurso);}
+   if(call===2){rows[r][10]='';if(dt){rows[r][11]=dt.getDate();rows[r][12]=dt.getMonth()+1;rows[r][13]=dt.getFullYear();}rows[r][14]=finalGrade(s.notaCursoRegistrada??s.notaCurso);}
+   if(call===3){rows[r][15]='';if(dt){rows[r][16]=dt.getDate();rows[r][17]=dt.getMonth()+1;rows[r][18]=dt.getFullYear();}rows[r][19]=finalGrade(s.notaCursoRegistrada??s.notaCurso);}
  });
  rows[2][14]=new Date().getFullYear();rows[3][1]=asig()?.nombre||'';
  rows[footer][4]='Nombre y Apellidos del Profesor: '+(S.sesion.nombre||'');rows[footer][10]='Nombre y Apellidos del Profesor: '+(S.sesion.nombre||'');rows[footer][15]='Nombre y Apellidos del Profesor: '+(S.sesion.nombre||'');
