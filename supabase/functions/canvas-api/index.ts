@@ -359,7 +359,7 @@ async function buildGradebook(u: any, sid: string, programCode: string, groupId 
     const finalManualGrade=finalManualItem?grades[finalManualItem.id]:null;
     const manualFinalScore=finalManualGrade?Math.round((Number(finalManualGrade.score)/Number(finalManualItem.max_score))*10000)/100:null;
     const finalExamScore=final?.final_exam_score!=null?Number(final.final_exam_score):manualFinalScore;
-    return {...st,grades,acumulado:Math.round(earned*100)/100,ponderacionConfigurada:Math.round(possible*100)/100,notaCurso:Math.round(earned*100)/100,notaExamenFinal:finalExamScore,examenFinalId:final?.final_exam_id||"",notaCursoRegistrada:final?.course_final_score==null?null:Number(final.course_final_score),finalizada:!!final?.finalized_at,convocatoria:final?.convocatoria||1,fechaExamen:final?.exam_date||"",firma:final?.exam_signature||"",observaciones:final?.notes||""};
+    return {...st,grades,acumulado:Math.round(earned*100)/100,ponderacionConfigurada:Math.round(possible*100)/100,notaCurso:Math.round(earned*100)/100,notaExamenFinal:finalExamScore,examenFinalId:final?.final_exam_id||"",notaCursoRegistrada:final?.course_final_score==null?Math.round(earned*100)/100:Number(final.course_final_score),finalizada:!!final?.finalized_at,convocatoria:final?.convocatoria||1,fechaExamen:final?.exam_date||"",firma:final?.exam_signature||"",observaciones:final?.notes||""};
   });
   const average=byStudent.length?Math.round(byStudent.reduce((s,x)=>s+x.acumulado,0)/byStudent.length*100)/100:0;
   return {asigId:sid,items:items.map(x=>({id:x.id,titulo:x.title,tipo:x.kind,examenId:x.exam_id,maximo:Number(x.max_score),peso:Number(x.weight_points),modo:x.formula_mode,orden:x.sort_order})),students:byStudent,promedioGrupo:average,pesoConfigurado:items.reduce((s,x)=>s+Number(x.weight_points||0),0)};
@@ -1358,7 +1358,10 @@ async function handle(action: string, p: any, u: any) {
           evaluations.push({titulo:it.title,nota:score===null?null:Math.round(score*100)/100,puntos:Math.round(points*100)/100,peso:Number(it.weight_points||0)});
         }
         const final=await one("subject_grade_final_records",q=>q.eq("subject_id",s.id).eq("student_username",username));
-        result.push({asignatura:s.name,asigId:s.id,estado:"Cursada",evaluaciones:evaluations,notaCurso:Math.round(earned*100)/100,notaCursoRegistrada:final?.course_final_score==null?null:(Number(final.course_final_score)>=0&&Number(final.course_final_score)<=1?Number(final.course_final_score)*100:Number(final.course_final_score)),pesoConfigurado:weight,notaExamenFinal:final?.final_exam_score==null?null:(Number(final.final_exam_score)>=0&&Number(final.final_exam_score)<=1?Number(final.final_exam_score)*100:Number(final.final_exam_score)),convocatoria:final?.convocatoria??null,fechaExamen:final?.exam_date??null});
+        const manualFinal=evaluations.find(e=>/examen.*final|final.*examen/i.test(String(e.titulo||"")));
+        const finalScoreFromEvaluation=manualFinal?.nota==null?null:Number(manualFinal.nota);
+        const storedFinal=final?.final_exam_score==null?null:(Number(final.final_exam_score)>=0&&Number(final.final_exam_score)<=1?Number(final.final_exam_score)*100:Number(final.final_exam_score));
+        result.push({asignatura:s.name,asigId:s.id,estado:"Cursada",evaluaciones,notaCurso:Math.round(earned*100)/100,notaCursoRegistrada:final?.course_final_score==null?Math.round(earned*100)/100:(Number(final.course_final_score)>=0&&Number(final.course_final_score)<=1?Number(final.course_final_score)*100:Number(final.course_final_score)),pesoConfigurado:weight,notaExamenFinal:storedFinal??finalScoreFromEvaluation,convocatoria:final?.convocatoria??null,fechaExamen:final?.exam_date??null});
       }
       if(!result.length)fail("No tienes acceso al expediente de este estudiante o no hay asignaturas cursadas disponibles.");
       return {estudiante:{nombre:student.full_name,usuario:student.username,grupo:student.group_name||"",programa:student.program_code},asignaturas:result};
