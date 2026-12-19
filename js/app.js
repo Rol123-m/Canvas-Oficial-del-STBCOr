@@ -1729,7 +1729,26 @@ BIND.evaluaciones = () => {
   });
 };
 BIND.certificacion = () => {
- const f=$('#transcriptSearch');if(f)f.onsubmit=async e=>{e.preventDefault();const user=$('#transcriptUser').value; if(!user)return;try{S.transcript=await API.call('getStudentTranscript',{usuario:user,programCode:S.programaActivo});const y=window.scrollY;await route();requestAnimationFrame(()=>window.scrollTo({top:y,behavior:'auto'}));}catch(ex){toast(ex.message);}};
+ const f=$('#transcriptSearch');if(!f)return;
+ f.onsubmit=async e=>{
+  e.preventDefault();
+  const user=($('#transcriptUser')?.value||'').trim();
+  const btn=f.querySelector('button[type="submit"]'),err=$('#transcriptError');
+  if(!user){if(err)err.textContent='Selecciona un estudiante.';return;}
+  if(btn){btn.disabled=true;btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Consultando expediente…';}
+  if(err)err.textContent='';
+  S.transcript=null;
+  try{
+   const result=await API.call('getStudentTranscript',{usuario:user,programCode:S.programaActivo});
+   if(!result?.estudiante||!Array.isArray(result.asignaturas))throw new Error('El servidor no devolvió un expediente académico válido.');
+   S.transcript=result;
+   await route();
+  }catch(ex){
+   if(err)err.textContent=ex.message||'No se pudo consultar el expediente.';
+   else toast(ex.message);
+   if(btn){btn.disabled=false;btn.innerHTML='<i class="fas fa-search"></i> Consultar expediente';}
+  }
+ };
 };
 
 BIND.estudiantes = () => { /* acciones por delegación global */ };
@@ -1746,9 +1765,16 @@ BIND.resumen = () => { /* idem */ };
 
 
 function printDocument(title,body){
- const w=window.open('','_blank');if(!w){toast('Permite las ventanas emergentes para generar el documento.');return;}
- w.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{font:12px Arial,sans-serif;color:#1b2e3e;margin:0}header{display:flex;align-items:center;gap:12px;border-bottom:3px solid #c7a24a;padding-bottom:12px;margin-bottom:16px}header img{width:55px;height:55px;object-fit:contain}h1{font-size:21px;margin:0;color:#153653}h2{font-size:16px;color:#153653}p{margin:5px 0}table{width:100%;border-collapse:collapse;font-size:10px;margin:10px 0}th,td{border:1px solid #cbd5df;padding:5px;text-align:left}th{background:#153653;color:#fff}tr:nth-child(even){background:#f2f5f8}.muted{color:#607080}.sign{margin-top:35px;display:flex;justify-content:space-around}.sign div{border-top:1px solid #536474;padding:8px 25px;min-width:220px;text-align:center}@media print{button{display:none}}</style></head><body>'+body+'</body></html>');
- w.document.close();w.focus();setTimeout(()=>w.print(),350);
+ const w=window.open('','_blank');
+ if(!w){toast('El navegador bloqueó la ventana del documento. Permite las ventanas emergentes para este sitio y vuelve a pulsar Imprimir / PDF.');return false;}
+ try{
+  w.document.open();
+  w.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>@page{size:A4 portrait;margin:14mm}*{box-sizing:border-box}body{font:12px Arial,sans-serif;color:#1b2e3e;margin:0}header{display:flex;align-items:center;gap:12px;border-bottom:3px solid #c7a24a;padding-bottom:12px;margin-bottom:18px}header img{width:58px;height:58px;object-fit:contain}h1{font-size:20px;margin:0;color:#153653}h2{font-size:16px;color:#153653;margin:18px 0 8px}h3{font-size:14px;color:#153653}p{margin:5px 0;line-height:1.45}table{width:100%;border-collapse:collapse;font-size:10px;margin:10px 0 16px;page-break-inside:auto}thead{display:table-header-group}tr{page-break-inside:avoid}th,td{border:1px solid #cbd5df;padding:6px;text-align:left}th{background:#153653;color:#fff}tr:nth-child(even){background:#f2f5f8}.muted{color:#607080}.sign{margin-top:48px;display:flex;justify-content:space-around;gap:28px}.sign div{border-top:1px solid #536474;padding:8px 15px;min-width:190px;text-align:center}.meta{display:grid;grid-template-columns:1fr 1fr;gap:6px 20px;padding:10px;background:#f2f5f8;border:1px solid #dbe2e8}.empty{padding:12px;background:#f8fafc;border:1px solid #dbe2e8}@media print{button{display:none}}</style></head><body>'+body+'</body></html>');
+  w.document.close();w.focus();
+  w.addEventListener('load',()=>setTimeout(()=>{try{w.print();}catch(e){w.focus();}},250),{once:true});
+  setTimeout(()=>{try{if(!w.closed)w.print();}catch(e){}},900);
+  return true;
+ }catch(error){try{w.close();}catch(_){}toast('No se pudo preparar el documento: '+(error.message||'error de impresión'));return false;}
 }
 function gradeReportHtml(){
  const g=S.gradebook||{items:[],students:[]},items=g.items||[];
@@ -1815,10 +1841,14 @@ function exportFinalExamActa(){
  XLSX.writeFile(wb,'Acta_Examen_Final_'+(asig()?.nombre||'asignatura').replace(/[^a-z0-9]+/gi,'_')+'.xlsx');
 }
 function exportTranscriptPdf(){
- if(!S.transcript)return;
  const t=S.transcript;
- const body='<header><img src="'+esc(C.logo)+'"><div><h1>Seminario Teológico Bautista de Cuba Oriental</h1><p>Certificación académica de calificaciones</p></div></header><h2>'+esc(t.estudiante.nombre)+'</h2><p>Usuario: '+esc(t.estudiante.usuario)+' · Grupo: '+esc(t.estudiante.grupo||'')+'</p>'+t.asignaturas.map(a=>'<h2>'+esc(a.asignatura)+'</h2><p>Promedio de curso: '+Number(a.notaCurso).toFixed(2)+'/100 · Examen final: '+(a.notaExamenFinal==null?'No registrado':Number(a.notaExamenFinal).toFixed(2)+'/100')+'</p><table><thead><tr><th>Evaluación</th><th>Nota</th><th>Puntos</th><th>Peso</th></tr></thead><tbody>'+a.evaluaciones.map(e=>'<tr><td>'+esc(e.titulo)+'</td><td>'+(e.nota==null?'—':Number(e.nota).toFixed(2))+'</td><td>'+Number(e.puntos).toFixed(2)+'</td><td>'+Number(e.peso).toFixed(2)+'</td></tr>').join('')+'</tbody></table>').join('')+'<div class="sign"><div>Secretaría Académica</div><div>Dirección</div></div>';
- printDocument('Certificación de notas',body);
+ if(!t?.estudiante||!Array.isArray(t.asignaturas)){toast('Primero consulta el expediente del estudiante.');return;}
+ const subjects=t.asignaturas;
+ const body='<header><img src="'+esc(C.logo)+'" alt="Logo STBCOr"><div><h1>Seminario Teológico Bautista de Cuba Oriental</h1><p>Certificación académica oficial de calificaciones</p></div></header>'+
+ '<div class="meta"><div><b>Estudiante:</b> '+esc(t.estudiante.nombre)+'</div><div><b>Usuario:</b> '+esc(t.estudiante.usuario)+'</div><div><b>Grupo:</b> '+esc(t.estudiante.grupo||'—')+'</div><div><b>Programa:</b> '+esc(t.estudiante.programa||'—')+'</div><div><b>Fecha de emisión:</b> '+new Date().toLocaleDateString('es')+'</div></div>'+
+ (subjects.length?subjects.map(a=>'<h2>'+esc(a.asignatura)+'</h2><p><b>Promedio acumulado:</b> '+Number(a.notaCurso||0).toFixed(2)+'/100 · <b>Nota final del curso:</b> '+(a.notaCursoRegistrada==null?'Pendiente de cierre':Number(a.notaCursoRegistrada).toFixed(2)+'/100')+' · <b>Examen final:</b> '+(a.notaExamenFinal==null?'No registrado':Number(a.notaExamenFinal).toFixed(2)+'/100')+'</p><p class="muted">Convocatoria: '+(a.convocatoria||'—')+' · Fecha del examen: '+(a.fechaExamen?esc(a.fechaExamen):'—')+'</p><table><thead><tr><th>Evaluación</th><th>Nota</th><th>Puntos aportados</th><th>Peso</th></tr></thead><tbody>'+((Array.isArray(a.evaluaciones)&&a.evaluaciones.length)?a.evaluaciones.map(e=>'<tr><td>'+esc(e.titulo)+'</td><td>'+(e.nota==null?'—':Number(e.nota).toFixed(2))+'</td><td>'+Number(e.puntos||0).toFixed(2)+'</td><td>'+Number(e.peso||0).toFixed(2)+'</td></tr>').join(''):'<tr><td colspan="4" class="empty">No hay evaluaciones registradas.</td></tr>')+'</tbody></table>').join(''):'<p class="empty">No hay asignaturas cursadas registradas para este estudiante.</p>')+
+ '<div class="sign"><div>Secretaría Académica</div><div>Dirección</div></div>';
+ printDocument('Certificación de notas · '+t.estudiante.nombre,body);
 }
 
 /* ---------- arranque ---------- */
