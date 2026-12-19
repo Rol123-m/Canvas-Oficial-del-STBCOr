@@ -284,8 +284,10 @@ async function route() {
     if ((r === 'estudiantes' || r === 'evaluaciones') && esStaff() && S.programaActivo === 'ib') {
       try { S.ibStudentsGroups = (await API.call('getIBProgressGroups', { auth: authCod(), asigId: S.asigId })) || []; }
       catch (groupError) { S.ibStudentsGroups = []; if (r !== 'evaluaciones') throw groupError; }
-      if (esIBDirector() && S.ibStudentsGroups.length === 1) S.studentsGroupId = S.ibStudentsGroups[0].id;
-      else if (S.studentsGroupId && !S.ibStudentsGroups.some(g => g.id === S.studentsGroupId)) S.studentsGroupId = '';
+      // En el libro de evaluaciones siempre trabajamos con un IB/grupo concreto.
+      if (!S.studentsGroupId || !S.ibStudentsGroups.some(g => g.id === S.studentsGroupId)) {
+        S.studentsGroupId = S.ibStudentsGroups[0]?.id || '';
+      }
     }
     if (r === 'evaluaciones') { S.pestanas = []; S.matriculados = []; S.anuncios = []; S.progreso = []; try { S.examenes = await API.call('getExamenes', { asigId: S.asigId, todas: true }); } catch (_) { S.examenes = []; } } else if (['panel', 'modulos', 'modulo', 'examenes', 'examen', 'examen-editar', 'resultados', 'anuncios', 'foro', 'progreso', 'resumen', 'estudiantes', 'ajustes'].includes(r)) await loadAsigData();
     if (r === 'mis') { S.anunciosTodas = await Promise.all(S.asigs.map(async asg => ({ asig, anuncios: await API.call('getAnuncios', { asigId: asg.id }) }))); if (esEst()) S.promedioGeneral = await API.call('getMiPromedio'); }
@@ -569,7 +571,7 @@ VIEW.evaluaciones = () => {
     return '<tr><td class="student-grade-name"><b>'+esc(st.nombre||'Sin nombre')+'</b><small>'+esc(st.usuario||'')+' · '+esc(st.grupo||'')+'</small></td>'+cells+'<td class="grade-total"><b>'+safeNum(st.acumulado).toFixed(2)+'</b><small>/ 100 pts</small></td><td><button class="btn sec sm" data-act="finalgrade" data-user="'+esc(st.usuario||'')+'">Nota de examen final</button><small class="grade-final">'+(st.notaExamenFinal==null?'Examen: sin registrar':'Examen: '+safeNum(st.notaExamenFinal).toFixed(2)+'/100')+'<br>'+(st.notaCursoRegistrada==null?'Curso: pendiente de cierre':'Curso registrado: '+safeNum(st.notaCursoRegistrada).toFixed(2)+'/100')+'</small></td></tr>';
   }).join('');
   const exams = (Array.isArray(S.examenes)?S.examenes:[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.titulo)+'</option>').join('');
-  const groupSelect = S.programaActivo==='ib' && Array.isArray(S.ibStudentsGroups) && S.ibStudentsGroups.length ? '<div class="fld"><label>Grupo</label><select id="ibstudentsgroup"><option value="">Todos los grupos asignados</option>'+S.ibStudentsGroups.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===S.studentsGroupId?'selected':'')+'>'+esc(x.nombre)+'</option>').join('')+'</select></div>' : '';
+  const groupSelect = S.programaActivo==='ib' && Array.isArray(S.ibStudentsGroups) && S.ibStudentsGroups.length ? '<div class="fld"><label>IB / Grupo para consultar y exportar</label><select id="ibstudentsgroup">'+S.ibStudentsGroups.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===S.studentsGroupId?'selected':'')+'>'+esc(x.nombre)+'</option>').join('')+'</select></div>' : '';
   const asigName = (asig() && asig().nombre) || raw.asigNombre || 'Asignatura seleccionada';
   const exportPanel = '<div class="card grade-export-panel"><div class="rowtools"><div><h3>Exportar calificaciones</h3><p class="muted">Descarga el registro completo del grupo o el acta oficial del examen final.</p></div>'+groupSelect+'</div><div class="export-actions"><button type="button" class="btn sec" data-act="gradepdf"><i class="fas fa-file-pdf"></i> Descargar PDF · Todas las evaluaciones</button><button type="button" class="btn sec" data-act="gradexlsx"><i class="fas fa-file-excel"></i> Descargar Excel · Todas las evaluaciones</button><button type="button" class="btn gold" data-act="gradeacta"><i class="fas fa-file-excel"></i> Descargar Excel · Acta de examen final</button></div></div>';
   return '<div class="ph"><span class="tag navy">Libro de calificaciones</span><h2>Evaluaciones · '+esc(asigName)+'</h2><p>Registra las calificaciones de cada estudiante. Las notas de los exámenes se incorporan automáticamente.</p></div>'+
@@ -1574,9 +1576,27 @@ document.addEventListener('click', async e => {
       $('#fgExam').onchange=()=>{$('#fgScore').disabled=!!$('#fgExam').value;};$('#fgExam').onchange();$('#finalGradeForm').onsubmit=async ev=>{ev.preventDefault();try{await API.call('saveFinalGradeRecord',{asigId:S.asigId,usuario:st.usuario,examenId:$('#fgExam').value,notaExamen:$('#fgScore').value===''?null:Number($('#fgScore').value),convocatoria:Number($('#fgCall').value),fecha:$('#fgDate').value,observaciones:$('#fgNotes').value,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});d.close();S.gradebook=await API.call('getGradebook',{asigId:S.asigId,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});await route();toast('Nota final registrada.');}catch(ex){$('#fgErr').textContent=ex.message;}};
       return;
     }
-    if (a === 'gradepdf') { return exportGradePdf(); }
-    if (a === 'gradexlsx') { return exportGradeXlsx(); }
-    if (a === 'gradeacta') { return exportFinalExamActa(); }
+    if (a === 'gradepdf' || a === 'gradexlsx' || a === 'gradeacta') {
+      // Recargar justo antes de exportar, enviando siempre el ID del IB/grupo seleccionado.
+      const groupId = S.programaActivo === 'ib' ? S.studentsGroupId : '';
+      if (S.programaActivo === 'ib' && !groupId) {
+        toast('Selecciona un IB o grupo antes de exportar.');
+        return;
+      }
+      const freshBook = await API.call('getGradebook', {
+        asigId: S.asigId,
+        programCode: S.programaActivo,
+        groupId
+      });
+      S.gradebook = {
+        ...(freshBook || {}),
+        items: Array.isArray(freshBook?.items) ? freshBook.items : [],
+        students: Array.isArray(freshBook?.students) ? freshBook.students : []
+      };
+      if (a === 'gradepdf') return exportGradePdf();
+      if (a === 'gradexlsx') return exportGradeXlsx();
+      return exportFinalExamActa();
+    }
     if (a === 'transcriptpdf') { return exportTranscriptPdf(); }
 
     if (a === 'ibgroupnew') {
