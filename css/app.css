@@ -985,3 +985,25 @@ dialog{width:min(560px,calc(100vw - 20px));max-width:calc(100vw - 20px);max-heig
 @media(prefers-reduced-motion:reduce){
   .bnav,.card,.btn{transition:none!important;scroll-behavior:auto!important}
 }
+
+
+/* Expedientes de estudiantes */
+.base-tabs{margin:0 0 1rem;padding-bottom:.45rem}
+.expediente-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:1rem;margin-top:1rem;align-items:stretch}
+.expediente-card{display:flex;flex-direction:column;gap:.85rem;min-width:0;padding:1.05rem}
+.exp-head{display:flex;align-items:center;gap:.8rem;min-width:0}
+.exp-head .av{flex:none;width:46px;height:46px;background:var(--navy-l);color:var(--navy);font-weight:800}
+.exp-head h3{margin:0 0 .2rem;color:var(--navy);font-size:1rem;line-height:1.35}
+.exp-head p{margin:0;color:var(--mut);font-size:.78rem;overflow-wrap:anywhere}
+.exp-section{padding-top:.7rem;border-top:1px solid var(--line);min-width:0}
+.exp-section>b{display:flex;align-items:center;gap:.5rem;color:var(--navy);font-size:.83rem;margin-bottom:.4rem}
+.exp-section>b i{width:16px;color:var(--gold)}
+.exp-section p{margin:.28rem 0;color:#506174;font-size:.82rem;line-height:1.45;overflow-wrap:anywhere}
+.exp-duration{display:inline-flex;align-items:center;margin-top:.25rem;padding:.4rem .65rem;border-radius:8px;background:#eaf3f8;color:#15516d;font-size:.8rem;font-weight:750}
+.exp-actions{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:auto;padding-top:.2rem}
+.exp-actions .btn{flex:1 1 auto;justify-content:center;min-height:39px;font-size:.76rem}
+#studentProfileForm h4{margin:1.1rem 0 .65rem;color:var(--navy);font-size:.95rem}
+#studentProfileForm .checkline{display:flex;align-items:center;gap:.55rem;margin:.65rem 0;padding:.75rem;border:1px solid var(--line);border-radius:10px;background:#f7f9fc;font-weight:650;color:var(--navy)}
+#studentProfileForm .checkline input{width:18px;height:18px;accent-color:var(--navy)}
+#studentProfileForm textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:9px;padding:.7rem;font:inherit;resize:vertical}
+@media(max-width:560px){.expediente-grid{grid-template-columns:1fr;gap:.75rem}.expediente-card{padding:.9rem}.exp-actions{display:grid;grid-template-columns:1fr}.exp-actions .btn{width:100%}.base-tabs{overflow-x:auto}.base-tabs button{flex:1 0 auto}}
