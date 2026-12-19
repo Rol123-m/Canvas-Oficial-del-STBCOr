@@ -1380,7 +1380,7 @@ VIEW.matrizProgreso = () => {
   return `<div class="ph"><h2>Progreso del grupo</h2><p>${esc(asig()?.nombre || '')} · ${S.matriculados.length} estudiantes${S.programaActivo === 'ib' ? ' · ' + esc(selectedGroup?.nombre || 'Todos los grupos asignados') : ''}</p></div>
   <div class="rowtools" style="align-items:end;justify-content:space-between">${groupControl}</div>
   <div class="progress-summary"><div><span>Estudiantes</span><b>${S.matriculados.length}</b></div><div><span>Módulos</span><b>${ms.length}</b></div><div><span>Exámenes</span><b>${xs.length}</b></div></div>
-  <div class="rowtools"><button class="btn sm" data-act="csvmx"><i class="fas fa-file-csv"></i> Exportar CSV</button></div>
+  <div class="rowtools"><button class="btn sm" data-act="csvmx"><i class="fas fa-file-excel"></i> Exportar Excel</button><button class="btn sec sm" data-act="progressreport"><i class="fas fa-file-lines"></i> Generar informe de progreso</button></div>
   <div class="card tw progress-desktop"><table class="mx"><thead><tr><th>Estudiante</th>${ms.map(m => `<th title="${esc(m.titulo)}"><i class="fas ${esc(m.icono || 'fa-book')}"></i> ${esc(m.titulo.length > 12 ? m.titulo.slice(0, 11) + '…' : m.titulo)}</th>`).join('')}${xs.map(x => `<th title="${esc(x.titulo)}"><i class="fas fa-clipboard-check"></i> ${esc(x.titulo.length > 12 ? x.titulo.slice(0, 11) + '…' : x.titulo)}</th>`).join('')}<th>Total</th></tr></thead><tbody>
   ${alumnos.map(m => {
     const pr = progresoDe(m.usuario);
@@ -1616,9 +1616,60 @@ document.addEventListener('click', async e => {
       return download('resultados.csv', csv([['Estudiante', 'Intentos', 'Mejor nota', 'Total', 'Último'], ...Object.values(map).map(o => [o.nombre, o.n, o.mejor ?? '', o.total ?? '', o.ultimo])]));
     }
     if (a === 'csvmx') {
-      const ms = S.pestanas, xs = S.examenes;
-      const notas = {}; (S.intentosAsig || []).forEach(i => { const o = notas[i.usuario] || (notas[i.usuario] = {}); if (o[i.examenId] == null || i.puntaje > o[i.examenId]) o[i.examenId] = i.puntaje; });
-      return download('progreso_' + norm(asig()?.nombre || 'asignatura') + '.csv', csv([['Estudiante', 'Grupo', ...ms.map(m => m.titulo), ...xs.map(x => x.titulo), 'Total %'], ...S.matriculados.map(m => [m.nombre, m.grupo, ...ms.map(mm => S.progreso.some(y => y.usuario === m.usuario && y.tipo === 'pestaña' && y.itemId === mm.id && y.completado) ? 'Sí' : 'No'), ...xs.map(x => notas[m.usuario]?.[x.id] ?? ''), progresoDe(m.usuario).pct])]));
+      if (!window.XLSX) throw new Error('No se pudo cargar el módulo de Excel. Recarga la página e inténtalo otra vez.');
+      const ms=S.pestanas.filter(x=>x.visible!==false), xs=S.examenes.filter(x=>x.visible!==false);
+      const notas={};
+      (S.intentosAsig||[]).forEach(i=>{const o=notas[i.usuario]||(notas[i.usuario]={});if(o[i.examenId]==null||Number(i.puntaje)>Number(o[i.examenId]))o[i.examenId]=i.puntaje;});
+      const alumnos=[...S.matriculados].sort((a,b)=>(a.grupo||'').localeCompare(b.grupo||'')||(a.nombre||'').localeCompare(b.nombre||''));
+      const headers=['Estudiante','Grupo',...ms.map(m=>m.titulo),...xs.map(x=>x.titulo),'Módulos completados','Exámenes realizados','Progreso total (%)'];
+      const rows=alumnos.map(m=>{
+        const doneModules=ms.filter(mm=>moduleIsDone(m.usuario,mm)).length;
+        const doneExams=xs.filter(x=>notas[m.usuario]?.[x.id]!=null).length;
+        return [m.nombre||'',m.grupo||'',...ms.map(mm=>moduleIsDone(m.usuario,mm)?'Completado':'Pendiente'),...xs.map(x=>notas[m.usuario]?.[x.id]!=null?Number(notas[m.usuario][x.id]):'Pendiente'),doneModules+'/'+ms.length,doneExams+'/'+xs.length,progresoDe(m.usuario).pct];
+      });
+      const data=[['Seminario Teológico Bautista de Cuba Oriental'],['Asignatura: '+(asig()?.nombre||'')],['Fecha de exportación: '+new Date().toLocaleDateString('es')],[],headers,...rows];
+      const ws=XLSX.utils.aoa_to_sheet(data);
+      const lastCol=Math.max(0,headers.length-1), headerRow=4, lastRow=headerRow+rows.length;
+      ws['!cols']=[{wch:30},{wch:20},...ms.map(()=>({wch:22})),...xs.map(()=>({wch:20})),{wch:21},{wch:20},{wch:19}];
+      ws['!freeze']={xSplit:2,ySplit:5,topLeftCell:'C6',activePane:'bottomRight',state:'frozen'};
+      ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:headerRow,c:0},e:{r:lastRow,c:lastCol}})};
+      ws['!rows']=[{hpt:26},{hpt:21},{hpt:19},{hpt:8},{hpt:34},...rows.map(()=>({hpt:22}))];
+      const border={top:{style:'thin',color:{rgb:'D5DEE8'}},bottom:{style:'thin',color:{rgb:'D5DEE8'}},left:{style:'thin',color:{rgb:'D5DEE8'}},right:{style:'thin',color:{rgb:'D5DEE8'}}};
+      for(let c=0;c<=lastCol;c++){
+        const cell=ws[XLSX.utils.encode_cell({r:headerRow,c})];
+        if(cell)cell.s={font:{bold:true,color:{rgb:'FFFFFF'},sz:10},fill:{fgColor:{rgb:'173F68'}},alignment:{horizontal:'center',vertical:'center',wrapText:true},border};
+      }
+      for(let r=headerRow+1;r<=lastRow;r++)for(let c=0;c<=lastCol;c++){
+        const ref=XLSX.utils.encode_cell({r,c}),cell=ws[ref];if(!cell)continue;
+        cell.s={font:{color:{rgb:'26384A'},sz:10},fill:{fgColor:{rgb:r%2?'F3F6FA':'FFFFFF'}},alignment:{vertical:'center',horizontal:c>=2?'center':'left',wrapText:true},border};
+        if(c===lastCol){cell.s.font={bold:true,color:{rgb:'173F68'},sz:10};cell.s.numFmt='0"%"';}
+      }
+      ['A1'].forEach(ref=>{if(ws[ref])ws[ref].s={font:{bold:true,color:{rgb:'173F68'},sz:16}};});
+      ['A2','A3'].forEach(ref=>{if(ws[ref])ws[ref].s={font:{color:{rgb:'526477'},sz:10}};});
+      const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Progreso');
+      XLSX.writeFile(wb,'Progreso_'+norm(asig()?.nombre||'asignatura')+'.xlsx');
+      toast('Archivo Excel preparado con '+alumnos.length+' estudiantes.');
+      return;
+    }
+    if (a === 'progressreport') {
+      const ms=S.pestanas.filter(x=>x.visible!==false),xs=S.examenes.filter(x=>x.visible!==false);
+      const alumnos=[...S.matriculados].sort((a,b)=>(a.grupo||'').localeCompare(b.grupo||'')||(a.nombre||'').localeCompare(b.nombre||''));
+      const notas={};
+      (S.intentosAsig||[]).forEach(i=>{const o=notas[i.usuario]||(notas[i.usuario]={});if(o[i.examenId]==null||Number(i.puntaje)>Number(o[i.examenId]))o[i.examenId]=i.puntaje;});
+      const percentages=alumnos.map(m=>progresoDe(m.usuario).pct);
+      const average=percentages.length?Math.round(percentages.reduce((a,b)=>a+b,0)/percentages.length):0;
+      const complete=percentages.filter(p=>p===100).length;
+      const atRisk=percentages.filter(p=>p<40).length;
+      const detail=alumnos.map(m=>{
+        const pr=progresoDe(m.usuario);
+        const modules=ms.map(mm=>'<li>'+esc(mm.titulo)+': '+(moduleIsDone(m.usuario,mm)?'Completado':'Pendiente')+'</li>').join('');
+        const exams=xs.map(x=>'<li>'+esc(x.titulo)+': '+(notas[m.usuario]?.[x.id]!=null?esc(notas[m.usuario][x.id]+' puntos'):'Sin intento')+'</li>').join('');
+        return '<section style="margin:14px 0;padding:12px;border:1px solid #d7e0e9;border-radius:8px;page-break-inside:avoid"><h3 style="margin:0 0 5px">'+esc(m.nombre)+'</h3><p class="muted">'+esc(m.grupo||'Sin grupo')+' · '+pr.done+' de '+pr.tot+' actividades · <b>'+pr.pct+'%</b></p><div style="height:8px;background:#e8edf3;border-radius:8px;overflow:hidden;margin:8px 0 10px"><div style="height:100%;width:'+pr.pct+'%;background:#1d6b91"></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><b>Módulos</b><ul>'+ (modules||'<li>No hay módulos</li>')+'</ul></div><div><b>Exámenes</b><ul>'+(exams||'<li>No hay exámenes</li>')+'</ul></div></div></section>';
+      }).join('');
+      const summary='<div class="meta"><b>Asignatura: '+esc(asig()?.nombre||'')+'</b><b>Fecha: '+new Date().toLocaleDateString('es')+'</b><span>Estudiantes matriculados: '+alumnos.length+'</span><span>Avance promedio: '+average+'%</span><span>Con el curso completado: '+complete+'</span><span>Necesitan seguimiento (menos del 40%): '+atRisk+'</span><span>Módulos activos: '+ms.length+'</span><span>Exámenes activos: '+xs.length+'</span></div>';
+      const table='<h2>Resumen del grupo</h2><table><thead><tr><th>Estudiante</th><th>Grupo</th><th>Actividades</th><th>Avance</th><th>Situación</th></tr></thead><tbody>'+alumnos.map(m=>{const p=progresoDe(m.usuario);return '<tr><td>'+esc(m.nombre)+'</td><td>'+esc(m.grupo||'')+'</td><td>'+p.done+'/'+p.tot+'</td><td>'+p.pct+'%</td><td>'+(p.pct===100?'Completado':p.pct<40?'Requiere seguimiento':'En progreso')+'</td></tr>';}).join('')+'</tbody></table>';
+      const body='<header><img src="'+esc(C.logo)+'"><div><h1>Informe de progreso académico</h1><p>'+esc(C.school)+' · '+esc(asig()?.nombre||'')+'</p></div></header>'+summary+table+'<h2>Seguimiento individual</h2>'+(detail||'<p class="empty">No hay estudiantes matriculados para este informe.</p>')+'<p class="muted" style="margin-top:22px">Informe generado desde el registro de progreso de la plataforma. El porcentaje refleja módulos completados y exámenes realizados; no sustituye la valoración académica del profesor.</p>';
+      return printDocument('Informe de progreso · '+(asig()?.nombre||''),body);
     }
     if (a === 'matgrupo') return dlgMatricularGrupo();
     if (a === 'matalum') return dlgMatricularAlumnos();
