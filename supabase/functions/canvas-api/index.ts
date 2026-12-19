@@ -1258,7 +1258,7 @@ async function handle(action: string, p: any, u: any) {
       if(oldScore)await patch("subject_grade_scores",oldScore.id,value);else await insert("subject_grade_scores",{id:uid("gs"),item_id:item.id,subject_id:item.subject_id,student_username:username,...value});
       // Si esta evaluación manual es el examen final, sincroniza la misma nota
       // con el registro final y recalcula el acumulado después de guardar.
-      if(/^examen\\s+final$/i.test(clean(item.title))){
+      if(/examen.*final|final.*examen/i.test(clean(item.title).normalize("NFD").replace(/[\\u0300-\\u036f]/g," "))){
         const program=clean(p.programCode)||"pastoral";
         const book=await buildGradebook(u,item.subject_id,program,clean(p.groupId));
         const student=book.students.find(x=>x.usuario===username);
@@ -1298,7 +1298,8 @@ async function handle(action: string, p: any, u: any) {
       // Una nota manual del examen final también alimenta la evaluación
       // homónima del libro, para que el acumulado no requiera otra entrada.
       if(score!==null){
-        const finalItem=await one("subject_grade_items",q=>q.eq("subject_id",sid).eq("kind","manual").eq("active",true).ilike("title","Examen final"));
+        const manualItems=await rows("subject_grade_items",q=>q.eq("subject_id",sid).eq("kind","manual").eq("active",true));
+        const finalItem=manualItems.find(x=>/examen.*final|final.*examen/i.test(clean(x.title).normalize("NFD").replace(/[\\u0300-\\u036f]/g," ")));
         if(finalItem){
           const itemScore=Math.round((score/100)*Number(finalItem.max_score)*100)/100;
           const oldItemScore=await one("subject_grade_scores",q=>q.eq("item_id",finalItem.id).eq("student_username",username));
