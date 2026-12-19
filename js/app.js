@@ -561,6 +561,16 @@ VIEW.evaluaciones = () => {
   const itemHeads = items.map(it => '<th class="grade-col"><span>'+esc(it.titulo || 'Evaluación')+'</span><small>'+safeNum(it.peso).toFixed(2)+' pts · '+(it.tipo==='exam'?'Examen':it.tipo==='exam_group'?'Promedio de exámenes':'Manual')+'</small></th>').join('');
   const rows = students.map(st => {
     const grades = st.grades && typeof st.grades === 'object' ? st.grades : {};
+    // El indicador se deriva de la misma nota visible en la tabla. No depende
+    // de que exista una segunda fila en subject_grade_final_records.
+    const manualFinalItem = items.find(it => {
+      const title = String(it.titulo || '').toLowerCase();
+      return (it.tipo === 'manual' || it.tipo === 'manual') && title.includes('examen') && title.includes('final');
+    });
+    const manualFinalGrade = manualFinalItem ? grades[manualFinalItem.id] : null;
+    const finalScoreForDisplay = st.notaExamenFinal != null
+      ? safeNum(st.notaExamenFinal)
+      : manualFinalGrade ? safeNum(manualFinalGrade.score) / Math.max(1, safeNum(manualFinalItem.maximo, 100)) * 100 : null;
     const cells = items.map(it => {
       const v = grades[it.id];
       if (it.tipo === 'exam' || it.tipo === 'exam_group') {
@@ -568,7 +578,7 @@ VIEW.evaluaciones = () => {
       }
       return '<td class="grade-cell"><input class="grade-input" type="number" min="0" max="'+safeNum(it.maximo,100)+'" step="0.01" value="'+(v ? safeNum(v.score) : '')+'" placeholder="—" data-grade-item="'+esc(it.id||'')+'" data-grade-user="'+esc(st.usuario||'')+'" aria-label="Nota de '+esc(st.nombre||st.usuario||'estudiante')+' en '+esc(it.titulo||'evaluación')+'"><small>/ '+safeNum(it.maximo,100)+'</small></td>';
     }).join('');
-    return '<tr><td class="student-grade-name"><b>'+esc(st.nombre||'Sin nombre')+'</b><small>'+esc(st.usuario||'')+' · '+esc(st.grupo||'')+'</small></td>'+cells+'<td class="grade-total"><b>'+safeNum(st.acumulado).toFixed(2)+'</b><small>/ 100 pts</small></td><td><button class="btn sec sm" data-act="finalgrade" data-user="'+esc(st.usuario||'')+'">Nota de examen final</button><small class="grade-final">'+(st.notaExamenFinal==null?'Examen: sin registrar':'Examen: '+safeNum(st.notaExamenFinal).toFixed(2)+'/100')+'<br>'+(st.notaCursoRegistrada==null?'Curso: pendiente de cierre':'Curso registrado: '+safeNum(st.notaCursoRegistrada).toFixed(2)+'/100')+'</small></td></tr>';
+    return '<tr><td class="student-grade-name"><b>'+esc(st.nombre||'Sin nombre')+'</b><small>'+esc(st.usuario||'')+' · '+esc(st.grupo||'')+'</small></td>'+cells+'<td class="grade-total"><b>'+safeNum(st.acumulado).toFixed(2)+'</b><small>/ 100 pts</small></td><td><button class="btn sec sm" data-act="finalgrade" data-user="'+esc(st.usuario||'')+'">Nota de examen final</button><small class="grade-final">'+(finalScoreForDisplay==null?'Examen: sin registrar':'Examen: '+finalScoreForDisplay.toFixed(2)+'/100')+'<br>'+(st.notaCursoRegistrada==null?'Curso: pendiente de cierre':'Curso registrado: '+safeNum(st.notaCursoRegistrada).toFixed(2)+'/100')+'</small></td></tr>';
   }).join('');
   const exams = (Array.isArray(S.examenes)?S.examenes:[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.titulo)+'</option>').join('');
   const groupSelect = S.programaActivo==='ib' && Array.isArray(S.ibStudentsGroups) && S.ibStudentsGroups.length ? '<div class="fld"><label>IB / Grupo para consultar y exportar</label><select id="ibstudentsgroup">'+S.ibStudentsGroups.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===S.studentsGroupId?'selected':'')+'>'+esc(x.nombre)+'</option>').join('')+'</select></div>' : '';
