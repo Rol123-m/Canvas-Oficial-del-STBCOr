@@ -302,7 +302,9 @@ async function gradebookStudentNames(u: any, sid: string, programCode: string, r
   }
   const enrolls = await rows("enrollments", q => q.eq("subject_id",sid));
   if (!enrolls.length) return [];
-  const students = await rows("app_users", q => q.eq("role","estudiante").eq("program_code","pastoral").in("username",enrolls.map(x=>x.student_username)).order("full_name"));
+  let students = await rows("app_users", q => q.eq("role","estudiante").eq("program_code","pastoral").in("username",enrolls.map(x=>x.student_username)).order("full_name"));
+  // En Pastoral el filtro recibido es el nombre del año/grupo (no un ID de IB).
+  if (requestedGroupId) students = students.filter(x => String(x.group_name||"").trim() === requestedGroupId);
   return students.map(x=>({nombre:x.full_name,usuario:x.username,grupo:x.group_name||""}));
 }
 async function ensureExamGradeItems(sid: string, actor: string) {
