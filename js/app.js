@@ -1886,7 +1886,7 @@ BIND.evaluaciones = () => {
     const val=inp.value;
     if(val===''||!Number.isFinite(Number(val)))return;
     inp.disabled=true;
-    try{const scrollY=window.scrollY;await API.call('saveGradeScore',{itemId:inp.dataset.gradeItem,usuario:inp.dataset.gradeUser,nota:Number(val),programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});toast('Calificación guardada.');S.gradebook=await API.call('getGradebook',{asigId:S.asigId,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):(S.evalGroupName||'')});await route();requestAnimationFrame(()=>window.scrollTo({top:scrollY,behavior:'auto'}));}
+    try{const scrollY=window.scrollY;await API.call('saveGradeScore',{itemId:inp.dataset.gradeItem,usuario:inp.dataset.gradeUser,nota:Number(val),programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):(S.evalGroupName||'')});toast('Calificación guardada.');S.gradebook=await API.call('getGradebook',{asigId:S.asigId,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):(S.evalGroupName||'')});await route();requestAnimationFrame(()=>window.scrollTo({top:scrollY,behavior:'auto'}));}
     catch(e){toast(e.message);inp.disabled=false;}
   });
 };
