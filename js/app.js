@@ -41,7 +41,7 @@ const chk = (cond, html) => cond ? html : '';
 const KEYS = 'seminario.sesion.v1', KEYSEEN = 'seminario.seen.v1';
 let S = {
   sesion: null,
-  asigs: [], asigId: null, programas: [], programaActivo: 'pastoral', gruposIB: [], ibGroup: null, catalogoIB: [], ibProgressGroups: [], progresoGroupId: '', ibStudentsGroups: [], studentsGroupId: '',
+  asigs: [], asigId: null, programas: [], programaActivo: 'pastoral', gruposIB: [], ibGroup: null, catalogoIB: [], ibProgressGroups: [], progresoGroupId: '', ibStudentsGroups: [], studentsGroupId: '', evalGroupName: '',
   pestanas: [], examenes: [], matriculados: [], anuncios: [], progreso: [],
   estudiantes: [], profesores: [], cuentasPersonal: [], grupos: [], resumen: null,
   misNotas: [], promedioGeneral: null, gradebook: null, studentGradebook: null, transcript: null, resIntentos: [], editQs: [], editExam: null, resExamen: null, reviewAttempt: null, ultimo: null,
@@ -284,18 +284,24 @@ async function route() {
     if ((r === 'estudiantes' || r === 'evaluaciones') && esStaff() && S.programaActivo === 'ib') {
       try { S.ibStudentsGroups = (await API.call('getIBProgressGroups', { auth: authCod(), asigId: S.asigId })) || []; }
       catch (groupError) { S.ibStudentsGroups = []; if (r !== 'evaluaciones') throw groupError; }
-      // En el libro de evaluaciones siempre trabajamos con un IB/grupo concreto.
-      if (!S.studentsGroupId || !S.ibStudentsGroups.some(g => g.id === S.studentsGroupId)) {
-        S.studentsGroupId = S.ibStudentsGroups[0]?.id || '';
-      }
+      if (!S.studentsGroupId || !S.ibStudentsGroups.some(g => g.id === S.studentsGroupId)) S.studentsGroupId = S.ibStudentsGroups[0]?.id || '';
     }
-    if (r === 'evaluaciones') { S.pestanas = []; S.matriculados = []; S.anuncios = []; S.progreso = []; try { S.examenes = await API.call('getExamenes', { asigId: S.asigId, todas: true }); } catch (_) { S.examenes = []; } } else if (['panel', 'modulos', 'modulo', 'examenes', 'examen', 'examen-editar', 'resultados', 'anuncios', 'foro', 'progreso', 'resumen', 'estudiantes', 'ajustes'].includes(r)) await loadAsigData();
+    if (r === 'evaluaciones') {
+      S.pestanas = []; S.anuncios = []; S.progreso = [];
+      try { S.examenes = await API.call('getExamenes', { asigId: S.asigId, todas: true }); } catch (_) { S.examenes = []; }
+      try {
+        S.matriculados = S.programaActivo === 'ib' ? [] : (await API.call('getMatriculados', { asigId:S.asigId, auth:authCod(), programCode:S.programaActivo })) || [];
+        const available = [...new Set(S.matriculados.map(x=>String(x.grupo||'').trim()).filter(Boolean))];
+        if (S.evalGroupName && !available.includes(S.evalGroupName)) S.evalGroupName = '';
+        if (!S.evalGroupName && available.length === 1) S.evalGroupName = available[0];
+      } catch (_) { S.matriculados = []; }
+    } else if (['panel', 'modulos', 'modulo', 'examenes', 'examen', 'examen-editar', 'resultados', 'anuncios', 'foro', 'progreso', 'resumen', 'estudiantes', 'ajustes'].includes(r)) await loadAsigData();
     if (r === 'mis') { S.anunciosTodas = await Promise.all(S.asigs.map(async asg => ({ asig, anuncios: await API.call('getAnuncios', { asigId: asg.id }) }))); if (esEst()) S.promedioGeneral = await API.call('getMiPromedio'); }
     if (r === 'panel' && esEst()) S.promedioGeneral = await API.call('getMiPromedio');
     if (r === 'foro') S.chat = await API.call('getForo', { asigId: S.asigId, threadId: a || '' });
     if (esEst() && ['panel', 'examenes', 'progreso', 'modulos', 'examen'].includes(r)) S.misNotas = await API.call('getMisNotas', { usuario: S.sesion.usuario, clave: S.sesion.clave, asigId: S.asigId });
     if (esEst() && ['panel','progreso'].includes(r)) S.studentGradebook = await API.call('getMyGradebook', { asigId:S.asigId });
-    if (r === 'evaluaciones') { S.gradebookError = ''; try { const book = await API.call('getGradebook', { asigId: S.asigId, programCode: S.programaActivo, groupId: S.programaActivo === 'ib' ? (S.studentsGroupId || '') : '' }); S.gradebook = { ...(book || {}), items: Array.isArray(book?.items) ? book.items : [], students: Array.isArray(book?.students) ? book.students : [] }; } catch (gradeError) { S.gradebook = { items: [], students: [], promedioGrupo: 0, pesoConfigurado: 0 }; S.gradebookError = gradeError.message || 'No se pudo cargar el libro de calificaciones.'; } }
+    if (r === 'evaluaciones') { S.gradebookError = ''; try { const book = await API.call('getGradebook', { asigId: S.asigId, programCode: S.programaActivo, groupId: S.programaActivo === 'ib' ? (S.studentsGroupId || '') : (S.evalGroupName || '') }); S.gradebook = { ...(book || {}), items: Array.isArray(book?.items) ? book.items : [], students: Array.isArray(book?.students) ? book.students : [] }; } catch (gradeError) { S.gradebook = { items: [], students: [], promedioGrupo: 0, pesoConfigurado: 0 }; S.gradebookError = gradeError.message || 'No se pudo cargar el libro de calificaciones.'; } }
     if (r === 'resultados') S.resIntentos = (await API.call('getIntentos', { auth: authCod(), examenId: a })) || [];
     if (r === 'revision') S.reviewAttempt = await API.call('getIntentoDetalle', { auth: authCod(), intentoId: a });
     if (r === 'progreso' && esStaff()) S.intentosAsig = await API.call('getIntentosAsig', { auth: authCod(), asigId: S.asigId, programCode: S.programaActivo, groupId: S.programaActivo === 'ib' ? S.progresoGroupId : '' });
@@ -583,7 +589,9 @@ VIEW.evaluaciones = () => {
     return '<tr><td class="student-grade-name"><b>'+esc(st.nombre||'Sin nombre')+'</b><small>'+esc(st.usuario||'')+' · '+esc(st.grupo||'')+'</small></td>'+cells+'<td class="grade-total"><b>'+safeNum(st.acumulado).toFixed(2)+'</b><small>/ 100 pts</small></td><td><button class="btn sec sm" data-act="finalgrade" data-user="'+esc(st.usuario||'')+'">Nota de examen final</button><small class="grade-final">'+(finalScoreForDisplay==null?'Examen: sin registrar':'Examen: '+finalScoreForDisplay.toFixed(2)+'/100')+'<br>'+(st.notaCursoRegistrada==null?'Curso: pendiente de cierre':'Curso registrado: '+safeNum(st.notaCursoRegistrada).toFixed(2)+'/100')+'</small></td></tr>';
   }).join('');
   const exams = (Array.isArray(S.examenes)?S.examenes:[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.titulo)+'</option>').join('');
-  const groupSelect = S.programaActivo==='ib' && Array.isArray(S.ibStudentsGroups) && S.ibStudentsGroups.length ? '<div class="fld"><label>IB / Grupo para consultar y exportar</label><select id="ibstudentsgroup">'+S.ibStudentsGroups.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===S.studentsGroupId?'selected':'')+'>'+esc(x.nombre)+'</option>').join('')+'</select></div>' : '';
+  const evalGroups = S.programaActivo==='ib' ? (S.ibStudentsGroups||[]).map(x=>({value:x.id,label:x.nombre})) : [...new Set((S.matriculados||[]).map(x=>String(x.grupo||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')).map(x=>({value:x,label:x}));
+  const selectedGroup = S.programaActivo==='ib' ? S.studentsGroupId : S.evalGroupName;
+  const groupSelect = evalGroups.length > 1 ? '<div class="fld"><label>Grupo para consultar y exportar</label><select id="evalgroupselect"><option value="">Todos los grupos</option>'+evalGroups.map(x=>'<option value="'+esc(x.value)+'" '+(x.value===selectedGroup?'selected':'')+'>'+esc(x.label)+'</option>').join('')+'</select></div>' : evalGroups.length === 1 ? '<div class="fld"><label>Grupo</label><div class="notice">'+esc(evalGroups[0].label)+'</div></div>' : '';
   const asigName = (asig() && asig().nombre) || raw.asigNombre || 'Asignatura seleccionada';
   const exportPanel = '<div class="card grade-export-panel"><div class="rowtools"><div><h3>Exportar calificaciones</h3><p class="muted">Descarga el registro completo del grupo o el acta oficial del examen final.</p></div>'+groupSelect+'</div><div class="export-actions"><button type="button" class="btn sec" data-act="gradepdf"><i class="fas fa-file-pdf"></i> Descargar PDF · Todas las evaluaciones</button><button type="button" class="btn sec" data-act="gradexlsx"><i class="fas fa-file-excel"></i> Descargar Excel · Todas las evaluaciones</button><button type="button" class="btn gold" data-act="gradeacta"><i class="fas fa-file-excel"></i> Descargar Excel · Acta de examen final</button></div></div>';
   return '<div class="ph"><span class="tag navy">Libro de calificaciones</span><h2>Evaluaciones · '+esc(asigName)+'</h2><p>Registra las calificaciones de cada estudiante. Las notas de los exámenes se incorporan automáticamente.</p></div>'+
@@ -1574,23 +1582,23 @@ document.addEventListener('click', async e => {
       ['giKind','giMax','giWeight','giMode'].forEach(x=>$('#'+x).addEventListener('change',update));update();
       $('#gradeItemForm').onsubmit=async ev=>{ev.preventDefault();const btn=$('#gradeItemForm button[type=submit]');btn.disabled=true;try{
         await API.call('saveGradeItem',{asigId:S.asigId,item:{id:current?.id||'',asigId:S.asigId,titulo:$('#giTitle').value.trim(),tipo:$('#giKind').value,examenId:$('#giKind').value==='exam'?$('#giExam').value:'',maximo:$('#giKind').value==='manual'?Number($('#giMax').value):100,peso:Number($('#giWeight').value),modo:$('#giMode').value}});
-        d.close();S.gradebook=await API.call('getGradebook',{asigId:S.asigId,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});await route();toast('Evaluación guardada.');
+        d.close();S.gradebook=await API.call('getGradebook',{asigId:S.asigId,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):(S.evalGroupName||'')});await route();toast('Evaluación guardada.');
       }catch(ex){$('#giErr').textContent=ex.message;btn.disabled=false;}};
       return;
     }
     if (a === 'gradeitemdelete') {
       if(!confirm('¿Quitar esta evaluación del promedio? Los registros de notas manuales asociados se eliminarán.'))return;
-      await API.call('deleteGradeItem',{id});S.gradebook=await API.call('getGradebook',{asigId:S.asigId,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});await route();toast('Evaluación retirada del promedio.');return;
+      await API.call('deleteGradeItem',{id});S.gradebook=await API.call('getGradebook',{asigId:S.asigId,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):(S.evalGroupName||'')});await route();toast('Evaluación retirada del promedio.');return;
     }
     if (a === 'finalgrade') {
       const st=S.gradebook?.students.find(x=>x.usuario===t.dataset.user);if(!st)return;
       const d=dialog('Registrar examen final · '+esc(st.nombre),'<form id="finalGradeForm"><div class="fld"><label>Vincular con un examen de la asignatura (opcional)</label><select id="fgExam"><option value="">Introducir nota manualmente</option>'+S.examenes.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===st.examenFinalId?'selected':'')+'>'+esc(x.titulo)+'</option>').join('')+'</select><small>Si lo vinculas, la nota se toma automáticamente del mejor intento calificado.</small></div><div class="fld"><label>Nota del examen final (0–100)</label><input id="fgScore" type="number" min="0" max="100" step=".01" value="'+(st.notaExamenFinal??'')+'" placeholder="Sin nota"></div><div class="fld"><label>Convocatoria</label><select id="fgCall">'+[1,2,3].map(n=>'<option value="'+n+'" '+(n===st.convocatoria?'selected':'')+'>'+n+(n===1?'ra':n===2?'da':'ra')+' convocatoria</option>').join('')+'</select></div><div class="fld"><label>Fecha del examen</label><input id="fgDate" type="date" value="'+esc(st.fechaExamen||'')+'"></div><div class="fld"><label>Observaciones</label><textarea id="fgNotes" rows="2">'+esc(st.observaciones||'')+'</textarea></div><div class="err" id="fgErr"></div><button class="btn" type="submit">Guardar nota final</button></form>');
-      $('#fgExam').onchange=()=>{$('#fgScore').disabled=!!$('#fgExam').value;};$('#fgExam').onchange();$('#finalGradeForm').onsubmit=async ev=>{ev.preventDefault();try{await API.call('saveFinalGradeRecord',{asigId:S.asigId,usuario:st.usuario,examenId:$('#fgExam').value,notaExamen:$('#fgScore').value===''?null:Number($('#fgScore').value),convocatoria:Number($('#fgCall').value),fecha:$('#fgDate').value,observaciones:$('#fgNotes').value,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});d.close();S.gradebook=await API.call('getGradebook',{asigId:S.asigId,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});await route();toast('Nota final registrada.');}catch(ex){$('#fgErr').textContent=ex.message;}};
+      $('#fgExam').onchange=()=>{$('#fgScore').disabled=!!$('#fgExam').value;};$('#fgExam').onchange();$('#finalGradeForm').onsubmit=async ev=>{ev.preventDefault();try{await API.call('saveFinalGradeRecord',{asigId:S.asigId,usuario:st.usuario,examenId:$('#fgExam').value,notaExamen:$('#fgScore').value===''?null:Number($('#fgScore').value),convocatoria:Number($('#fgCall').value),fecha:$('#fgDate').value,observaciones:$('#fgNotes').value,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):(S.evalGroupName||'')});d.close();S.gradebook=await API.call('getGradebook',{asigId:S.asigId,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):(S.evalGroupName||'')});await route();toast('Nota final registrada.');}catch(ex){$('#fgErr').textContent=ex.message;}};
       return;
     }
     if (a === 'gradepdf' || a === 'gradexlsx' || a === 'gradeacta') {
       // Recargar justo antes de exportar, enviando siempre el ID del IB/grupo seleccionado.
-      const groupId = S.programaActivo === 'ib' ? S.studentsGroupId : '';
+      const groupId = S.programaActivo === 'ib' ? S.studentsGroupId : (S.evalGroupName || '');
       if (S.programaActivo === 'ib' && !groupId) {
         toast('Selecciona un IB o grupo antes de exportar.');
         return;
@@ -1872,11 +1880,13 @@ BIND.base = () => {
 };
 
 BIND.evaluaciones = () => {
-  $$('[data-grade-item]').forEach(inp=>inp.onchange=async()=>{
+  const groupSel=$('#evalgroupselect');
+  if(groupSel) groupSel.onchange=async()=>{ if(S.programaActivo==='ib') S.studentsGroupId=groupSel.value; else S.evalGroupName=groupSel.value; await route(); };
+  $('[data-grade-item]').forEach(inp=>inp.onchange=async()=>{
     const val=inp.value;
     if(val===''||!Number.isFinite(Number(val)))return;
     inp.disabled=true;
-    try{const scrollY=window.scrollY;await API.call('saveGradeScore',{itemId:inp.dataset.gradeItem,usuario:inp.dataset.gradeUser,nota:Number(val),programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});toast('Calificación guardada.');S.gradebook=await API.call('getGradebook',{asigId:S.asigId,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});await route();requestAnimationFrame(()=>window.scrollTo({top:scrollY,behavior:'auto'}));}
+    try{const scrollY=window.scrollY;await API.call('saveGradeScore',{itemId:inp.dataset.gradeItem,usuario:inp.dataset.gradeUser,nota:Number(val),programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):''});toast('Calificación guardada.');S.gradebook=await API.call('getGradebook',{asigId:S.asigId,programCode:S.programaActivo,groupId:S.programaActivo==='ib'?(S.studentsGroupId||''):(S.evalGroupName||'')});await route();requestAnimationFrame(()=>window.scrollTo({top:scrollY,behavior:'auto'}));}
     catch(e){toast(e.message);inp.disabled=false;}
   });
 };
