@@ -1882,7 +1882,7 @@ BIND.base = () => {
 BIND.evaluaciones = () => {
   const groupSel=$('#evalgroupselect');
   if(groupSel) groupSel.onchange=async()=>{ if(S.programaActivo==='ib') S.studentsGroupId=groupSel.value; else S.evalGroupName=groupSel.value; await route(); };
-  $('[data-grade-item]').forEach(inp=>inp.onchange=async()=>{
+  $$('[data-grade-item]').forEach(inp=>inp.onchange=async()=>{
     const val=inp.value;
     if(val===''||!Number.isFinite(Number(val)))return;
     inp.disabled=true;
